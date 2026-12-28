@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { evaluasiBadgePengguna } from "./badge";
 import { db, schema, type Db } from "./db";
 import { GalatAturan, tidakDitemukan } from "./galat";
 import { kirimNotifikasi, type NotifikasiBaru } from "./notifikasi";
@@ -77,7 +78,7 @@ export async function ubahStatus(tx: Db, adminId: number | null, catatanId: stri
   const a = ATURAN[aksi];
   const [row] = await tx
     .update(c)
-    .set({ status: a.ke })
+    .set({ status: a.ke, diperbarui: new Date() })
     .where(and(eq(c.id, catatanId), inArray(c.status, a.dari)))
     .returning({ id: c.id, judul: c.judul, penulis: c.penulis, status: c.status });
   if (!row) {
@@ -97,7 +98,14 @@ export async function ubahStatus(tx: Db, adminId: number | null, catatanId: stri
 /** SKPL-F-16 dan AB-10. */
 export async function moderasi(adminId: number, catatanId: string, aksi: AksiModerasi, alasan: string) {
   periksaAlasan(aksi, alasan);
-  return (await db()).transaction((tx) => ubahStatus(tx, adminId, catatanId, aksi, alasan));
+  const conn = await db();
+  const hasil = await conn.transaction((tx) => ubahStatus(tx, adminId, catatanId, aksi, alasan));
+  // catatan yang baru disetujui bisa membuat penulisnya mendapat badge (AB-13)
+  if (hasil.status === "Disetujui") {
+    const [{ penulis }] = await conn.select({ penulis: c.penulis }).from(c).where(eq(c.id, catatanId));
+    await evaluasiBadgePengguna(conn, penulis);
+  }
+  return hasil;
 }
 
 /** Penulis menghapus catatannya sendiri: disembunyikan dari semua orang, barisnya tetap ada (SKPL 7.3). */
@@ -110,7 +118,7 @@ export async function hapusSendiri(penggunaId: number, catatanId: string) {
       .for("update");
     if (!row) throw tidakDitemukan("Catatan");
     if (row.penulis !== penggunaId) throw new GalatAturan(403, "Kamu hanya bisa menghapus catatanmu sendiri.");
-    await tx.update(c).set({ status: "Dihapus" }).where(eq(c.id, catatanId));
+    await tx.update(c).set({ status: "Dihapus", diperbarui: new Date() }).where(eq(c.id, catatanId));
     await tutupLaporan(tx, row, "Ditindaklanjuti");
   });
 }

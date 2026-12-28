@@ -25,7 +25,7 @@ Continue the current user request without reporting immediately. Routine debuggi
 
 Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
 
-Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
+Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
 
@@ -75,15 +75,14 @@ Batas lain dari SKPL: kata sandi minimal 8 karakter berisi huruf dan angka; logi
 
 Hasil pengecekan Desember 2026. Cek ulang di kode sebelum mengandalkannya, dan perbarui daftar ini saat ada yang selesai.
 
-- **Catatan berbentuk teks, bukan berkas.** Tabel `catatan` menyimpan isi terstruktur (`isi` jsonb) dan belum menyimpan berkas PDF/gambar, penyimpanan objek, pratinjau berkas, unduhan, atau `jumlah_unduhan` (F-06, F-08, F-12, F-13).
+- **Catatan berkas di sisi backend sudah tersedia** (`POST /api/catatan` multipart + kompresi gambar `sharp`, `PATCH /api/catatan/[id]` edit & ganti berkas, `/api/catatan/[id]/berkas`, `/api/catatan/[id]/unduh`, `jumlah_unduhan`, dan `riwayat_unduhan`), tetapi halaman publik/UI unggah masih perlu disambungkan di sisi frontend (Rifki).
 - **Halaman publik masih membaca `lib/data.ts`.** Query penggantinya sudah ada di `lib/kueri.ts` (F-09, F-12).
-- **Rating** masih berupa penghitung `disukai`, belum tabel RATING per pengguna (AB-07).
+- **Rating** sudah memakai tabel `rating` (kunci gabungan `(pengguna, catatan)`) dan API `/api/catatan/[id]/rating` (AB-07); sisi frontend masih perlu tombol beri/batal rating.
 - **Hash sandi** memakai scrypt, sedangkan SKPL NF-10 menyebut bcrypt/Argon2.
-- **API sudah ada, halamannya belum:** S&K (F-21), hasil verifikasi email (F-02), lupa/reset sandi (F-04), edit profil (F-05), kelola pengguna (F-18), notifikasi (F-20).
+- **API sudah ada, halamannya belum:** S&K (F-21), hasil verifikasi email (F-02), lupa/reset sandi (F-04), edit profil (F-05), kelola pengguna (F-18), notifikasi (F-20), badge (F-22), leaderboard bulanan (F-23), statistik admin (F-24).
 - **Foto profil** disimpan di database (`foto_profil`), bukan penyimpanan objek, sampai layanan penyimpanan diputuskan (SKPL 10.2).
-- **Pembersihan berkas** catatan yang Dihapus setelah 30 hari (SKPL 7.3) belum ada, menunggu F-06.
-- **Belum ada:** badge (F-22), leaderboard bulanan (F-23), dasbor statistik 30 hari (F-24).
-- **README menyebut Supabase Auth dan Typesense**, tetapi kode memakai auth sendiri (scrypt + tabel `sesi`) dan belum memakai Typesense untuk pencarian. Konfirmasi ke tim sebelum menambah salah satunya.
+- **Berkas catatan** disimpan di folder `STORAGE_DIR` (bawaan `.data/berkas`), jadi hosting tanpa disk tetap butuh penyimpanan objek (SKPL 10.2). Berkas catatan Dihapus dibersihkan setelah 30 hari oleh `bersihkanBerkasTerhapus`, yang jalan saat ada catatan lain dihapus atau dimoderasi, bukan terjadwal.
+- **README menyebut Supabase Auth dan Typesense**, tetapi kode memakai auth sendiri (scrypt + tabel `sesi`) dan pencarian memakai query PostgreSQL/Drizzle (`lib/pencarian.ts`) tanpa Typesense. Konfirmasi ke tim sebelum menambah salah satunya.
 
 Mengubah nama status, kategori, atau algoritma hash menyentuh data yang sudah ada. Buat migrasi yang memetakan nilai lama ke nilai baru, dan untuk hash pastikan akun lama tetap bisa login (verifikasi format lama, lalu hash ulang saat login berhasil).
 
@@ -104,3 +103,11 @@ Mengubah nama status, kategori, atau algoritma hash menyentuh data yang sudah ad
 ## Definisi selesai
 
 Sebuah kebutuhan dianggap selesai bila semua kriteria di SKPL untuk kode itu terpenuhi, aturan bisnis terkait ditegakkan di server, `lint`/`test`/`build` lolos, dan bisa diuji di layar 360–1920 px. Bug kritis (fungsi M tidak bisa dipakai, data pribadi bocor, non-admin mendapat akses admin) harus diperbaiki sebelum apa pun.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

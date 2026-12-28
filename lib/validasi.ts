@@ -49,6 +49,11 @@ export const JENIS_NOTIFIKASI = [
 
 /** Naikkan setiap kali isi syarat dan ketentuan berubah (SKPL-F-21). */
 export const VERSI_SK = "1.0";
+export const TIPE_BERKAS = ["pdf", "jpg", "png"] as const;
+export const URUTAN_CATATAN = ["terbaru", "rating", "unduhan"] as const;
+
+export type TipeBerkas = (typeof TIPE_BERKAS)[number];
+export type UrutanCatatan = (typeof URUTAN_CATATAN)[number];
 
 type Aturan<T> = (v: unknown) => { v: T } | string;
 export type Skema = Record<string, Aturan<unknown>>;
@@ -80,6 +85,11 @@ const bulat = (min: number, max: number): Aturan<number> => (v) => {
   return Number.isInteger(n) && n >= min && n <= max ? { v: n } : `Bilangan bulat ${min}–${max}.`;
 };
 
+const bulatOpsional = (min: number, max: number, bawaan: number): Aturan<number> => (v) => {
+  if (v === undefined || v === null || v === "") return { v: bawaan };
+  return bulat(min, max)(v);
+};
+
 const pola = (re: RegExp, pesan: string, ubah = (s: string) => s): Aturan<string> => (v) => {
   const s = typeof v === "string" ? ubah(v.trim()) : "";
   return re.test(s) ? { v: s } : pesan;
@@ -91,10 +101,23 @@ const salahSatu = <T extends string>(daftar: readonly T[]): Aturan<T> => (v) =>
 // dihitung saat dipakai supaya ikut berganti tahun
 const angkatan: Aturan<number> = (v) => bulat(2000, new Date().getFullYear() + 1)(v);
 
-// kotak centang: "on" dari form, true dari JSON
-const wajibCentang = (pesan: string): Aturan<true> => (v) => (v === true || v === "on" ? { v: true } : pesan);
+// kotak centang: "on"/"true"/"1" dari form, true dari JSON
+const wajibCentang = (pesan: string): Aturan<true> => (v) =>
+  v === true || v === "true" || v === "1" || v === "on" ? { v: true } : pesan;
 
 const benarSalah: Aturan<boolean> = (v) => (typeof v === "boolean" ? { v } : "Harus true atau false.");
+
+const tahunAjaran: Aturan<string> = (v) => {
+  const s = typeof v === "string" ? v.trim() : "";
+  const m = /^(\d{4})\/(\d{4})$/.exec(s);
+  if (!m) return "Format tahun ajaran harus YYYY/YYYY, misalnya 2025/2026.";
+  const awal = Number(m[1]);
+  const akhir = Number(m[2]);
+  if (awal < 2000 || awal > 2100 || akhir !== awal + 1) {
+    return "Tahun ajaran tidak valid, misalnya 2025/2026.";
+  }
+  return { v: s };
+};
 
 // tag boleh "a, b" (form) atau ["a","b"] (JSON)
 const tag: Aturan<string[]> = (v) => {
@@ -160,7 +183,25 @@ export const SKEMA = {
   },
   catatan: {
     matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
-    judul: teks(5, 150),
+    judul: teks(5, 120),
+    pertemuan: bulat(1, 16),
+    isi: teks(30, 20000),
+    tag,
+  },
+  catatanBerkas: {
+    matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
+    judul: teks(5, 120),
+    deskripsi: teks(0, 500),
+    tahunAjaran,
+    pertemuan: bulatOpsional(1, 16, 1),
+    tag,
+    pernyataanKaryaSendiri: wajibCentang("Centang pernyataan bahwa catatan ini karya sendiri dan bukan buatan AI."),
+  },
+  editCatatan: {
+    matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
+    judul: teks(5, 120),
+    deskripsi: teks(0, 500),
+    tahunAjaran,
     pertemuan: bulat(1, 16),
     isi: teks(30, 20000),
     tag,

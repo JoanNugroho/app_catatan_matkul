@@ -1,14 +1,32 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { bacaBodyParsial, FK, konflik, masihDipakai, tidakAda, UNIK } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { SKEMA_UBAH_MATKUL } from "@/lib/validasi";
 
-const m = schema.mataKuliah;
+const { mataKuliah: m, catatan: c } = schema;
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/matkul/[slug]">) {
   const { slug } = await ctx.params;
-  const [row] = await (await db()).select().from(m).where(eq(m.slug, slug));
+  const [row] = await (await db())
+    .select({
+      slug: m.slug,
+      kode: m.kode,
+      nama: m.nama,
+      semester: m.semester,
+      sks: m.sks,
+      dosen: m.dosen,
+      prodi: m.prodi,
+      deskripsi: m.deskripsi,
+      warna: m.warna,
+      ikon: m.ikon,
+      aktif: m.aktif,
+      jumlahCatatan: sql<number>`coalesce(count(${c.id}), 0)::int`,
+    })
+    .from(m)
+    .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Disetujui")))
+    .where(eq(m.slug, slug))
+    .groupBy(m.slug);
   return row ? Response.json(row) : tidakAda();
 }
 
