@@ -93,7 +93,7 @@ Mengubah nama status, kategori, atau algoritma hash menyentuh data yang sudah ad
 3. **Baca dulu.** Kode yang terkait, bagian SKPL yang relevan, dan dokumentasi Next.js di `node_modules/next/dist/docs/` (lihat blok di atas).
 4. **Implementasi.** Validasi di server, cek peran di server, pesan galat yang jelas. Kalau skema DB berubah, buat migrasi lewat `npm run db:generate`.
 5. **Uji.** Tambahkan tes untuk aturan baru di `lib/*.test.mjs`; yang butuh database memakai `siapkanDb()` dari `lib/uji/db.mjs`. Jalankan `npm run lint`, `npm test`, dan `npm run build`; semuanya harus lolos.
-6. **Perbarui dokumentasi.** Endpoint baru masuk ke tabel di `README.md`. Perbarui daftar selisih di atas bila ada yang selesai.
+6. **Perbarui dokumentasi.** Endpoint baru masuk ke tabel di `README.md`. Tugas yang selesai dicentang di checklist "Pembagian Tugas" di `README.md`, beserta angkanya. Perbarui daftar selisih di atas bila ada yang selesai.
 7. **Commit dan PR.**
    - Kerjakan di branch anggota (`dev-sultan`, `dev-joan`, `dev-rifki`) atau branch fitur dari situ, lalu PR ke `main`. Jangan push langsung ke `main` dan jangan force push tanpa izin eksplisit.
    - Format Conventional Commits dengan kode SKPL: `feat(catatan): unggah berkas maks. 10 MB (SKPL-F-06, AB-03)`.
