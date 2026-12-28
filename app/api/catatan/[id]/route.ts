@@ -1,21 +1,83 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { tidakAda } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
-import { buatKunciBerkas, hapusBerkas, simpanBerkas, validasiDanProsesBerkas } from "@/lib/berkas";
+import {
+  buatKunciBerkas,
+  hapusBerkas,
+  pratinjauTamuDiizinkan,
+  simpanBerkas,
+  validasiDanProsesBerkas,
+} from "@/lib/berkas";
 import { db, schema } from "@/lib/db";
 import { periksa, SKEMA } from "@/lib/validasi";
 
-const { catatan: c, mataKuliah: m } = schema;
+const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
-/** Isi lengkap. Yang belum terverifikasi hanya untuk admin dan penulisnya. */
+/** Detail lengkap catatan beserta URL pratinjau, unduhan, dan status rating (SKPL-F-12, F-13, F-14). */
 export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
-  const [row] = await (await db()).select().from(c).where(eq(c.id, (await ctx.params).id));
+  const { id } = await ctx.params;
+  const conn = await db();
+  const [row] = await conn
+    .select({
+      catatan: c,
+      matkulDetail: {
+        slug: m.slug,
+        kode: m.kode,
+        nama: m.nama,
+        semester: m.semester,
+        prodi: m.prodi,
+        warna: m.warna,
+        ikon: m.ikon,
+      },
+      penulisDetail: {
+        username: p.username,
+        nama: p.nama,
+        prodi: p.prodi,
+        angkatan: p.angkatan,
+        warna: p.warna,
+      },
+    })
+    .from(c)
+    .innerJoin(m, eq(m.slug, c.matkul))
+    .innerJoin(p, eq(p.id, c.penulis))
+    .where(eq(c.id, id));
+
   if (!row) return tidakAda();
-  if (row.status !== "Terverifikasi") {
-    const u = await penggunaSaatIni();
-    if (u?.peran !== "admin" && u?.id !== row.penulis) return tidakAda();
+
+  const u = await penggunaSaatIni();
+  if (row.catatan.status !== "Terverifikasi") {
+    if (u?.peran !== "admin" && u?.id !== row.catatan.penulis) return tidakAda();
   }
-  return Response.json(row);
+
+  const [{ jumlahRating }] = await conn
+    .select({ jumlahRating: count() })
+    .from(r)
+    .where(eq(r.catatan, id));
+
+  let sudahRating = false;
+  if (u) {
+    const [adaRating] = await conn
+      .select({ pengguna: r.pengguna })
+      .from(r)
+      .where(and(eq(r.catatan, id), eq(r.pengguna, u.id)));
+    sudahRating = Boolean(adaRating);
+  }
+
+  const { pathBerkas, ...catatanPublik } = row.catatan;
+  const adaBerkas = Boolean(pathBerkas);
+
+  return Response.json({
+    ...catatanPublik,
+    adaBerkas,
+    berkasUrl: adaBerkas ? `/api/catatan/${id}/berkas` : null,
+    unduhUrl: adaBerkas ? `/api/catatan/${id}/unduh` : null,
+    dapatPratinjau: adaBerkas && (Boolean(u) || pratinjauTamuDiizinkan()),
+    jumlahRating,
+    sudahRating,
+    bisaRating: Boolean(u) && row.catatan.status === "Terverifikasi" && row.catatan.penulis !== u?.id,
+    matkulDetail: row.matkulDetail,
+    penulisDetail: row.penulisDetail,
+  });
 }
 
 /**
