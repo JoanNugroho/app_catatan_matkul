@@ -49,12 +49,12 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 
 | Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
 | --- | --- | --- | --- | --- |
-| M (wajib) | 5 | 10 | 0 | 15 |
+| M (wajib) | 6 | 9 | 0 | 15 |
 | S (sebaiknya) | 1 | 5 | 0 | 6 |
 | C (bila sempat) | 0 | 3 | 0 | 3 |
-| **Total** | **6** | **18** | **0** | **24** |
+| **Total** | **7** | **17** | **0** | **24** |
 
-> **Penghambat utama:** halaman publik (beranda, mata kuliah, detail catatan, profil, kontributor) masih membaca data contoh di `lib/data.ts`. Query penggantinya sudah ada di `lib/kueri.ts` dengan nama dan bentuk yang sama (tinggal ditambah `await`), jadi yang tersisa adalah memakainya di halaman.
+> **Yang tersisa:** semua halaman publik sudah membaca database, jadi sisa pekerjaannya ada di tampilan: membuat halaman dan form untuk API yang sudah tersedia (kolom "Masih kurang").
 
 ### Wajib (M)
 
@@ -64,7 +64,7 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 | F-03 | Login/logout | ✅ | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif, logout per perangkat | - |
 | F-06 | Unggah catatan | 🟡 | API unggah berkas PDF/JPG/PNG ≤ 10 MB dengan cek magic bytes, metadata baru, pernyataan karya sendiri | Area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah di frontend |
 | F-07 | Edit/hapus milik sendiri | 🟡 | API `GET /api/catatan/saya`, edit metadata, ganti berkas atau isi (kembali ke antrean moderasi), hapus catatan; berkasnya dibersihkan setelah 30 hari | Halaman Catatan Saya, form edit, tombol hapus di frontend |
-| F-09 | Jelajah per matkul/semester | 🟡 | Daftar 200 matkul, saring per semester, API `/api/matkul` dan `/api/semester` menghitung catatan disetujui dari DB | Halaman publik membaca jumlah dari database |
+| F-09 | Jelajah per matkul/semester | ✅ | Daftar 200 matkul, saring per semester, jumlah catatan disetujui dihitung dari DB di halaman publik, API `/api/matkul`, dan `/api/semester` | - |
 | F-10 | Pencarian kata kunci | 🟡 | API pencarian DB (`GET /api/catatan/cari` & `/api/catatan?q=`) lintas judul, deskripsi, tag, dan matkul + saran saat kosong | Kotak pencarian di header dan halaman hasil di frontend |
 | F-11 | Filter dan urutan | 🟡 | API filter matkul, semester, tahun ajaran, tipe berkas; urut terbaru/rating/unduhan; paginasi 20 per halaman | Panel filter, pilihan urutan, navigasi halaman di frontend |
 | F-12 | Pratinjau | 🟡 | API akses berkas inline (`GET /api/catatan/[id]/berkas`) dan detail metadata di `/api/catatan/[id]` | Penampil PDF/gambar di halaman detail frontend |
@@ -102,7 +102,7 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 - [x] Data 200 mata kuliah FKI UMS dan skrip impornya
 - [x] `npm run lint` dan `npm run build` lolos
 - [x] Query database untuk halaman publik (`lib/kueri.ts`)
-- [ ] Pakai query itu di halaman publik
+- [x] Pakai query itu di halaman publik
 - [x] Perbarui daftar matkul di database lama lewat `sinkronkanMatkul` otomatis saat DB dibuka
 - [x] Perbaiki `npm test` agar lolos di Node 22, termasuk tes aturan dengan database sementara
 - [x] Naikkan Next.js ke `16.5.3` (0 kerentanan produksi di `npm audit --omit=dev`)
@@ -121,7 +121,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 | --- | --- | --- | --- |
 | Joan | 13 | 0 | 13 |
 | Sultan | 15 | 0 | 15 |
-| Rifki | 7 | 20 | 27 |
+| Rifki | 9 | 18 | 27 |
 
 ### Joan (backend)
 
@@ -159,12 +159,12 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 
 ### Rifki (frontend)
 
-- [ ] **Dasar (kerjakan pertama):** pakai query `lib/kueri.ts` di semua halaman publik
+- [x] **Dasar (kerjakan pertama):** pakai query `lib/kueri.ts` di semua halaman publik
 - [x] **F-01 (M):** isian prodi dan angkatan di form daftar
 - [x] **F-03 (M):** pesan akun terkunci
 - [ ] **F-06 (M):** area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah
 - [ ] **F-07 (M):** halaman Catatan Saya, form edit, tombol hapus
-- [ ] **F-09 (M):** tampilkan jumlah catatan dari database
+- [x] **F-09 (M):** tampilkan jumlah catatan dari database
 - [ ] **F-10 (M):** kotak pencarian di header, halaman hasil
 - [ ] **F-11 (M):** panel filter, pilihan urutan, navigasi halaman
 - [ ] **F-12 (M):** penampil PDF/gambar di halaman detail
@@ -293,7 +293,7 @@ Belum diputuskan; jangan diasumsikan di kode sebelum ada keputusan PM:
 - **Ubah skema**: edit `lib/db/schema.ts` lalu `npm run db:generate`. Kamus data acuan ada di [SKPL bagian 7](docs/SKPL.md#7-kebutuhan-data).
 - **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`, lalu buka tautan verifikasinya; setelah itu akunnya berperan admin. Panel di `/admin`.
 - **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`.
-- **Halaman publik**: pakai fungsi di `lib/kueri.ts`, bukan `lib/data.ts`. Hanya catatan Disetujui yang keluar, dan email tidak pernah ikut.
+- **Halaman publik**: pakai fungsi di `lib/kueri.ts`; `lib/data.ts` hanya berisi tipe dan data awal untuk seed. Panggil setelah `await connection()`, di komponen yang dibungkus `<Suspense>` atau halaman yang punya `loading.tsx`, supaya database tidak dibaca saat build. Hanya catatan Disetujui yang keluar, dan email tidak pernah ikut.
 - **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
 - **Tes**: `npm test`. Tes aturan memakai PGlite di memori lewat `lib/uji/db.mjs`.
 
