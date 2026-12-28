@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, inArray, ne, or, sql, sum, type SQL } from "drizzle-orm";
 import type { Catatan, MataKuliah, Pengguna } from "./data";
 import { db, schema } from "./db";
+import { urlFoto } from "./profil";
 
 /**
  * Pengganti fungsi baca di lib/data.ts: nama dan bentuk hasilnya sama, tetapi
@@ -41,6 +42,7 @@ const kolomPengguna = {
   bio: p.bio,
   warna: p.warna,
   dibuat: p.dibuat,
+  fotoDiubah: p.fotoDiubah,
 };
 
 const keCatatan = ({ dibuat, ...r }: Omit<Catatan, "tanggal"> & { dibuat: Date }): Catatan => ({
@@ -54,10 +56,16 @@ async function pilihCatatan(syarat: SQL | undefined, urut: SQL[] = [], batas?: n
 }
 
 /** `angkatan` 0 berarti belum diisi. */
-const kePengguna = ({ dibuat, angkatan, ...r }: Omit<Pengguna, "bergabung" | "angkatan"> & { dibuat: Date; angkatan: number | null }): Pengguna => ({
+const kePengguna = ({
+  dibuat,
+  angkatan,
+  fotoDiubah,
+  ...r
+}: Omit<Pengguna, "bergabung" | "angkatan" | "foto"> & { dibuat: Date; angkatan: number | null; fotoDiubah: Date | null }): Pengguna => ({
   ...r,
   angkatan: angkatan ?? 0,
   bergabung: tanggalJakarta(dibuat),
+  foto: urlFoto(r.username, fotoDiubah),
 });
 
 /* ---------- Mata kuliah ---------- */

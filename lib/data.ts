@@ -45,6 +45,7 @@ export interface Pengguna {
   warna: Warna;
   bergabung: string; // ISO date
   pro?: boolean;
+  foto?: string; // URL foto profil, dari database
 }
 
 export type BlokIsi =

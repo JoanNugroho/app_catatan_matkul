@@ -40,3 +40,20 @@ export function idAngka(s: string) {
   const n = Number(s);
   return Number.isInteger(n) && n > 0 && n <= 2_147_483_647 ? n : null;
 }
+
+/** Baca body mentah sampai `maks` byte; null kalau lebih, tanpa menampung sisanya di memori. */
+export async function bacaBiner(req: Request, maks: number) {
+  if (Number(req.headers.get("content-length")) > maks) return null;
+  const potongan: Uint8Array[] = [];
+  let total = 0;
+  const pembaca = req.body?.getReader();
+  for (let r = await pembaca?.read(); r && !r.done; r = await pembaca?.read()) {
+    total += r.value.length;
+    if (total > maks) {
+      await pembaca?.cancel();
+      return null;
+    }
+    potongan.push(r.value);
+  }
+  return Buffer.concat(potongan);
+}

@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 import type { BlokIsi, IkonMatkul } from "../data";
 import type { Warna } from "../warna";
 import { AKSI_MODERASI, JENIS_NOTIFIKASI, KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN } from "../validasi";
@@ -43,11 +43,21 @@ export const pengguna = pgTable("pengguna", {
   bio: text().notNull().default(""),
   warna: text().$type<Warna>().notNull().default("blue"),
   emailTerverifikasi: boolean("email_terverifikasi").notNull().default(false),
+  fotoDiubah: timestamp("foto_diubah", { withTimezone: true }), // null = belum punya foto
   // versi S&K yang disetujui saat daftar; null untuk akun sebelum S&K ada
   versiSk: text("versi_sk"),
   gagalMasuk: integer("gagal_masuk").notNull().default(0),
   terkunciSampai: timestamp("terkunci_sampai", { withTimezone: true }),
   dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+// terpisah dari pengguna supaya isi foto tidak ikut terbaca di setiap query akun
+export const fotoProfil = pgTable("foto_profil", {
+  pengguna: integer().primaryKey().references(() => pengguna.id, { onDelete: "cascade" }),
+  tipe: text({ enum: ["image/jpeg", "image/png"] }).notNull(),
+  data: bytea().notNull(),
 });
 
 export const sesi = pgTable("sesi", {

@@ -64,6 +64,13 @@
       "when": 1798459955861,
       "tag": "0008_verifikasi_email",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798460122019,
+      "tag": "0009_foto_profil",
+      "breakpoints": true
     }
   ]
 }
