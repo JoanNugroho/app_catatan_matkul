@@ -115,36 +115,77 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 | Sultan | Backend | Berkas catatan, pencarian, rating, statistik, dan perbaikan teknis | F-06 – F-14, F-22 – F-24, Teknis |
 | Rifki | Frontend | Semua halaman (`app/(situs)/`, `app/admin/`) dan komponen (`components/`) | Sisi tampilan semua kebutuhan, kecuali F-08 |
 
-Tabel ini hanya memuat pekerjaan yang masih kurang, urut prioritas. Tanda "-" berarti tidak ada pekerjaan di sisi itu.
+Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang menyelesaikannya, lalu perbarui angka di tabel ini. Urutannya sesuai prioritas: M (wajib), S (sebaiknya), C (bila sempat).
 
-| Kode | Prioritas | PJ backend | Tugas backend | Tugas frontend (Rifki) |
-| --- | --- | --- | --- | --- |
-| Dasar | Pertama | Joan | Query database pengganti fungsi baca di `lib/data.ts` | Pakai query itu di semua halaman publik |
-| F-01 | M | Joan | Simpan prodi dan angkatan, sandi wajib huruf dan angka | Isian prodi dan angkatan di form daftar |
-| F-03 | M | Joan | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif | Pesan akun terkunci |
-| F-06 | M | Sultan | Terima dan simpan berkas, cek ukuran dan tipe dari isinya, kolom metadata baru | Area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah |
-| F-07 | M | Sultan | API edit metadata dan ganti berkas | Halaman Catatan Saya, form edit, tombol hapus |
-| F-09 | M | Sultan | Hitung catatan yang disetujui per matkul | Tampilkan jumlah dari database |
-| F-10 | M | Sultan | Pencarian di database | Kotak pencarian di header, halaman hasil |
-| F-11 | M | Sultan | Filter, urutan, dan paginasi 20 per halaman | Panel filter, pilihan urutan, navigasi halaman |
-| F-12 | M | Sultan | Akses berkas untuk pratinjau | Penampil PDF/gambar di halaman detail |
-| F-13 | M | Sultan | API unduh dan penghitung unduhan | Tombol unduh dan jumlah unduhan |
-| F-14 | M | Sultan | Tabel dan API rating, satu per pengguna, tolak catatan sendiri | Tombol "Bermanfaat" beri/batal |
-| F-15 | M | Joan | Satu laporan per pengguna, kategori sesuai SKPL | Pilihan alasan baru, keterangan wajib untuk "lainnya" |
-| F-16 | M | Joan | Alasan wajib, log moderasi, urut dari yang terlama | Isian alasan saat menolak |
-| F-17 | M | Joan | Sembunyi otomatis saat ≥ 3 laporan, alasan wajib | Laporan dikelompokkan per catatan, isian alasan |
-| F-19 | M | Joan | Status aktif/nonaktif mata kuliah | Tombol nonaktifkan di panel admin |
-| F-21 | M | Joan | Catat persetujuan dan versinya | Halaman S&K, centang saat daftar |
-| F-02 | S | Joan | Kirim dan cek tautan verifikasi 24 jam | Halaman hasil verifikasi, pengingat verifikasi |
-| F-04 | S | Joan | Kirim tautan reset sekali pakai 1 jam | Halaman lupa sandi dan sandi baru |
-| F-05 | S | Joan | API ubah profil, foto, dan sandi | Form edit profil |
-| F-08 | S | Sultan | Kompresi JPG/PNG saat unggah | - |
-| F-18 | S | Joan | API cari, nonaktifkan, dan atur peran pengguna | Halaman kelola pengguna di panel admin |
-| F-20 | S | Joan | Tabel dan API notifikasi | Halaman notifikasi |
-| F-22 | C | Sultan | Aturan pemberian badge otomatis | Badge di profil |
-| F-23 | C | Sultan | Peringkat 10 besar per bulan | Tampilan leaderboard |
-| F-24 | C | Sultan | Statistik 30 hari terakhir | Kartu statistik di dasbor admin |
-| Teknis | - | Sultan | Perbarui matkul di database lama, perbaiki `npm test`, naikkan Next.js | Cek ulang tampilan setelah Next.js naik |
+| Anggota | Selesai | Belum | Jumlah |
+| --- | --- | --- | --- |
+| Joan | 13 | 0 | 13 |
+| Sultan | 15 | 0 | 15 |
+| Rifki | 7 | 20 | 27 |
+
+### Joan (backend)
+
+- [x] **Dasar:** query database pengganti fungsi baca di `lib/data.ts`
+- [x] **F-01 (M):** simpan prodi dan angkatan, sandi wajib huruf dan angka
+- [x] **F-03 (M):** kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif
+- [x] **F-15 (M):** satu laporan per pengguna, kategori sesuai SKPL
+- [x] **F-16 (M):** alasan wajib, log moderasi, urut dari yang terlama
+- [x] **F-17 (M):** sembunyi otomatis saat ≥ 3 laporan, alasan wajib
+- [x] **F-19 (M):** status aktif/nonaktif mata kuliah
+- [x] **F-21 (M):** catat persetujuan S&K dan versinya
+- [x] **F-02 (S):** kirim dan cek tautan verifikasi 24 jam
+- [x] **F-04 (S):** kirim tautan reset sekali pakai 1 jam
+- [x] **F-05 (S):** API ubah profil, foto, dan sandi
+- [x] **F-18 (S):** API cari, nonaktifkan, dan atur peran pengguna
+- [x] **F-20 (S):** tabel dan API notifikasi
+
+### Sultan (backend)
+
+- [x] **F-06 (M):** terima dan simpan berkas, cek ukuran dan tipe dari isinya, kolom metadata baru
+- [x] **F-07 (M):** API edit metadata dan ganti berkas
+- [x] **F-09 (M):** hitung catatan yang disetujui per matkul
+- [x] **F-10 (M):** pencarian di database
+- [x] **F-11 (M):** filter, urutan, dan paginasi 20 per halaman
+- [x] **F-12 (M):** akses berkas untuk pratinjau
+- [x] **F-13 (M):** API unduh dan penghitung unduhan
+- [x] **F-14 (M):** tabel dan API rating, satu per pengguna, tolak catatan sendiri
+- [x] **F-08 (S):** kompresi JPG/PNG saat unggah
+- [x] **F-22 (C):** aturan pemberian badge otomatis
+- [x] **F-23 (C):** peringkat 10 besar per bulan
+- [x] **F-24 (C):** statistik 30 hari terakhir
+- [x] **Teknis:** perbarui matkul di database lama
+- [x] **Teknis:** perbaiki `npm test`
+- [x] **Teknis:** naikkan Next.js
+
+### Rifki (frontend)
+
+- [ ] **Dasar (kerjakan pertama):** pakai query `lib/kueri.ts` di semua halaman publik
+- [x] **F-01 (M):** isian prodi dan angkatan di form daftar
+- [x] **F-03 (M):** pesan akun terkunci
+- [ ] **F-06 (M):** area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah
+- [ ] **F-07 (M):** halaman Catatan Saya, form edit, tombol hapus
+- [ ] **F-09 (M):** tampilkan jumlah catatan dari database
+- [ ] **F-10 (M):** kotak pencarian di header, halaman hasil
+- [ ] **F-11 (M):** panel filter, pilihan urutan, navigasi halaman
+- [ ] **F-12 (M):** penampil PDF/gambar di halaman detail
+- [ ] **F-13 (M):** tombol unduh dan jumlah unduhan
+- [ ] **F-14 (M):** tombol "Bermanfaat" beri/batal
+- [x] **F-15 (M):** pilihan alasan baru, keterangan wajib untuk "lainnya"
+- [x] **F-16 (M):** isian alasan saat menolak
+- [ ] **F-16 (M):** pratinjau berkas dan riwayat keputusan di panel admin
+- [x] **F-17 (M):** laporan dikelompokkan per catatan, isian alasan
+- [x] **F-19 (M):** tombol nonaktifkan di panel admin
+- [x] **F-21 (M):** centang persetujuan S&K saat daftar
+- [ ] **F-21 (M):** halaman S&K dan tautannya di form daftar
+- [ ] **F-02 (S):** halaman hasil verifikasi, pengingat verifikasi
+- [ ] **F-04 (S):** halaman lupa sandi dan sandi baru
+- [ ] **F-05 (S):** form edit profil dan tampilan foto
+- [ ] **F-18 (S):** halaman kelola pengguna di panel admin
+- [ ] **F-20 (S):** halaman notifikasi
+- [ ] **F-22 (C):** badge di profil
+- [ ] **F-23 (C):** tampilan leaderboard
+- [ ] **F-24 (C):** kartu statistik di dasbor admin
+- [ ] **Teknis:** cek ulang tampilan setelah Next.js naik
 
 ## Aturan Utama
 
