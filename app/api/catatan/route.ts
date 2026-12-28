@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { bacaBody } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
@@ -30,7 +30,8 @@ export async function GET(req: NextRequest) {
     .innerJoin(m, eq(m.slug, c.matkul))
     .innerJoin(p, eq(p.id, c.penulis))
     .where(status ? eq(c.status, status) : undefined)
-    .orderBy(desc(c.dibuat));
+    // antrean moderasi: yang paling lama menunggu di atas (SKPL-F-16)
+    .orderBy(status === "Menunggu" ? asc(c.dibuat) : desc(c.dibuat));
   return Response.json(rows);
 }
 

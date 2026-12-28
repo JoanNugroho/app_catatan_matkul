@@ -28,6 +28,7 @@ export const STATUS_CATATAN = ["Menunggu", "Disetujui", "Ditolak", "Disembunyika
 export const KATEGORI_LAPORAN = ["spam", "plagiat", "tidak-pantas", "salah-matkul", "lainnya"] as const;
 export const STATUS_LAPORAN = ["Terbuka", "Selesai", "Ditolak"] as const;
 
+export const AKSI_MODERASI = ["setujui", "tolak", "sembunyikan", "hapus", "pulihkan"] as const;
 export const JENIS_NOTIFIKASI = [
   "disetujui",
   "ditolak",
@@ -147,7 +148,7 @@ export const SKEMA = {
     isi: teks(30, 20000),
     tag,
   },
-  moderasiCatatan: { status: salahSatu(STATUS_CATATAN) },
+  moderasiCatatan: { aksi: salahSatu(AKSI_MODERASI), alasan: teks(0, 300) },
   laporan: {
     catatan: teks(1, 200),
     kategori: salahSatu(KATEGORI_LAPORAN),

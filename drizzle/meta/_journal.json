@@ -36,6 +36,13 @@
       "when": 1798459417182,
       "tag": "0004_notifikasi",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798459505843,
+      "tag": "0005_log_moderasi",
+      "breakpoints": true
     }
   ]
 }

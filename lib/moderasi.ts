@@ -1,0 +1,99 @@
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { db, schema, type Db } from "./db";
+import { GalatAturan, tidakDitemukan } from "./galat";
+import { kirimNotifikasi, type NotifikasiBaru } from "./notifikasi";
+import type { AKSI_MODERASI, STATUS_CATATAN } from "./validasi";
+
+const { catatan: c, logModerasi: l, pengguna: p } = schema;
+
+export type AksiModerasi = (typeof AKSI_MODERASI)[number];
+type Status = (typeof STATUS_CATATAN)[number];
+
+/** Siklus status SKPL 8.1. */
+const ATURAN: Record<
+  AksiModerasi,
+  { dari: Status[]; ke: Status; wajibAlasan: boolean; jenis: NotifikasiBaru["jenis"]; hasil: string }
+> = {
+  setujui: { dari: ["Menunggu"], ke: "Disetujui", wajibAlasan: false, jenis: "disetujui", hasil: "disetujui dan sudah tampil" },
+  tolak: { dari: ["Menunggu"], ke: "Ditolak", wajibAlasan: true, jenis: "ditolak", hasil: "ditolak" },
+  sembunyikan: { dari: ["Disetujui"], ke: "Disembunyikan", wajibAlasan: true, jenis: "disembunyikan", hasil: "disembunyikan" },
+  pulihkan: { dari: ["Disembunyikan"], ke: "Disetujui", wajibAlasan: false, jenis: "dipulihkan", hasil: "ditampilkan lagi" },
+  hapus: {
+    dari: ["Menunggu", "Disetujui", "Ditolak", "Disembunyikan"],
+    ke: "Dihapus",
+    wajibAlasan: true,
+    jenis: "dihapus",
+    hasil: "dihapus admin",
+  },
+};
+
+export function periksaAlasan(aksi: AksiModerasi, alasan: string) {
+  if (!ATURAN[aksi].wajibAlasan || alasan.trim()) return;
+  const pesan = "Isi alasannya dulu. Alasan ini dikirim ke kontributor.";
+  throw new GalatAturan(400, pesan, { alasan: pesan });
+}
+
+/** Catat keputusan dan beri tahu kontributor. `adminId` null berarti keputusan otomatis sistem. */
+export async function catatKeputusan(
+  tx: Db,
+  adminId: number | null,
+  catatan: { id: string; judul: string; penulis: number },
+  aksi: AksiModerasi,
+  alasan: string,
+) {
+  await tx.insert(l).values({ catatan: catatan.id, admin: adminId, aksi, alasan });
+  await kirimNotifikasi(tx, [
+    {
+      pengguna: catatan.penulis,
+      jenis: ATURAN[aksi].jenis,
+      pesan: `Catatan "${catatan.judul}" ${ATURAN[aksi].hasil}.${alasan ? ` Alasan: ${alasan}` : ""}`,
+      catatan: catatan.id,
+    },
+  ]);
+}
+
+/** Ubah status di dalam transaksi pemanggil. Syarat status asal ada di UPDATE, jadi keputusan ganda mendapat 409. */
+export async function ubahStatus(tx: Db, adminId: number | null, catatanId: string, aksi: AksiModerasi, alasan: string) {
+  const a = ATURAN[aksi];
+  const [row] = await tx
+    .update(c)
+    .set({ status: a.ke })
+    .where(and(eq(c.id, catatanId), inArray(c.status, a.dari)))
+    .returning({ id: c.id, judul: c.judul, penulis: c.penulis, status: c.status });
+  if (!row) {
+    const [ada] = await tx.select({ status: c.status }).from(c).where(eq(c.id, catatanId));
+    if (!ada) throw tidakDitemukan("Catatan");
+    throw new GalatAturan(409, `Aksi ini tidak berlaku karena catatan sudah berstatus ${ada.status}. Muat ulang daftarnya.`);
+  }
+  await catatKeputusan(tx, adminId, row, aksi, alasan);
+  return { id: row.id, status: row.status };
+}
+
+/** SKPL-F-16 dan AB-10. */
+export async function moderasi(adminId: number, catatanId: string, aksi: AksiModerasi, alasan: string) {
+  periksaAlasan(aksi, alasan);
+  return (await db()).transaction((tx) => ubahStatus(tx, adminId, catatanId, aksi, alasan));
+}
+
+/** Penulis menghapus catatannya sendiri: disembunyikan dari semua orang, barisnya tetap ada (SKPL 7.3). */
+export async function hapusSendiri(penggunaId: number, catatanId: string) {
+  await (await db()).transaction(async (tx) => {
+    const [row] = await tx
+      .select({ penulis: c.penulis })
+      .from(c)
+      .where(and(eq(c.id, catatanId), ne(c.status, "Dihapus")))
+      .for("update");
+    if (!row) throw tidakDitemukan("Catatan");
+    if (row.penulis !== penggunaId) throw new GalatAturan(403, "Kamu hanya bisa menghapus catatanmu sendiri.");
+    await tx.update(c).set({ status: "Dihapus" }).where(eq(c.id, catatanId));
+  });
+}
+
+export async function riwayatModerasi(catatanId: string) {
+  return (await db())
+    .select({ id: l.id, aksi: l.aksi, alasan: l.alasan, dibuat: l.dibuat, admin: { username: p.username, nama: p.nama } })
+    .from(l)
+    .leftJoin(p, eq(p.id, l.admin))
+    .where(eq(l.catatan, catatanId))
+    .orderBy(asc(l.id));
+}

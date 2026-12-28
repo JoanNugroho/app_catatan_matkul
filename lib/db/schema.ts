@@ -1,12 +1,13 @@
 import { boolean, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 import type { BlokIsi, IkonMatkul } from "../data";
 import type { Warna } from "../warna";
-import { JENIS_NOTIFIKASI, KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN } from "../validasi";
+import { AKSI_MODERASI, JENIS_NOTIFIKASI, KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN } from "../validasi";
 
 export const peran = pgEnum("peran", PERAN);
 export const statusCatatan = pgEnum("status_catatan", STATUS_CATATAN);
 export const kategoriLaporan = pgEnum("kategori_laporan", KATEGORI_LAPORAN);
 export const statusLaporan = pgEnum("status_laporan", STATUS_LAPORAN);
+export const aksiModerasi = pgEnum("aksi_moderasi", AKSI_MODERASI);
 
 export const semester = pgTable("semester", {
   nomor: integer().primaryKey(),
@@ -91,4 +92,19 @@ export const notifikasi = pgTable(
     dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("notifikasi_pengguna_idx").on(t.pengguna, t.id)],
+);
+
+// jejak audit: tidak ikut terhapus bersama catatan atau adminnya
+export const logModerasi = pgTable(
+  "log_moderasi",
+  {
+    id: serial().primaryKey(),
+    catatan: text().notNull().references(() => catatan.id, { onDelete: "restrict" }),
+    // null = keputusan otomatis (AB-09)
+    admin: integer().references(() => pengguna.id, { onDelete: "restrict" }),
+    aksi: aksiModerasi().notNull(),
+    alasan: text().notNull().default(""),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("log_moderasi_catatan_idx").on(t.catatan)],
 );
