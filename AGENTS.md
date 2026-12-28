@@ -76,11 +76,13 @@ Batas lain dari SKPL: kata sandi minimal 8 karakter berisi huruf dan angka; logi
 Hasil pengecekan Desember 2026. Cek ulang di kode sebelum mengandalkannya, dan perbarui daftar ini saat ada yang selesai.
 
 - **Catatan berbentuk teks, bukan berkas.** Tabel `catatan` menyimpan isi terstruktur (`isi` jsonb) dan belum menyimpan berkas PDF/gambar, penyimpanan objek, pratinjau berkas, unduhan, atau `jumlah_unduhan` (F-06, F-08, F-12, F-13).
-- **Nama status berbeda.** Kode memakai `Ditinjau / Terverifikasi / Ditolak`; SKPL memakai `menunggu / disetujui / ditolak / disembunyikan / dihapus`.
-- **Kategori laporan berbeda.** Kode: `spam, plagiat, tidak-pantas, salah-matkul, lainnya`; SKPL: `hak_cipta, buatan_ai, tidak_pantas, salah_kategori, berkas_rusak, lainnya`. Penyembunyian otomatis pada ≥ 3 laporan (AB-09) belum ada.
+- **Halaman publik masih membaca `lib/data.ts`.** Query penggantinya sudah ada di `lib/kueri.ts` (F-09, F-12).
 - **Rating** masih berupa penghitung `disukai`, belum tabel RATING per pengguna (AB-07).
-- **Auth:** hash memakai scrypt (SKPL NF-10 menyebut bcrypt/Argon2); sesi 30 hari, bukan 7 hari tidak aktif; belum ada kunci setelah 5 kali gagal, verifikasi email, dan reset sandi; aturan sandi baru minimal 8 karakter tanpa syarat huruf dan angka.
-- **Belum ada:** persetujuan S&K beserta versinya (F-21, wajib), log moderasi (F-16), notifikasi (F-20), badge (F-22), leaderboard bulanan (F-23), dasbor statistik 30 hari (F-24).
+- **Hash sandi** memakai scrypt, sedangkan SKPL NF-10 menyebut bcrypt/Argon2.
+- **API sudah ada, halamannya belum:** S&K (F-21), hasil verifikasi email (F-02), lupa/reset sandi (F-04), edit profil (F-05), kelola pengguna (F-18), notifikasi (F-20).
+- **Foto profil** disimpan di database (`foto_profil`), bukan penyimpanan objek, sampai layanan penyimpanan diputuskan (SKPL 10.2).
+- **Pembersihan berkas** catatan yang Dihapus setelah 30 hari (SKPL 7.3) belum ada, menunggu F-06.
+- **Belum ada:** badge (F-22), leaderboard bulanan (F-23), dasbor statistik 30 hari (F-24).
 - **README menyebut Supabase Auth dan Typesense**, tetapi kode memakai auth sendiri (scrypt + tabel `sesi`) dan belum memakai Typesense untuk pencarian. Konfirmasi ke tim sebelum menambah salah satunya.
 
 Mengubah nama status, kategori, atau algoritma hash menyentuh data yang sudah ada. Buat migrasi yang memetakan nilai lama ke nilai baru, dan untuk hash pastikan akun lama tetap bisa login (verifikasi format lama, lalu hash ulang saat login berhasil).
@@ -91,7 +93,7 @@ Mengubah nama status, kategori, atau algoritma hash menyentuh data yang sudah ad
 2. **Hormati prioritas.** Kerjakan M sebelum S, S sebelum C (SKPL bagian 10), kecuali pengguna meminta lain.
 3. **Baca dulu.** Kode yang terkait, bagian SKPL yang relevan, dan dokumentasi Next.js di `node_modules/next/dist/docs/` (lihat blok di atas).
 4. **Implementasi.** Validasi di server, cek peran di server, pesan galat yang jelas. Kalau skema DB berubah, buat migrasi lewat `npm run db:generate`.
-5. **Uji.** Tambahkan tes untuk aturan baru di `lib/*.test.mjs`. Jalankan `npm run lint`, `npm test`, dan `npm run build`; semuanya harus lolos.
+5. **Uji.** Tambahkan tes untuk aturan baru di `lib/*.test.mjs`; yang butuh database memakai `siapkanDb()` dari `lib/uji/db.mjs`. Jalankan `npm run lint`, `npm test`, dan `npm run build`; semuanya harus lolos.
 6. **Perbarui dokumentasi.** Endpoint baru masuk ke tabel di `README.md`. Perbarui daftar selisih di atas bila ada yang selesai.
 7. **Commit dan PR.**
    - Kerjakan di branch anggota (`dev-sultan`, `dev-joan`, `dev-rifki`) atau branch fitur dari situ, lalu PR ke `main`. Jangan push langsung ke `main` dan jangan force push tanpa izin eksplisit.
