@@ -1,6 +1,6 @@
 import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { Db } from "./db";
-import { schema } from "./db";
+import * as schema from "./db/schema";
 
 const { badge: b, catatan: c, pengguna: p, penggunaBadge: pb, rating: r, riwayatUnduhan: ru } = schema;
 

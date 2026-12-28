@@ -1,6 +1,6 @@
 import { count, desc, eq, gte, sql } from "drizzle-orm";
 import type { Db } from "./db";
-import { schema } from "./db";
+import * as schema from "./db/schema";
 import { STATUS_CATATAN, STATUS_LAPORAN } from "./validasi";
 
 const {

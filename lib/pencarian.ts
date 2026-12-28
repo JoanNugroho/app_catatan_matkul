@@ -1,6 +1,6 @@
 import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "./db";
-import { schema } from "./db";
+import * as schema from "./db/schema";
 import {
   STATUS_CATATAN,
   TIPE_BERKAS,
