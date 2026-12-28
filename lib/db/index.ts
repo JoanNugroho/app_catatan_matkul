@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { count } from "drizzle-orm";
+import { count, eq, inArray } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { CATATAN, MATKUL, PENGGUNA } from "../data";
 import * as schema from "./schema";
@@ -9,6 +9,15 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export { schema };
 
 const MIGRASI = path.join(process.cwd(), "drizzle");
+
+const KODE_MATKUL_LAMA = ["IF2110", "IF2240", "IF2250", "IF3130", "IF2230", "MA1101", "MA2181", "IF3151"] as const;
+const PEMETAAN_SLUG_LAMA: Record<string, string> = {
+  "pemrograman-web": "pemrograman-web-ti",
+  "sistem-operasi": "sistem-operasi-ti",
+  "kalkulus-1": "kalkulus-ti",
+  statistika: "probabilitas-dan-statistik",
+  imk: "interaksi-manusia-dan-komputer-si",
+};
 
 /** DATABASE_URL (Postgres/Supabase) kalau ada; kalau kosong pakai PGlite di ./.data/pglite. */
 async function buka(): Promise<Db> {
@@ -30,6 +39,7 @@ async function buka(): Promise<Db> {
     db = lite as unknown as Db;
   }
   await seed(db);
+  await sinkronkanMatkul(db);
   return db;
 }
 
@@ -76,6 +86,55 @@ async function seed(db: Db) {
         dibuat: new Date(c.tanggal),
       })),
     );
+  });
+}
+
+/**
+ * Sinkronkan daftar 200 mata kuliah FKI UMS ke database lama (yang sudah terisi sebelum impor CSV).
+ * Tidak menimpa perubahan admin pada matkul yang sudah memakai kode FKI.
+ */
+export async function sinkronkanMatkul(db: Db) {
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(schema.semester)
+      .values(Array.from({ length: 8 }, (_, i) => ({ nomor: i + 1, nama: `Semester ${i + 1}` })))
+      .onConflictDoNothing();
+
+    await tx.insert(schema.mataKuliah).values(MATKUL).onConflictDoNothing();
+
+    const lama = await tx
+      .select({ slug: schema.mataKuliah.slug, kode: schema.mataKuliah.kode })
+      .from(schema.mataKuliah)
+      .where(inArray(schema.mataKuliah.kode, [...KODE_MATKUL_LAMA]));
+
+    if (!lama.length) return;
+
+    const baruDariSlug = new Map(MATKUL.map((m) => [m.slug, m]));
+    for (const row of lama) {
+      const target = PEMETAAN_SLUG_LAMA[row.slug];
+      if (target && baruDariSlug.has(target)) {
+        await tx.update(schema.catatan).set({ matkul: target }).where(eq(schema.catatan.matkul, row.slug));
+        await tx.delete(schema.mataKuliah).where(eq(schema.mataKuliah.slug, row.slug));
+        continue;
+      }
+      const baru = baruDariSlug.get(row.slug);
+      if (baru) {
+        await tx
+          .update(schema.mataKuliah)
+          .set({
+            kode: baru.kode,
+            nama: baru.nama,
+            semester: baru.semester,
+            sks: baru.sks,
+            dosen: baru.dosen,
+            prodi: baru.prodi,
+            deskripsi: baru.deskripsi,
+            warna: baru.warna,
+            ikon: baru.ikon,
+          })
+          .where(eq(schema.mataKuliah.slug, row.slug));
+      }
+    }
   });
 }
 

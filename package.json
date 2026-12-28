@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/",
+    "test": "node --test \"lib/**/*.test.mjs\"",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
@@ -17,7 +17,7 @@
     "@fontsource/caveat-brush": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "drizzle-orm": "^0.45.4",
-    "next": "16.4.3",
+    "next": "^16.5.3",
     "postgres": "^4.2.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
@@ -29,7 +29,7 @@
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
