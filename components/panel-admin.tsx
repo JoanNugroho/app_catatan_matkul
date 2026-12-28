@@ -21,7 +21,7 @@ import {
   XCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import type { BlokIsi, IkonMatkul, MataKuliah } from "@/lib/data";
-import { IKON, STATUS_CATATAN, STATUS_LAPORAN, WARNA } from "@/lib/validasi";
+import { IKON, type AKSI_LAPORAN, type AKSI_MODERASI, STATUS_CATATAN, STATUS_LAPORAN, WARNA } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
 import { Avatar } from "./avatar";
 import { EmptyState } from "./empty-state";
@@ -46,8 +46,13 @@ type Laporan = {
   keterangan: string;
   status: StatusLaporan;
   dibuat: string;
-  catatan: { id: string; judul: string; status: StatusCatatan };
   pelapor: { username: string; nama: string };
+};
+/** Semua laporan untuk satu catatan. */
+type GrupLaporan = {
+  catatan: { id: string; judul: string; status: StatusCatatan };
+  terbuka: number;
+  laporan: Laporan[];
 };
 type Galat = Record<string, string>;
 type Pesan = { teks: string; galat: boolean } | null;
@@ -115,10 +120,11 @@ const tint = (w: Warna, persen: number) => `color-mix(in oklab, ${palet(w).base}
 const teksPastel = (w: Warna) => `color-mix(in oklab, ${palet(w).dark} 55%, #1c1c1e)`;
 
 const WARNA_KATEGORI: Record<Laporan["kategori"], Warna> = {
-  spam: "amber",
-  plagiat: "rose",
-  "tidak-pantas": "coral",
-  "salah-matkul": "blue",
+  hak_cipta: "rose",
+  buatan_ai: "teal",
+  tidak_pantas: "coral",
+  salah_kategori: "blue",
+  berkas_rusak: "amber",
   lainnya: "violet",
 };
 
@@ -152,7 +158,7 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!admin) return;
     const hitung = () =>
-      Promise.all([api("/api/laporan?status=Terbuka"), api("/api/catatan?status=Ditinjau")]).then(
+      Promise.all([api("/api/laporan?status=Terbuka"), api("/api/catatan?status=Menunggu")]).then(
         ([l, c]) => setJumlah({ laporan: l.length, catatan: c.length }),
         () => {},
       );
@@ -415,7 +421,15 @@ function Daftar<T>({
 
 /* ---------------- kartu pastel ---------------- */
 
-type ItemMenu = { label: string; jalankan: () => void; nonaktif?: boolean; bahaya?: boolean; konfirmasi?: string };
+type ItemMenu = {
+  label: string;
+  jalankan: (alasan: string) => void;
+  nonaktif?: boolean;
+  bahaya?: boolean;
+  konfirmasi?: string;
+  /** minta alasan dulu; dikirim ke kontributor (AB-10) */
+  butuhAlasan?: boolean;
+};
 
 function KartuPastel({
   warna,
@@ -441,6 +455,7 @@ function KartuPastel({
   children?: React.ReactNode;
 }) {
   const [buka, setBuka] = useState(false);
+  const [minta, setMinta] = useState<ItemMenu | null>(null);
   const menuId = useId();
   return (
     <article className="flex flex-col overflow-hidden rounded-[20px]" style={{ background: tint(warna, 30) }}>
@@ -476,13 +491,56 @@ function KartuPastel({
             aria-label={`Aksi untuk ${isiJudul}`}
             aria-expanded={buka}
             aria-controls={menuId}
-            onClick={() => setBuka((v) => !v)}
+            onClick={() => {
+              setBuka((v) => !v);
+              setMinta(null);
+            }}
             className="ml-auto grid size-8 place-items-center rounded-full text-ink transition-colors hover:bg-white/70 aria-expanded:bg-white"
           >
             <DotsThree size={20} weight="bold" aria-hidden />
           </button>
         </div>
-        {buka && (
+        {buka && minta && (
+          <form
+            id={menuId}
+            className="mt-2 rounded-2xl bg-white p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setBuka(false);
+              setMinta(null);
+              minta.jalankan(String(new FormData(e.currentTarget).get("alasan")));
+            }}
+          >
+            <label htmlFor={`${menuId}-alasan`} className="text-xs font-semibold text-ink">
+              Alasan <span className="font-normal text-ink-soft">(dikirim ke kontributor)</span>
+            </label>
+            <textarea
+              id={`${menuId}-alasan`}
+              name="alasan"
+              required
+              autoFocus
+              rows={2}
+              maxLength={300}
+              className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs outline-none focus:border-ink"
+            />
+            <div className="mt-2 flex gap-1.5">
+              <button
+                type="submit"
+                className={`h-8 rounded-full px-3 text-xs font-semibold text-white ${minta.bahaya ? "bg-danger" : "bg-ink"}`}
+              >
+                {minta.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMinta(null)}
+                className="h-8 rounded-full border border-line px-3 text-xs font-semibold text-ink"
+              >
+                Batal
+              </button>
+            </div>
+          </form>
+        )}
+        {buka && !minta && (
           <div id={menuId} className="mt-2 flex flex-wrap gap-1.5">
             {menu.map((m) => (
               <button
@@ -491,8 +549,9 @@ function KartuPastel({
                 disabled={m.nonaktif}
                 onClick={() => {
                   if (m.konfirmasi && !confirm(m.konfirmasi)) return;
+                  if (m.butuhAlasan) return setMinta(m);
                   setBuka(false);
-                  m.jalankan();
+                  m.jalankan("");
                 }}
                 className={`h-8 rounded-full bg-white px-3 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45 ${
                   m.bahaya ? "text-danger hover:bg-danger hover:text-white" : "text-ink hover:bg-ink hover:text-white"
@@ -508,7 +567,15 @@ function KartuPastel({
   );
 }
 
-const NADA = { Terverifikasi: "ok", Selesai: "ok", Ditinjau: "wait", Terbuka: "wait", Ditolak: "danger" } as const;
+const NADA = {
+  Disetujui: "ok",
+  Ditindaklanjuti: "ok",
+  Menunggu: "wait",
+  Terbuka: "wait",
+  Ditolak: "danger",
+  Disembunyikan: "danger",
+  Dihapus: "danger",
+} as const;
 
 function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; awalan?: string }) {
   const n = NADA[status];
@@ -522,47 +589,51 @@ function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; awalan?
   );
 }
 
-function KartuLaporan({ l, aksi }: { l: Laporan; aksi: Aksi }) {
-  const tandai = (s: StatusLaporan) => api(`/api/laporan/${l.id}`, "PATCH", { status: s });
+function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
+  const { catatan, laporan, terbuka } = g;
+  const tangani = (a: (typeof AKSI_LAPORAN)[number], ok: string) => (alasan: string) =>
+    aksi(() => api(`/api/catatan/${catatan.id}/laporan`, "POST", { aksi: a, alasan }), ok);
   return (
     <KartuPastel
-      warna={WARNA_KATEGORI[l.kategori]}
-      label={`#${l.id}`}
-      judul={LABEL_KATEGORI[l.kategori]}
-      sub={tanggal(l.dibuat)}
+      warna={WARNA_KATEGORI[laporan[0].kategori]}
+      label={String(laporan.length)}
+      judul={`${laporan.length} laporan`}
+      sub={`Sejak ${tanggal(laporan[0].dibuat)}`}
       ikon={<NoteBlank size={18} weight="bold" aria-hidden />}
-      isiJudul={l.catatan.judul}
-      isiSub={`Dilaporkan ${l.pelapor.nama}`}
-      kaki={
-        <>
-          <PilStatus status={l.status} />
-          {l.catatan.status === "Ditolak" && <PilStatus status="Ditolak" awalan="Catatan " />}
-        </>
-      }
+      isiJudul={catatan.judul}
+      isiSub={terbuka ? `${terbuka} belum ditangani` : "Sudah ditangani"}
+      kaki={<PilStatus status={catatan.status} awalan="Catatan " />}
       menu={[
-        { label: "Tandai selesai", nonaktif: l.status === "Selesai", jalankan: () => aksi(() => tandai("Selesai"), "Laporan ditandai selesai.") },
-        { label: "Abaikan", nonaktif: l.status === "Ditolak", jalankan: () => aksi(() => tandai("Ditolak"), "Laporan diabaikan.") },
+        { label: "Tolak laporan", nonaktif: !terbuka, jalankan: tangani("tolak", "Laporan ditolak, catatan tetap tampil.") },
         {
-          label: "Sembunyikan catatan",
-          nonaktif: l.catatan.status === "Ditolak",
-          jalankan: () =>
-            aksi(
-              () => api(`/api/catatan/${l.catatan.id}`, "PATCH", { status: "Ditolak" }).then(() => tandai("Selesai")),
-              "Catatan disembunyikan dan laporan selesai.",
-            ),
+          label: catatan.status === "Disembunyikan" ? "Tetap sembunyikan" : "Sembunyikan catatan",
+          nonaktif: !terbuka,
+          butuhAlasan: true,
+          jalankan: tangani("sembunyikan", "Catatan disembunyikan dan laporan ditindaklanjuti."),
         },
         {
           label: "Hapus catatan",
           bahaya: true,
-          konfirmasi: `Hapus catatan "${l.catatan.judul}" beserta semua laporannya?`,
-          jalankan: () => aksi(() => api(`/api/catatan/${l.catatan.id}`, "DELETE"), "Catatan dan laporannya dihapus."),
+          nonaktif: !terbuka,
+          butuhAlasan: true,
+          jalankan: tangani("hapus", "Catatan dihapus dan laporan ditindaklanjuti."),
         },
       ]}
     >
-      {l.keterangan && <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-ink-soft">“{l.keterangan}”</p>}
+      <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto border-t border-line pt-2 text-xs leading-relaxed text-ink-soft">
+        {laporan.map((l) => (
+          <li key={l.id}>
+            <span className="font-semibold text-ink">{LABEL_KATEGORI[l.kategori]}</span> · {l.pelapor.nama} · {l.status}
+            {l.keterangan && <span className="block">“{l.keterangan}”</span>}
+          </li>
+        ))}
+      </ul>
     </KartuPastel>
   );
 }
+
+const moderasi = (id: string, aksi: (typeof AKSI_MODERASI)[number], alasan = "") =>
+  api(`/api/catatan/${id}/moderasi`, "POST", { aksi, alasan });
 
 function teksBlok(b: BlokIsi) {
   return b.t === "list" ? b.item.map((i) => `• ${i}`).join("\n") : b.teks;
@@ -570,7 +641,7 @@ function teksBlok(b: BlokIsi) {
 
 function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
   const [isi, setIsi] = useState<BlokIsi[] | "memuat" | "gagal" | null>(null);
-  const ubah = (status: StatusCatatan, ok: string) => aksi(() => api(`/api/catatan/${c.id}`, "PATCH", { status }), ok);
+  const ubah = (a: (typeof AKSI_MODERASI)[number], ok: string) => (alasan: string) => aksi(() => moderasi(c.id, a, alasan), ok);
 
   function lihat() {
     if (isi) return setIsi(null);
@@ -601,13 +672,22 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
         </>
       }
       menu={[
-        { label: "Verifikasi", nonaktif: c.status === "Terverifikasi", jalankan: () => ubah("Terverifikasi", "Catatan diverifikasi.") },
-        { label: "Tolak", nonaktif: c.status === "Ditolak", jalankan: () => ubah("Ditolak", "Catatan ditolak dan disembunyikan.") },
+        { label: "Setujui", nonaktif: c.status !== "Menunggu", jalankan: ubah("setujui", "Catatan disetujui.") },
+        { label: "Tolak", nonaktif: c.status !== "Menunggu", butuhAlasan: true, jalankan: ubah("tolak", "Catatan ditolak.") },
+        c.status === "Disembunyikan"
+          ? { label: "Pulihkan", jalankan: ubah("pulihkan", "Catatan ditampilkan lagi.") }
+          : {
+              label: "Sembunyikan",
+              nonaktif: c.status !== "Disetujui",
+              butuhAlasan: true,
+              jalankan: ubah("sembunyikan", "Catatan disembunyikan."),
+            },
         {
           label: "Hapus",
           bahaya: true,
-          konfirmasi: `Hapus catatan "${c.judul}"?`,
-          jalankan: () => aksi(() => api(`/api/catatan/${c.id}`, "DELETE"), "Catatan dihapus."),
+          nonaktif: c.status === "Dihapus",
+          butuhAlasan: true,
+          jalankan: ubah("hapus", "Catatan dihapus."),
         },
       ]}
     >
@@ -629,13 +709,13 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
 /* ---------------- Ringkasan ---------------- */
 
 export function Ringkasan() {
-  const lap = useData<Laporan[]>("/api/laporan?status=Terbuka");
-  const cat = useData<CatatanAdmin[]>("/api/catatan?status=Ditinjau");
+  const lap = useData<GrupLaporan[]>("/api/laporan?status=Terbuka");
+  const cat = useData<CatatanAdmin[]>("/api/catatan?status=Menunggu");
   const n = (d: unknown[] | null) => (d ? ` (${d.length})` : "");
   return (
     <>
       <Bagian
-        judul={`Laporan terbuka${n(lap.data)}`}
+        judul={`Catatan yang dilaporkan${n(lap.data)}`}
         aksi={
           <Link href="/admin/laporan" className={tombolKepala}>
             Semua laporan <CaretRight size={12} aria-hidden />
@@ -644,7 +724,7 @@ export function Ringkasan() {
       >
         <KotakPesan pesan={lap.pesan} />
         <Daftar q={lap} batas={3} kosong={{ judul: "Tidak ada laporan terbuka", teks: "Laporan dari tombol “Laporkan catatan” di halaman catatan muncul di sini." }}>
-          {(l) => <KartuLaporan key={l.id} l={l} aksi={lap.aksi} />}
+          {(g) => <KartuLaporan key={g.catatan.id} g={g} aksi={lap.aksi} />}
         </Daftar>
       </Bagian>
       <Bagian
@@ -668,7 +748,7 @@ export function Ringkasan() {
 
 export function ModerasiLaporan() {
   const [status, setStatus] = useState<StatusLaporan | "">("Terbuka");
-  const q = useData<Laporan[]>(`/api/laporan${status ? `?status=${status}` : ""}`);
+  const q = useData<GrupLaporan[]>(`/api/laporan${status ? `?status=${status}` : ""}`);
   return (
     <Bagian
       judul="Daftar laporan"
@@ -683,7 +763,7 @@ export function ModerasiLaporan() {
     >
       <KotakPesan pesan={q.pesan} />
       <Daftar q={q} kosong={{ judul: "Tidak ada laporan di sini", teks: "Pilih status lain untuk melihat laporan yang sudah ditangani." }}>
-        {(l) => <KartuLaporan key={l.id} l={l} aksi={q.aksi} />}
+        {(g) => <KartuLaporan key={g.catatan.id} g={g} aksi={q.aksi} />}
       </Daftar>
     </Bagian>
   );
@@ -692,7 +772,7 @@ export function ModerasiLaporan() {
 /* ---------------- Moderasi catatan ---------------- */
 
 export function ModerasiCatatan() {
-  const [status, setStatus] = useState<StatusCatatan | "">("Ditinjau");
+  const [status, setStatus] = useState<StatusCatatan | "">("Menunggu");
   const q = useData<CatatanAdmin[]>(`/api/catatan${status ? `?status=${status}` : ""}`);
   return (
     <Bagian
@@ -909,9 +989,21 @@ export function KelolaMatkul() {
                       ikon={<IkonMatkulIcon ikon={m.ikon} size={18} weight="bold" />}
                       isiJudul={m.dosen}
                       isiSub={m.deskripsi}
-                      kaki={<span className="inline-flex h-7 items-center rounded-full bg-white px-2.5 text-[11px] font-semibold text-ink">{m.prodi}</span>}
+                      kaki={
+                        <span className="inline-flex h-7 items-center rounded-full bg-white px-2.5 text-[11px] font-semibold text-ink">
+                          {m.aktif === false ? "Nonaktif" : m.prodi}
+                        </span>
+                      }
                       menu={[
                         { label: "Ubah", jalankan: () => buka(m) },
+                        {
+                          label: m.aktif === false ? "Aktifkan" : "Nonaktifkan",
+                          jalankan: () =>
+                            q.aksi(
+                              () => api(`/api/matkul/${m.slug}`, "PATCH", { aktif: m.aktif === false }),
+                              `${m.nama} ${m.aktif === false ? "diaktifkan" : "dinonaktifkan"}.`,
+                            ),
+                        },
                         {
                           label: "Hapus",
                           bahaya: true,

@@ -1,27 +1,17 @@
-import { bacaBody, konflik, UNIK } from "@/lib/api";
-import { buatSesi, emailAdmin } from "@/lib/auth";
-import { db, schema } from "@/lib/db";
-import { hashSandi } from "@/lib/sandi";
+import { after } from "next/server";
+import { daftarAkun } from "@/lib/akun";
+import { bacaBody, balas } from "@/lib/api";
+import { buatSesi } from "@/lib/auth";
 import { SKEMA } from "@/lib/validasi";
+import { mintaVerifikasi } from "@/lib/verifikasi";
 
 export async function POST(req: Request) {
   const d = await bacaBody(req, SKEMA.daftar);
   if (d instanceof Response) return d;
-  const p = schema.pengguna;
-  try {
-    const [u] = await (await db())
-      .insert(p)
-      .values({
-        username: d.username,
-        nama: d.nama,
-        email: d.email,
-        sandiHash: await hashSandi(d.password),
-        peran: emailAdmin(d.email) ? "admin" : "mahasiswa",
-      })
-      .returning({ id: p.id, username: p.username, nama: p.nama, peran: p.peran });
+  return balas(async () => {
+    const u = await daftarAkun(d);
+    after(() => mintaVerifikasi(u.id));
     await buatSesi(u.id);
     return Response.json(u, { status: 201 });
-  } catch (e) {
-    return konflik(e, { [UNIK]: "Username atau email sudah dipakai." });
-  }
+  });
 }

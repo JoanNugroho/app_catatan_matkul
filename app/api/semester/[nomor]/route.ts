@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { bacaBodyParsial, DIPAKAI, konflik, tidakAda } from "@/lib/api";
+import { bacaBodyParsial, konflik, masihDipakai, tidakAda } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { SKEMA } from "@/lib/validasi";
@@ -27,6 +27,6 @@ export async function DELETE(_req: Request, ctx: RouteContext<"/api/semester/[no
     const [row] = await (await db()).delete(s).where(eq(s.nomor, nomor)).returning();
     return row ? new Response(null, { status: 204 }) : tidakAda();
   } catch (e) {
-    return konflik(e, { [DIPAKAI]: "Masih ada mata kuliah di semester ini. Pindahkan atau hapus dulu." });
+    return konflik(e, masihDipakai("Masih ada mata kuliah di semester ini. Pindahkan atau hapus dulu."));
   }
 }

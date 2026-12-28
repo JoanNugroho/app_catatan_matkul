@@ -24,9 +24,31 @@ export const IKON = [
   "camera",
   "brain",
 ] as const satisfies readonly IkonMatkul[];
-export const STATUS_CATATAN = ["Ditinjau", "Terverifikasi", "Ditolak"] as const;
-export const KATEGORI_LAPORAN = ["spam", "plagiat", "tidak-pantas", "salah-matkul", "lainnya"] as const;
-export const STATUS_LAPORAN = ["Terbuka", "Selesai", "Ditolak"] as const;
+export const STATUS_CATATAN = ["Menunggu", "Disetujui", "Ditolak", "Disembunyikan", "Dihapus"] as const;
+export const KATEGORI_LAPORAN = [
+  "hak_cipta",
+  "buatan_ai",
+  "tidak_pantas",
+  "salah_kategori",
+  "berkas_rusak",
+  "lainnya",
+] as const;
+export const STATUS_LAPORAN = ["Terbuka", "Ditindaklanjuti", "Ditolak"] as const;
+
+export const AKSI_MODERASI = ["setujui", "tolak", "sembunyikan", "hapus", "pulihkan"] as const;
+export const AKSI_LAPORAN = ["tolak", "sembunyikan", "hapus"] as const;
+export const JENIS_NOTIFIKASI = [
+  "disetujui",
+  "ditolak",
+  "disembunyikan",
+  "dipulihkan",
+  "dihapus",
+  "laporan_selesai",
+  "badge",
+] as const;
+
+/** Naikkan setiap kali isi syarat dan ketentuan berubah (SKPL-F-21). */
+export const VERSI_SK = "1.0";
 export const TIPE_BERKAS = ["pdf", "jpg", "png"] as const;
 export const URUTAN_CATATAN = ["terbaru", "rating", "unduhan"] as const;
 
@@ -51,6 +73,13 @@ const sandi = (min: number): Aturan<string> => (v) =>
     ? { v }
     : `Sandi ${min}–128 karakter.`;
 
+/** Sandi baru (daftar, reset, ganti): SKPL-F-01. */
+const sandiBaru: Aturan<string> = (v) => {
+  const r = sandi(8)(v);
+  if (typeof r === "string") return r;
+  return /\p{L}/u.test(r.v) && /\d/.test(r.v) ? r : "Sandi harus berisi huruf dan angka.";
+};
+
 const bulat = (min: number, max: number): Aturan<number> => (v) => {
   const n = typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN;
   return Number.isInteger(n) && n >= min && n <= max ? { v: n } : `Bilangan bulat ${min}–${max}.`;
@@ -69,6 +98,15 @@ const pola = (re: RegExp, pesan: string, ubah = (s: string) => s): Aturan<string
 const salahSatu = <T extends string>(daftar: readonly T[]): Aturan<T> => (v) =>
   daftar.includes(v as T) ? { v: v as T } : `Pilih salah satu: ${daftar.join(", ")}.`;
 
+// dihitung saat dipakai supaya ikut berganti tahun
+const angkatan: Aturan<number> = (v) => bulat(2000, new Date().getFullYear() + 1)(v);
+
+// kotak centang: "on"/"true"/"1" dari form, true dari JSON
+const wajibCentang = (pesan: string): Aturan<true> => (v) =>
+  v === true || v === "true" || v === "1" || v === "on" ? { v: true } : pesan;
+
+const benarSalah: Aturan<boolean> = (v) => (typeof v === "boolean" ? { v } : "Harus true atau false.");
+
 const tahunAjaran: Aturan<string> = (v) => {
   const s = typeof v === "string" ? v.trim() : "";
   const m = /^(\d{4})\/(\d{4})$/.exec(s);
@@ -79,11 +117,6 @@ const tahunAjaran: Aturan<string> = (v) => {
     return "Tahun ajaran tidak valid, misalnya 2025/2026.";
   }
   return { v: s };
-};
-
-const harusTrue = (pesan: string): Aturan<boolean> => (v) => {
-  const ok = v === true || v === "true" || v === "1" || v === "on";
-  return ok ? { v: true } : pesan;
 };
 
 // tag boleh "a, b" (form) atau ["a","b"] (JSON)
@@ -132,8 +165,18 @@ export const SKEMA = {
     username: pola(/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/, "3–30 huruf kecil, angka, atau tanda hubung.", (s) => s.toLowerCase()),
     nama: teks(3, 60),
     email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
-    password: sandi(8),
+    password: sandiBaru,
+    prodi: teks(2, 100),
+    angkatan,
+    setujuSk: wajibCentang("Setujui syarat dan ketentuan dulu untuk membuat akun."),
   },
+  aturPengguna: { aktif: benarSalah, peran: salahSatu(PERAN) },
+  profil: { nama: teks(3, 60), prodi: teks(2, 100), angkatan },
+  gantiSandi: { sandiLama: sandi(1), password: sandiBaru },
+  lupaSandi: {
+    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
+  },
+  resetSandi: { token: teks(1, 200), password: sandiBaru },
   masuk: {
     email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
     password: sandi(1),
@@ -152,7 +195,7 @@ export const SKEMA = {
     tahunAjaran,
     pertemuan: bulatOpsional(1, 16, 1),
     tag,
-    pernyataanKaryaSendiri: harusTrue("Centang pernyataan bahwa catatan ini karya sendiri dan bukan buatan AI."),
+    pernyataanKaryaSendiri: wajibCentang("Centang pernyataan bahwa catatan ini karya sendiri dan bukan buatan AI."),
   },
   editCatatan: {
     matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
@@ -163,14 +206,23 @@ export const SKEMA = {
     isi: teks(30, 20000),
     tag,
   },
-  moderasiCatatan: { status: salahSatu(STATUS_CATATAN) },
+  moderasiCatatan: { aksi: salahSatu(AKSI_MODERASI), alasan: teks(0, 300) },
   laporan: {
     catatan: teks(1, 200),
     kategori: salahSatu(KATEGORI_LAPORAN),
-    keterangan: teks(0, 500),
+    keterangan: teks(0, 300),
   },
-  moderasiLaporan: { status: salahSatu(STATUS_LAPORAN) },
+  moderasiLaporan: { aksi: salahSatu(AKSI_LAPORAN), alasan: teks(0, 300) },
 };
+
+/** PATCH mata kuliah: `aktif` hanya bisa diubah, tidak diisi saat menambah (SKPL-F-19). */
+export const SKEMA_UBAH_MATKUL = { ...SKEMA.matkul, aktif: benarSalah };
+
+export type DataCatatan = Data<typeof SKEMA.catatan>;
+export type DataLaporan = Data<typeof SKEMA.laporan>;
+export type DataAturPengguna = Data<typeof SKEMA.aturPengguna>;
+export type DataProfil = Data<typeof SKEMA.profil>;
+export type DataDaftar = Data<typeof SKEMA.daftar>;
 
 export function slugify(s: string) {
   return s

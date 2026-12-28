@@ -6,15 +6,17 @@ import { Flag } from "@phosphor-icons/react/dist/ssr";
 import { KATEGORI_LAPORAN } from "@/lib/validasi";
 
 export const LABEL_KATEGORI: Record<(typeof KATEGORI_LAPORAN)[number], string> = {
-  spam: "Spam / iklan",
-  plagiat: "Plagiat",
-  "tidak-pantas": "Konten tidak pantas",
-  "salah-matkul": "Salah mata kuliah",
+  hak_cipta: "Pelanggaran hak cipta",
+  buatan_ai: "Buatan AI",
+  tidak_pantas: "Konten tidak pantas",
+  salah_kategori: "Salah mata kuliah atau semester",
+  berkas_rusak: "Berkas rusak atau tidak terbaca",
   lainnya: "Lainnya",
 };
 
 export function TombolLapor({ catatan }: { catatan: string }) {
   const [buka, setBuka] = useState(false);
+  const [kategori, setKategori] = useState("");
   const [pesan, setPesan] = useState<React.ReactNode>(null);
 
   async function kirim(e: React.FormEvent<HTMLFormElement>) {
@@ -55,7 +57,8 @@ export function TombolLapor({ catatan }: { catatan: string }) {
               id="kategori"
               name="kategori"
               required
-              defaultValue=""
+              value={kategori}
+              onChange={(e) => setKategori(e.target.value)}
               className="mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-ink"
             >
               <option value="" disabled>
@@ -70,13 +73,14 @@ export function TombolLapor({ catatan }: { catatan: string }) {
           </div>
           <div>
             <label htmlFor="keterangan" className="text-sm font-semibold">
-              Keterangan <span className="font-normal text-muted">(opsional)</span>
+              Keterangan <span className="font-normal text-muted">({kategori === "lainnya" ? "wajib" : "opsional"})</span>
             </label>
             <textarea
               id="keterangan"
               name="keterangan"
               rows={3}
-              maxLength={500}
+              required={kategori === "lainnya"}
+              maxLength={300}
               className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink"
             />
           </div>
@@ -98,6 +102,7 @@ export function TombolLapor({ catatan }: { catatan: string }) {
           type="button"
           onClick={() => {
             setBuka(true);
+            setKategori("");
             setPesan(null);
           }}
           className="flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-[#c43a28]"

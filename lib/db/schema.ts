@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -9,15 +10,25 @@ import {
   serial,
   text,
   timestamp,
+  unique,
 } from "drizzle-orm/pg-core";
 import type { BlokIsi, IkonMatkul } from "../data";
 import type { Warna } from "../warna";
-import { KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN, TIPE_BERKAS } from "../validasi";
+import {
+  AKSI_MODERASI,
+  JENIS_NOTIFIKASI,
+  KATEGORI_LAPORAN,
+  PERAN,
+  STATUS_CATATAN,
+  STATUS_LAPORAN,
+  TIPE_BERKAS,
+} from "../validasi";
 
 export const peran = pgEnum("peran", PERAN);
 export const statusCatatan = pgEnum("status_catatan", STATUS_CATATAN);
 export const kategoriLaporan = pgEnum("kategori_laporan", KATEGORI_LAPORAN);
 export const statusLaporan = pgEnum("status_laporan", STATUS_LAPORAN);
+export const aksiModerasi = pgEnum("aksi_moderasi", AKSI_MODERASI);
 export const tipeBerkas = pgEnum("tipe_berkas", TIPE_BERKAS);
 
 export const semester = pgTable("semester", {
@@ -37,6 +48,8 @@ export const mataKuliah = pgTable("mata_kuliah", {
   deskripsi: text().notNull(),
   warna: text().$type<Warna>().notNull(),
   ikon: text().$type<IkonMatkul>().notNull(),
+  // nonaktif: tidak muncul di daftar dan tidak bisa diisi catatan baru (AB-12)
+  aktif: boolean().notNull().default(true),
 });
 
 export const pengguna = pgTable("pengguna", {
@@ -51,7 +64,23 @@ export const pengguna = pgTable("pengguna", {
   kampus: text().notNull().default(""),
   bio: text().notNull().default(""),
   warna: text().$type<Warna>().notNull().default("blue"),
+  aktif: boolean().notNull().default(true),
+  emailTerverifikasi: boolean("email_terverifikasi").notNull().default(false),
+  fotoDiubah: timestamp("foto_diubah", { withTimezone: true }), // null = belum punya foto
+  // versi S&K yang disetujui saat daftar; null untuk akun sebelum S&K ada
+  versiSk: text("versi_sk"),
+  gagalMasuk: integer("gagal_masuk").notNull().default(0),
+  terkunciSampai: timestamp("terkunci_sampai", { withTimezone: true }),
   dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+// terpisah dari pengguna supaya isi foto tidak ikut terbaca di setiap query akun
+export const fotoProfil = pgTable("foto_profil", {
+  pengguna: integer().primaryKey().references(() => pengguna.id, { onDelete: "cascade" }),
+  tipe: text({ enum: ["image/jpeg", "image/png"] }).notNull(),
+  data: bytea().notNull(),
 });
 
 export const sesi = pgTable("sesi", {
@@ -59,6 +88,19 @@ export const sesi = pgTable("sesi", {
   pengguna: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
   kedaluwarsa: timestamp({ withTimezone: true }).notNull(),
 });
+
+// tautan verifikasi dan reset sandi: satu yang berlaku per pengguna per jenis
+export const tokenEmail = pgTable(
+  "token_email",
+  {
+    pengguna: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
+    jenis: text({ enum: ["verifikasi", "reset"] }).notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    kedaluwarsa: timestamp({ withTimezone: true }).notNull(),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pengguna, t.jenis] })],
+);
 
 export const catatan = pgTable(
   "catatan",
@@ -73,7 +115,7 @@ export const catatan = pgTable(
     penulis: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
     pertemuan: integer().notNull(),
     tag: text().array().notNull().default([]),
-    status: statusCatatan().notNull().default("Ditinjau"),
+    status: statusCatatan().notNull().default("Menunggu"),
     pathBerkas: text("path_berkas"),
     namaBerkasAsli: text("nama_berkas_asli"),
     tipeBerkas: tipeBerkas("tipe_berkas"),
@@ -140,12 +182,48 @@ export const penggunaBadge = pgTable(
   (t) => [primaryKey({ columns: [t.pengguna, t.badge] })],
 );
 
-export const laporan = pgTable("laporan", {
-  id: serial().primaryKey(),
-  catatan: text().notNull().references(() => catatan.id, { onDelete: "cascade" }),
-  pelapor: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
-  kategori: kategoriLaporan().notNull(),
-  keterangan: text().notNull().default(""),
-  status: statusLaporan().notNull().default("Terbuka"),
-  dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+export const laporan = pgTable(
+  "laporan",
+  {
+    id: serial().primaryKey(),
+    catatan: text().notNull().references(() => catatan.id, { onDelete: "cascade" }),
+    pelapor: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
+    kategori: kategoriLaporan().notNull(),
+    keterangan: text().notNull().default(""),
+    status: statusLaporan().notNull().default("Terbuka"),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  // AB-08: satu laporan per pengguna per catatan
+  (t) => [unique("laporan_catatan_pelapor_unik").on(t.catatan, t.pelapor)],
+);
+
+export const notifikasi = pgTable(
+  "notifikasi",
+  {
+    id: serial().primaryKey(),
+    pengguna: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
+    jenis: text({ enum: JENIS_NOTIFIKASI }).notNull(),
+    pesan: text().notNull(),
+    // untuk tautan ke halaman catatan; kosong untuk notifikasi umum
+    catatan: text().references(() => catatan.id, { onDelete: "set null" }),
+    diemail: boolean().notNull().default(false),
+    sudahDibaca: boolean("sudah_dibaca").notNull().default(false),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifikasi_pengguna_idx").on(t.pengguna, t.id)],
+);
+
+// jejak audit: tidak ikut terhapus bersama catatan atau adminnya
+export const logModerasi = pgTable(
+  "log_moderasi",
+  {
+    id: serial().primaryKey(),
+    catatan: text().notNull().references(() => catatan.id, { onDelete: "restrict" }),
+    // null = keputusan otomatis (AB-09)
+    admin: integer().references(() => pengguna.id, { onDelete: "restrict" }),
+    aksi: aksiModerasi().notNull(),
+    alasan: text().notNull().default(""),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("log_moderasi_catatan_idx").on(t.catatan)],
+);

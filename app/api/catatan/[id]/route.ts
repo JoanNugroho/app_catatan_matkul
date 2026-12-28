@@ -1,7 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
-import { tidakAda } from "@/lib/api";
+import { after } from "next/server";
+import { balas, tidakAda } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
-import { evaluasiBadgePengguna } from "@/lib/badge";
 import {
   buatKunciBerkas,
   hapusBerkas,
@@ -9,8 +9,12 @@ import {
   simpanBerkas,
   validasiDanProsesBerkas,
 } from "@/lib/berkas";
+import { bersihkanBerkasTerhapus, bolehLihat, pastikanMatkulAktif } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
-import { periksa, SKEMA } from "@/lib/validasi";
+import { GalatAturan } from "@/lib/galat";
+import { hapusSendiri } from "@/lib/moderasi";
+import { emailkanNotifikasi } from "@/lib/notifikasi";
+import { periksa, SKEMA, type STATUS_CATATAN } from "@/lib/validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
@@ -43,12 +47,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]">)
     .innerJoin(p, eq(p.id, c.penulis))
     .where(eq(c.id, id));
 
-  if (!row) return tidakAda();
-
   const u = await penggunaSaatIni();
-  if (row.catatan.status !== "Terverifikasi") {
-    if (u?.peran !== "admin" && u?.id !== row.catatan.penulis) return tidakAda();
-  }
+  if (!row || !bolehLihat(row.catatan, u)) return tidakAda();
 
   const [{ jumlahRating }] = await conn
     .select({ jumlahRating: count() })
@@ -75,32 +75,35 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]">)
     dapatPratinjau: adaBerkas && (Boolean(u) || pratinjauTamuDiizinkan()),
     jumlahRating,
     sudahRating,
-    bisaRating: Boolean(u) && row.catatan.status === "Terverifikasi" && row.catatan.penulis !== u?.id,
+    bisaRating: Boolean(u) && row.catatan.status === "Disetujui" && row.catatan.penulis !== u?.id,
     matkulDetail: row.matkulDetail,
     penulisDetail: row.penulisDetail,
   });
 }
 
 /**
- * - Moderasi admin (JSON `{ status }`): ubah status catatan.
- * - Edit catatan milik sendiri (SKPL-F-07): ubah metadata (JSON / multipart) dan/atau ganti berkas (multipart).
- *   Mengganti berkas mengembalikan status menjadi "Ditinjau" (AB-02).
+ * Edit catatan milik sendiri (SKPL-F-07): ubah metadata (JSON / multipart) dan/atau ganti berkas (multipart).
+ * Mengganti berkas atau isi mengembalikan status menjadi "Menunggu" (AB-02).
+ * Keputusan moderasi lewat /api/catatan/[id]/moderasi.
  */
 export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
   const u = await wajibLogin();
   if (u instanceof Response) return u;
+  const { id } = await ctx.params;
+  return balas(() => ubah(req, u, id));
+}
 
-  const id = (await ctx.params).id;
+async function ubah(req: Request, u: { id: number; peran: string }, id: string) {
   const conn = await db();
   const [ada] = await conn.select().from(c).where(eq(c.id, id));
-  if (!ada) return tidakAda();
+  if (!ada || !bolehLihat(ada, u)) return tidakAda();
+  if (u.peran !== "admin" && ada.penulis !== u.id) {
+    return Response.json({ pesan: "Bukan catatanmu." }, { status: 403 });
+  }
 
   const tipeKonten = req.headers.get("content-type") ?? "";
 
   if (tipeKonten.includes("multipart/form-data")) {
-    if (u.peran !== "admin" && ada.penulis !== u.id) {
-      return Response.json({ pesan: "Bukan catatanmu." }, { status: 403 });
-    }
     const fd = await req.formData().catch(() => null);
     if (!fd) {
       return Response.json({ pesan: "Format formulir tidak valid." }, { status: 400 });
@@ -151,18 +154,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
       metaValid = cek.data;
     }
 
-    if (metaValid.matkul) {
-      const [adaMatkul] = await conn
-        .select({ slug: m.slug })
-        .from(m)
-        .where(eq(m.slug, metaValid.matkul));
-      if (!adaMatkul) {
-        return Response.json(
-          { pesan: "Data tidak valid.", galat: { matkul: "Mata kuliah tidak ditemukan." } },
-          { status: 400 },
-        );
-      }
-    }
+    if (metaValid.matkul && metaValid.matkul !== ada.matkul) await pastikanMatkulAktif(conn, metaValid.matkul);
 
     const pembaruan: Partial<typeof c.$inferInsert> = {
       diperbarui: new Date(),
@@ -176,6 +168,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
     if (metaValid.tahunAjaran !== undefined) pembaruan.tahunAjaran = metaValid.tahunAjaran;
     if (metaValid.pertemuan !== undefined) pembaruan.pertemuan = metaValid.pertemuan;
     if (metaValid.tag !== undefined) pembaruan.tag = metaValid.tag;
+    if (berkasBaru || metaValid.isi !== undefined) pembaruan.status = statusSetelahDiganti(ada.status);
     if (metaValid.isi !== undefined) {
       const paragraf = metaValid.isi.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
       pembaruan.isi = paragraf.map((teks) => ({ t: "p" as const, teks }));
@@ -199,8 +192,6 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
       pembaruan.namaBerkasAsli = proses.namaAsli;
       pembaruan.tipeBerkas = proses.tipe;
       pembaruan.ukuranByte = proses.ukuranByte;
-      // AB-02: mengganti berkas wajib melewati moderasi ulang
-      pembaruan.status = "Ditinjau";
       terkompresi = proses.terkompresi;
     }
 
@@ -208,7 +199,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
       const [row] = await conn
         .update(c)
         .set(pembaruan)
-        .where(eq(c.id, id))
+        .where(and(eq(c.id, id), eq(c.status, ada.status)))
         .returning({
           id: c.id,
           judul: c.judul,
@@ -223,6 +214,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
           namaBerkasAsli: c.namaBerkasAsli,
           diperbarui: c.diperbarui,
         });
+      if (!row) throw statusBerubah();
 
       if (kunciBaru && ada.pathBerkas && ada.pathBerkas !== kunciBaru) {
         await hapusBerkas(ada.pathBerkas).catch(() => {});
@@ -245,32 +237,6 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
   }
 
   const obj = body as Record<string, unknown>;
-  const kunciBody = Object.keys(obj);
-
-  // Jalur moderasi admin: hanya mengubah status
-  if (kunciBody.length === 1 && "status" in obj) {
-    if (u.peran !== "admin") {
-      return Response.json({ pesan: "Khusus admin." }, { status: 403 });
-    }
-    const cek = periksa(SKEMA.moderasiCatatan, obj);
-    if (!cek.ok) {
-      return Response.json({ pesan: "Data tidak valid.", galat: cek.galat }, { status: 400 });
-    }
-    const [row] = await conn
-      .update(c)
-      .set({ status: cek.data.status, diperbarui: new Date() })
-      .where(eq(c.id, id))
-      .returning({ id: c.id, status: c.status });
-    if (row && cek.data.status === "Terverifikasi") {
-      await evaluasiBadgePengguna(conn, ada.penulis).catch(() => {});
-    }
-    return row ? Response.json(row) : tidakAda();
-  }
-
-  // Jalur edit metadata milik sendiri (SKPL-F-07)
-  if (u.peran !== "admin" && ada.penulis !== u.id) {
-    return Response.json({ pesan: "Bukan catatanmu." }, { status: 403 });
-  }
 
   const inputNormal = { ...obj };
   if ("tahun_ajaran" in inputNormal && inputNormal.tahunAjaran === undefined) {
@@ -283,15 +249,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
   }
 
   const d = cek.data;
-  if (d.matkul) {
-    const [adaMatkul] = await conn.select({ slug: m.slug }).from(m).where(eq(m.slug, d.matkul));
-    if (!adaMatkul) {
-      return Response.json(
-        { pesan: "Data tidak valid.", galat: { matkul: "Mata kuliah tidak ditemukan." } },
-        { status: 400 },
-      );
-    }
-  }
+  if (d.matkul && d.matkul !== ada.matkul) await pastikanMatkulAktif(conn, d.matkul);
 
   const pembaruan: Partial<typeof c.$inferInsert> = { diperbarui: new Date() };
   if (d.matkul !== undefined) pembaruan.matkul = d.matkul;
@@ -304,6 +262,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
   if (d.pertemuan !== undefined) pembaruan.pertemuan = d.pertemuan;
   if (d.tag !== undefined) pembaruan.tag = d.tag;
   if (d.isi !== undefined) {
+    pembaruan.status = statusSetelahDiganti(ada.status);
     const paragraf = d.isi.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
     pembaruan.isi = paragraf.map((teks) => ({ t: "p" as const, teks }));
     pembaruan.ringkasan = (paragraf[0] ?? d.judul ?? ada.judul).slice(0, 160);
@@ -312,7 +271,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
   const [row] = await conn
     .update(c)
     .set(pembaruan)
-    .where(eq(c.id, id))
+    .where(and(eq(c.id, id), eq(c.status, ada.status)))
     .returning({
       id: c.id,
       judul: c.judul,
@@ -327,24 +286,29 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
       namaBerkasAsli: c.namaBerkasAsli,
       diperbarui: c.diperbarui,
     });
-  return row ? Response.json(row) : tidakAda();
+  if (!row) throw statusBerubah();
+  return Response.json(row);
 }
 
-/** Admin atau penulisnya sendiri. Laporan dan rating terkait ikut terhapus (cascade), berkas ikut dibersihkan. */
+/** AB-02 dan SKPL 8.1: yang disembunyikan tidak bisa lolos dari tinjauan admin dengan mengganti isinya. */
+function statusSetelahDiganti(status: (typeof STATUS_CATATAN)[number]) {
+  if (status === "Disembunyikan") {
+    throw new GalatAturan(409, "Catatan ini sedang disembunyikan admin, jadi berkas dan isinya belum bisa diganti.");
+  }
+  return "Menunggu" as const;
+}
+
+// status dicek lagi di UPDATE: admin bisa memutuskan saat berkas masih diproses
+const statusBerubah = () => new GalatAturan(409, "Status catatan baru saja berubah. Muat ulang lalu coba lagi.");
+
+/** Penulis menghapus catatannya sendiri. Admin memakai /api/catatan/[id]/moderasi karena wajib beralasan. */
 export async function DELETE(_req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
   const u = await wajibLogin();
   if (u instanceof Response) return u;
-  const conn = await db();
-  const id = (await ctx.params).id;
-  const [row] = await conn
-    .select({ penulis: c.penulis, pathBerkas: c.pathBerkas })
-    .from(c)
-    .where(eq(c.id, id));
-  if (!row) return tidakAda();
-  if (u.peran !== "admin" && row.penulis !== u.id) {
-    return Response.json({ pesan: "Bukan catatanmu." }, { status: 403 });
-  }
-  await conn.delete(c).where(eq(c.id, id));
-  await hapusBerkas(row.pathBerkas).catch(() => {});
-  return new Response(null, { status: 204 });
+  after(emailkanNotifikasi);
+  after(() => bersihkanBerkasTerhapus());
+  return balas(async () => {
+    await hapusSendiri(u.id, (await ctx.params).id);
+    return new Response(null, { status: 204 });
+  });
 }

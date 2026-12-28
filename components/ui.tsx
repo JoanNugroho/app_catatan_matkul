@@ -52,7 +52,7 @@ export function Ring({
 }
 
 export function StatusPill({ status }: { status: Catatan["status"] }) {
-  const ok = status === "Terverifikasi";
+  const ok = status === "Disetujui";
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${

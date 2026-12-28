@@ -10,6 +10,8 @@ const input =
 const FIELD = {
   nama: { label: "Nama lengkap", type: "text", autoComplete: "name" },
   username: { label: "Username", type: "text", autoComplete: "username" },
+  prodi: { label: "Program studi", type: "text", autoComplete: "off" },
+  angkatan: { label: "Angkatan", type: "number", autoComplete: "off" },
   email: { label: "Email", type: "email", autoComplete: "email" },
   password: { label: "Sandi", type: "password", autoComplete: "current-password" },
 } as const;
@@ -20,7 +22,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
   const [galat, setGalat] = useState<Record<string, string>>({});
   const [proses, setProses] = useState(false);
   const daftar = mode === "daftar";
-  const fields = daftar ? (["nama", "username", "email", "password"] as const) : (["email", "password"] as const);
+  const fields = daftar ? (["nama", "username", "prodi", "angkatan", "email", "password"] as const) : (["email", "password"] as const);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -58,6 +60,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
               name={name}
               type={f.type}
               required
+              placeholder={name === "angkatan" ? "mis. 2024" : undefined}
               autoComplete={daftar && name === "password" ? "new-password" : f.autoComplete}
               aria-invalid={Boolean(galat[name])}
               aria-describedby={galat[name] ? `g-${name}` : undefined}
@@ -71,6 +74,31 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
           </div>
         );
       })}
+
+      {daftar && (
+        <div>
+          <label htmlFor="setujuSk" className="flex items-start gap-2.5 text-sm text-ink-soft">
+            <input
+              id="setujuSk"
+              name="setujuSk"
+              type="checkbox"
+              required
+              aria-invalid={Boolean(galat.setujuSk)}
+              aria-describedby={galat.setujuSk ? "g-setujuSk" : undefined}
+              className="mt-0.5 size-4 shrink-0 accent-ink"
+            />
+            <span>
+              Aku setuju dengan syarat dan ketentuan: catatan yang kubagikan karya sendiri, bukan buatan AI, dan
+              tidak diperjualbelikan.
+            </span>
+          </label>
+          {galat.setujuSk && (
+            <p id="g-setujuSk" className="mt-1.5 text-xs text-[#c43a28]">
+              {galat.setujuSk}
+            </p>
+          )}
+        </div>
+      )}
 
       {galat._ && (
         <p role="alert" className="rounded-xl bg-[#fde9e5] px-3.5 py-2.5 text-sm text-[#a6321f]">

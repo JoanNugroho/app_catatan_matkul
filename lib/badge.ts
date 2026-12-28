@@ -2,7 +2,7 @@ import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "./db";
 import * as schema from "./db/schema";
 
-const { badge: b, catatan: c, penggunaBadge: pb, rating: r } = schema;
+const { badge: b, catatan: c, notifikasi: n, penggunaBadge: pb, rating: r } = schema;
 
 export interface DefinisiBadge {
   kode: string;
@@ -99,7 +99,7 @@ export async function sinkronkanBadge(conn: Db) {
     .onConflictDoNothing();
 }
 
-/** Hitung capaian kontributor hanya dari catatan berstatus Terverifikasi (AB-13). */
+/** Hitung capaian kontributor hanya dari catatan berstatus Disetujui (AB-13). */
 export async function hitungCapaianPengguna(
   conn: Db,
   penggunaId: number,
@@ -110,13 +110,13 @@ export async function hitungCapaianPengguna(
       unduhanDiterima: sql<number>`coalesce(sum(${c.jumlahUnduhan}), 0)::int`,
     })
     .from(c)
-    .where(and(eq(c.penulis, penggunaId), eq(c.status, "Terverifikasi")));
+    .where(and(eq(c.penulis, penggunaId), eq(c.status, "Disetujui")));
 
   const [statRating] = await conn
     .select({ ratingDiterima: count(r.pengguna) })
     .from(r)
     .innerJoin(c, eq(c.id, r.catatan))
-    .where(and(eq(c.penulis, penggunaId), eq(c.status, "Terverifikasi")));
+    .where(and(eq(c.penulis, penggunaId), eq(c.status, "Disetujui")));
 
   return {
     catatanDisetujui: statCatatan?.catatanDisetujui ?? 0,
@@ -155,6 +155,16 @@ export async function evaluasiBadgePengguna(conn: Db, penggunaId: number) {
 
   const idBaru = new Set(dimasukkan.map((x) => x.badgeId));
   const badgeBaru = semuaBadge.filter((item) => idBaru.has(item.id)).map((item) => item.kode);
+  if (badgeBaru.length) {
+    // langsung ke tabel: lib/notifikasi mengimpor lib/db, sedangkan lib/db mengimpor file ini
+    await conn.insert(n).values(
+      DAFTAR_BADGE.filter((def) => badgeBaru.includes(def.kode)).map((def) => ({
+        pengguna: penggunaId,
+        jenis: "badge" as const,
+        pesan: `Selamat, kamu mendapat badge "${def.nama}". ${def.deskripsi}`,
+      })),
+    );
+  }
   return { capaian, badgeBaru };
 }
 

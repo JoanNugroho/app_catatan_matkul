@@ -1,4 +1,5 @@
 import { MATKUL_FKI } from "./matkul-fki";
+import type { STATUS_CATATAN } from "./validasi";
 import type { Warna } from "./warna";
 
 /**
@@ -31,6 +32,7 @@ export interface MataKuliah {
   deskripsi: string;
   warna: Warna;
   ikon: IkonMatkul;
+  aktif?: boolean; // dari database; data contoh selalu aktif
 }
 
 export interface Pengguna {
@@ -43,6 +45,7 @@ export interface Pengguna {
   warna: Warna;
   bergabung: string; // ISO date
   pro?: boolean;
+  foto?: string; // URL foto profil, dari database
 }
 
 export type BlokIsi =
@@ -61,7 +64,7 @@ export interface Catatan {
   pertemuan: number;
   tanggal: string; // ISO date
   tag: string[];
-  status: "Terverifikasi" | "Ditinjau";
+  status: (typeof STATUS_CATATAN)[number];
   dibaca: number;
   disukai: number;
   isi: BlokIsi[];
@@ -146,7 +149,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 9,
     tanggal: "2026-11-28",
     tag: ["pohon", "rotasi", "UTS"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 1240,
     disukai: 312,
     isi: [
@@ -186,7 +189,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 4,
     tanggal: "2026-10-02",
     tag: ["linked list", "pointer"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 980,
     disukai: 204,
     isi: [
@@ -218,7 +221,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 12,
     tanggal: "2026-12-03",
     tag: ["graf", "queue", "stack"],
-    status: "Ditinjau",
+    status: "Menunggu",
     dibaca: 310,
     disukai: 58,
     isi: [
@@ -245,7 +248,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 6,
     tanggal: "2026-11-20",
     tag: ["normalisasi", "FD"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 1580,
     disukai: 401,
     isi: [
@@ -279,7 +282,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 8,
     tanggal: "2026-11-24",
     tag: ["SQL", "JOIN"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 1120,
     disukai: 276,
     isi: [
@@ -302,7 +305,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 11,
     tanggal: "2026-12-01",
     tag: ["transaksi", "ACID"],
-    status: "Ditinjau",
+    status: "Menunggu",
     dibaca: 420,
     disukai: 87,
     isi: [
@@ -326,7 +329,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 3,
     tanggal: "2026-09-26",
     tag: ["CSS", "layout"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 890,
     disukai: 190,
     isi: [
@@ -349,7 +352,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 7,
     tanggal: "2026-11-05",
     tag: ["HTTP", "API"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 760,
     disukai: 142,
     isi: [
@@ -372,7 +375,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 5,
     tanggal: "2026-10-15",
     tag: ["IPv4", "subnet"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 1430,
     disukai: 355,
     isi: [
@@ -396,7 +399,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 2,
     tanggal: "2026-09-12",
     tag: ["OSI", "protokol"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 670,
     disukai: 120,
     isi: [
@@ -420,7 +423,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 5,
     tanggal: "2026-10-20",
     tag: ["scheduling", "Gantt"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 1310,
     disukai: 298,
     isi: [
@@ -443,7 +446,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 8,
     tanggal: "2026-11-12",
     tag: ["deadlock", "Banker"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 720,
     disukai: 166,
     isi: [
@@ -471,7 +474,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 2,
     tanggal: "2026-09-15",
     tag: ["limit"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 950,
     disukai: 211,
     isi: [
@@ -491,7 +494,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 6,
     tanggal: "2026-10-27",
     tag: ["turunan", "rumus"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 1190,
     disukai: 284,
     isi: [
@@ -514,7 +517,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 9,
     tanggal: "2026-11-30",
     tag: ["normal", "Z-score"],
-    status: "Ditinjau",
+    status: "Menunggu",
     dibaca: 380,
     disukai: 74,
     isi: [
@@ -534,7 +537,7 @@ export const CATATAN: Catatan[] = [
     pertemuan: 4,
     tanggal: "2026-10-09",
     tag: ["usability", "evaluasi"],
-    status: "Terverifikasi",
+    status: "Disetujui",
     dibaca: 640,
     disukai: 151,
     isi: [
@@ -599,7 +602,7 @@ export function catatanTerpopuler(n = 3) {
 
 export function statistikPengguna(username: string) {
   const list = catatanByPenulis(username);
-  const terverifikasi = list.filter((c) => c.status === "Terverifikasi").length;
+  const terverifikasi = list.filter((c) => c.status === "Disetujui").length;
   return {
     jumlah: list.length,
     terverifikasi,

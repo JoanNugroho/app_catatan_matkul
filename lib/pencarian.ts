@@ -61,7 +61,7 @@ export function parseFilterCatatan(sp: URLSearchParams, admin: boolean): FilterC
   const mintaStatus = sp.get("status");
   const status: StatusCatatan | undefined = admin
     ? STATUS_CATATAN.find((s) => s === mintaStatus)
-    : "Terverifikasi";
+    : "Disetujui";
 
   const halaman = Math.max(1, Number.parseInt(sp.get("halaman") ?? "1", 10) || 1);
   const batasRaw = Number.parseInt(sp.get("batas") ?? String(BATAS_PER_HALAMAN), 10);
@@ -201,8 +201,8 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
         jumlahCatatan: jumlahCatatanSql,
       })
       .from(m)
-      .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Terverifikasi")))
-      .where(kondisiSaran)
+      .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Disetujui")))
+      .where(and(eq(m.aktif, true), kondisiSaran))
       .groupBy(m.slug)
       .orderBy(desc(jumlahCatatanSql), m.nama)
       .limit(5);
@@ -217,7 +217,8 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
           jumlahCatatan: jumlahCatatanSql,
         })
         .from(m)
-        .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Terverifikasi")))
+        .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Disetujui")))
+        .where(eq(m.aktif, true))
         .groupBy(m.slug)
         .orderBy(desc(jumlahCatatanSql), m.nama)
         .limit(5);

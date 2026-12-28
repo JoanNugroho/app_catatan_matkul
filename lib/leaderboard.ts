@@ -52,7 +52,7 @@ export function rentangBulan(bulan?: string | null, sekarang = new Date()) {
 
 /**
  * Peringkat 10 besar kontributor per bulan (atau sepanjang waktu) dari database (SKPL-F-23, AB-13).
- * Hanya menghitung catatan berstatus Terverifikasi dan tidak pernah mengekspos email (NF-15).
+ * Hanya menghitung catatan berstatus Disetujui dan tidak pernah mengekspos email (NF-15).
  */
 export async function ambilLeaderboard(
   conn: Db,
@@ -73,8 +73,8 @@ export async function ambilLeaderboard(
     .from(c)
     .where(
       rentang
-        ? and(eq(c.status, "Terverifikasi"), gte(c.dibuat, rentang.mulai), lt(c.dibuat, rentang.selesai))
-        : eq(c.status, "Terverifikasi"),
+        ? and(eq(c.status, "Disetujui"), gte(c.dibuat, rentang.mulai), lt(c.dibuat, rentang.selesai))
+        : eq(c.status, "Disetujui"),
     )
     .groupBy(c.penulis);
 
@@ -87,8 +87,8 @@ export async function ambilLeaderboard(
     .innerJoin(c, eq(c.id, r.catatan))
     .where(
       rentang
-        ? and(eq(c.status, "Terverifikasi"), gte(r.dibuat, rentang.mulai), lt(r.dibuat, rentang.selesai))
-        : eq(c.status, "Terverifikasi"),
+        ? and(eq(c.status, "Disetujui"), gte(r.dibuat, rentang.mulai), lt(r.dibuat, rentang.selesai))
+        : eq(c.status, "Disetujui"),
     )
     .groupBy(c.penulis);
 
@@ -101,7 +101,7 @@ export async function ambilLeaderboard(
         .from(ru)
         .innerJoin(c, eq(c.id, ru.catatan))
         .where(
-          and(eq(c.status, "Terverifikasi"), gte(ru.dibuat, rentang.mulai), lt(ru.dibuat, rentang.selesai)),
+          and(eq(c.status, "Disetujui"), gte(ru.dibuat, rentang.mulai), lt(ru.dibuat, rentang.selesai)),
         )
         .groupBy(c.penulis)
     : [];

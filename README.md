@@ -45,47 +45,47 @@ Urutan pengerjaan: semua **M** dulu sampai stabil, lalu **S**, lalu **C**. Kalau
 
 ## Status Pengerjaan
 
-Dicek ke kode pada 28 Desember 2026 (branch `dev-sultan`). Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
+Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
 
 | Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
 | --- | --- | --- | --- | --- |
-| M (wajib) | 0 | 14 | 1 | 15 |
-| S (sebaiknya) | 1 | 0 | 5 | 6 |
+| M (wajib) | 5 | 10 | 0 | 15 |
+| S (sebaiknya) | 1 | 5 | 0 | 6 |
 | C (bila sempat) | 0 | 3 | 0 | 3 |
-| **Total** | **1** | **17** | **6** | **24** |
+| **Total** | **6** | **18** | **0** | **24** |
 
-> **Penghambat utama:** halaman publik (beranda, mata kuliah, detail catatan, profil, kontributor) masih membaca data contoh di `lib/data.ts`, bukan database. Catatan yang dikirim dan sudah disetujui admin belum tampil di situs. Ini perlu dibereskan dulu karena F-07 dan F-09 sampai F-17 bergantung padanya.
+> **Penghambat utama:** halaman publik (beranda, mata kuliah, detail catatan, profil, kontributor) masih membaca data contoh di `lib/data.ts`. Query penggantinya sudah ada di `lib/kueri.ts` dengan nama dan bentuk yang sama (tinggal ditambah `await`), jadi yang tersisa adalah memakainya di halaman.
 
 ### Wajib (M)
 
 | Kode | Kebutuhan | Status | Sudah ada | Masih kurang |
 | --- | --- | --- | --- | --- |
-| F-01 | Registrasi | 🟡 | Form daftar, email unik, sandi minimal 8 karakter | Isian prodi dan angkatan, sandi wajib huruf dan angka, centang S&K |
-| F-03 | Login/logout | 🟡 | Login, logout, sesi tersimpan di database | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif (sekarang tetap 30 hari) |
+| F-01 | Registrasi | ✅ | Prodi, angkatan, email unik, sandi minimal 8 karakter berisi huruf dan angka, centang S&K | - |
+| F-03 | Login/logout | ✅ | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif, logout per perangkat | - |
 | F-06 | Unggah catatan | 🟡 | API unggah berkas PDF/JPG/PNG ≤ 10 MB dengan cek magic bytes, metadata baru, pernyataan karya sendiri | Area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah di frontend |
-| F-07 | Edit/hapus milik sendiri | 🟡 | API `GET /api/catatan/saya`, edit metadata, ganti berkas (reset ke antrean moderasi), dan hapus berkas | Halaman Catatan Saya, form edit, tombol hapus di frontend |
+| F-07 | Edit/hapus milik sendiri | 🟡 | API `GET /api/catatan/saya`, edit metadata, ganti berkas atau isi (kembali ke antrean moderasi), hapus catatan; berkasnya dibersihkan setelah 30 hari | Halaman Catatan Saya, form edit, tombol hapus di frontend |
 | F-09 | Jelajah per matkul/semester | 🟡 | Daftar 200 matkul, saring per semester, API `/api/matkul` dan `/api/semester` menghitung catatan disetujui dari DB | Halaman publik membaca jumlah dari database |
 | F-10 | Pencarian kata kunci | 🟡 | API pencarian DB (`GET /api/catatan/cari` & `/api/catatan?q=`) lintas judul, deskripsi, tag, dan matkul + saran saat kosong | Kotak pencarian di header dan halaman hasil di frontend |
 | F-11 | Filter dan urutan | 🟡 | API filter matkul, semester, tahun ajaran, tipe berkas; urut terbaru/rating/unduhan; paginasi 20 per halaman | Panel filter, pilihan urutan, navigasi halaman di frontend |
 | F-12 | Pratinjau | 🟡 | API akses berkas inline (`GET /api/catatan/[id]/berkas`) dan detail metadata di `/api/catatan/[id]` | Penampil PDF/gambar di halaman detail frontend |
 | F-13 | Unduh | 🟡 | API unduh berkas (`GET /api/catatan/[id]/unduh`), penghitung `jumlahUnduhan`, dan tabel `riwayat_unduhan` | Tombol unduh dan jumlah unduhan di frontend |
 | F-14 | Rating "bermanfaat" | 🟡 | Tabel `rating` dan API `GET/POST/DELETE /api/catatan/[id]/rating` (satu per pengguna, tolak catatan sendiri) | Tombol "Bermanfaat" beri/batal di frontend |
-| F-15 | Lapor catatan | 🟡 | Tombol lapor dengan alasan, wajib login | Satu laporan per pengguna per catatan, kategori sesuai SKPL, keterangan wajib untuk "lainnya" |
-| F-16 | Antrean moderasi | 🟡 | Daftar tinjauan, lihat isi, setujui, tolak | Alasan penolakan wajib, log keputusan, urut dari yang terlama |
-| F-17 | Penanganan laporan | 🟡 | Daftar laporan, abaikan, sembunyikan, hapus catatan | Kelompok per catatan, sembunyi otomatis saat ≥ 3 laporan, alasan wajib, notifikasi hasil |
-| F-19 | Kelola matkul/semester | 🟡 | Tambah, ubah, hapus; matkul yang punya catatan tidak bisa dihapus | Nonaktifkan mata kuliah |
-| F-21 | Persetujuan S&K | ❌ | - | Halaman S&K, persetujuan saat daftar, catat versinya |
+| F-15 | Lapor catatan | ✅ | Kategori SKPL, satu laporan per pengguna per catatan, keterangan wajib untuk "lainnya" | - |
+| F-16 | Antrean moderasi | 🟡 | Alasan penolakan wajib, log keputusan, urut dari yang terlama | Pratinjau berkas dan riwayat keputusan di panel |
+| F-17 | Penanganan laporan | ✅ | Kelompok per catatan, sembunyi otomatis saat ≥ 3 laporan, alasan wajib, notifikasi ke pelapor dan kontributor | - |
+| F-19 | Kelola matkul/semester | ✅ | Tambah, ubah, nonaktifkan; matkul yang punya catatan tidak bisa dihapus | - |
+| F-21 | Persetujuan S&K | 🟡 | Centang wajib saat daftar, versi yang disetujui dicatat | Halaman S&K dan tautannya di form daftar |
 
 ### Sebaiknya (S)
 
 | Kode | Kebutuhan | Status | Masih kurang |
 | --- | --- | --- | --- |
-| F-02 | Verifikasi email | ❌ | Semua |
-| F-04 | Reset kata sandi | ❌ | Semua |
-| F-05 | Kelola profil | ❌ | Ubah data diri, foto, dan sandi. Halaman profil baru ada untuk akun contoh |
+| F-02 | Verifikasi email | 🟡 | API selesai. Kurang pesan hasil verifikasi dan pengingat di halaman |
+| F-04 | Reset kata sandi | 🟡 | API selesai. Kurang halaman lupa sandi dan `/reset-sandi` |
+| F-05 | Kelola profil | 🟡 | API selesai. Kurang form edit profil dan tampilan foto |
 | F-08 | Kompresi gambar | ✅ | Selesai di server (`sharp`: kompresi JPG/PNG otomatis, PDF disimpan apa adanya) |
-| F-18 | Kelola pengguna | ❌ | Semua. Peran admin baru bisa diatur lewat `ADMIN_EMAILS` |
-| F-20 | Notifikasi status | ❌ | Semua |
+| F-18 | Kelola pengguna | 🟡 | API selesai. Kurang halaman di panel admin |
+| F-20 | Notifikasi status | 🟡 | API dan email selesai. Kurang halaman notifikasi |
 
 ### Bila sempat (C)
 
@@ -101,9 +101,10 @@ Dicek ke kode pada 28 Desember 2026 (branch `dev-sultan`). Patokannya "Definisi 
 - [x] Akses admin dicek di server untuk semua API admin
 - [x] Data 200 mata kuliah FKI UMS dan skrip impornya
 - [x] `npm run lint` dan `npm run build` lolos
-- [ ] Sambungkan halaman publik ke database
+- [x] Query database untuk halaman publik (`lib/kueri.ts`)
+- [ ] Pakai query itu di halaman publik
 - [x] Perbarui daftar matkul di database lama lewat `sinkronkanMatkul` otomatis saat DB dibuka
-- [x] Perbaiki `npm test` agar lolos di Node 22 (`node --test "lib/**/*.test.mjs"`)
+- [x] Perbaiki `npm test` agar lolos di Node 22, termasuk tes aturan dengan database sementara
 - [x] Naikkan Next.js ke `16.5.3` (0 kerentanan produksi di `npm audit --omit=dev`)
 
 ## Pembagian Tugas
@@ -179,7 +180,7 @@ stateDiagram-v2
 
 ```bash
 npm install
-cp .env.example .env.local   # isi DATABASE_URL dan ADMIN_EMAILS bila perlu
+cp .env.example .env.local   # isi DATABASE_URL, ADMIN_EMAILS, dan SMTP_URL bila perlu
 npm run dev                  # http://localhost:3000
 ```
 
@@ -188,7 +189,7 @@ npm run dev                  # http://localhost:3000
 | `npm run dev` | Server pengembangan |
 | `npm run build` | Build produksi (wajib lolos sebelum PR) |
 | `npm run lint` | ESLint |
-| `npm test` | Tes validasi & berkas (`node --test "lib/**/*.test.mjs"`) |
+| `npm test` | Tes validasi, berkas, dan aturan bisnis (`lib/**/*.test.mjs`) |
 | `npm run db:generate` | Buat migrasi setelah mengubah `lib/db/schema.ts` |
 
 ## Alur Kerja Tim
@@ -249,21 +250,37 @@ Belum diputuskan; jangan diasumsikan di kode sebelum ada keputusan PM:
 - **Database**: Drizzle ORM + PostgreSQL. Isi `DATABASE_URL` (mis. Supabase) di `.env.local`; kalau kosong, otomatis pakai PGlite lokal di `.data/pglite`. Migrasi (`drizzle/`) dijalankan, data contoh di-seed otomatis, serta 200 matkul FKI UMS dan definisi badge disinkronkan saat DB dibuka.
 - **Penyimpanan berkas**: Berkas catatan PDF/JPG/PNG disimpan di folder `STORAGE_DIR` (bawaan `.data/berkas`). Gambar JPG/PNG otomatis dikompresi dengan `sharp` saat unggah/ganti berkas.
 - **Ubah skema**: edit `lib/db/schema.ts` lalu `npm run db:generate`. Kamus data acuan ada di [SKPL bagian 7](docs/SKPL.md#7-kebutuhan-data).
-- **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`; akun itu otomatis berperan admin. Panel di `/admin`.
-- **Tes validasi & berkas**: `npm test`.
+- **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`, lalu buka tautan verifikasinya; setelah itu akunnya berperan admin. Panel di `/admin`.
+- **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`.
+- **Halaman publik**: pakai fungsi di `lib/kueri.ts`, bukan `lib/data.ts`. Hanya catatan Disetujui yang keluar, dan email tidak pernah ikut.
+- **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
+- **Tes**: `npm test`. Tes aturan memakai PGlite di memori lewat `lib/uji/db.mjs`.
 
 | Endpoint | Metode | Akses |
 | --- | --- | --- |
 | `/api/auth/daftar`, `/api/auth/masuk`, `/api/auth/keluar` | POST | publik |
 | `/api/auth/saya` | GET | publik (null jika belum masuk) |
+| `/api/auth/verifikasi` | GET (`?token=`) / POST kirim ulang | publik / login |
+| `/api/auth/lupa-sandi` (`{ email }`) | POST | publik |
+| `/api/auth/reset-sandi` (`{ token, password }`) | POST | publik |
+| `/api/profil` | GET / PATCH (`nama`, `prodi`, `angkatan`) | login |
+| `/api/profil/sandi` (`{ sandiLama, password }`) | POST | login |
+| `/api/profil/foto` (body = berkas JPG/PNG ≤ 2 MB) | PUT / DELETE | login |
+| `/api/pengguna` (`?cari=&halaman=`) | GET | admin |
+| `/api/pengguna/[username]` (`{ aktif, peran }`) | PATCH | admin |
+| `/api/pengguna/[username]/foto` | GET | publik |
+| `/api/notifikasi` | GET / PATCH tandai semua dibaca | login |
+| `/api/notifikasi/[id]` | PATCH tandai dibaca | login |
 | `/api/semester` | GET / POST | publik / admin |
 | `/api/semester/[nomor]` | PATCH / DELETE | admin |
-| `/api/matkul` (`?semester=&prodi=&q=`) | GET / POST | publik (dengan `jumlahCatatan`) / admin |
-| `/api/matkul/[slug]` | GET / PATCH / DELETE | publik (dengan `jumlahCatatan`) / admin / admin |
-| `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (admin lihat semua) / login (multipart berkas atau JSON) |
+| `/api/matkul` (`?semester=&prodi=&q=`) | GET / POST | publik (dengan `jumlahCatatan`; admin juga melihat yang nonaktif) / admin |
+| `/api/matkul/[slug]` | GET / PATCH (termasuk `aktif`) / DELETE | publik (dengan `jumlahCatatan`) / admin / admin |
+| `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (admin lihat semua) / login dan email terverifikasi (multipart berkas atau JSON) |
 | `/api/catatan/cari` | GET | publik (paginasi 20/halaman + saran saat kosong) |
 | `/api/catatan/saya` (`?status=&halaman=&batas=`) | GET | login (semua catatan milik sendiri) |
-| `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / admin (moderasi) atau penulis (edit & ganti berkas) / admin atau penulis |
+| `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas) / penulis |
+| `/api/catatan/[id]/moderasi` (`{ aksi, alasan }`) | GET riwayat / POST `setujui`, `tolak`, `sembunyikan`, `hapus`, `pulihkan` | admin |
+| `/api/catatan/[id]/laporan` (`{ aksi, alasan }`) | POST `tolak`, `sembunyikan`, `hapus` | admin |
 | `/api/catatan/[id]/berkas` | GET | login* (pratinjau inline; tamu mengikuti `IZINKAN_PRATINJAU_TAMU`) |
 | `/api/catatan/[id]/unduh` | GET | login* (unduh berkas + catat penghitung & riwayat unduhan) |
 | `/api/catatan/[id]/rating` | GET / POST / DELETE | publik* / login (1 per pengguna, tolak milik sendiri) / login |
@@ -271,7 +288,6 @@ Belum diputuskan; jangan diasumsikan di kode sebelum ada keputusan PM:
 | `/api/pengguna/[username]/badge` | GET | publik (badge & progres, tanpa email) |
 | `/api/leaderboard` (`?bulan=YYYY-MM&periode=semua&batas=10`) | GET | publik (10 besar bulanan, hanya catatan disetujui) |
 | `/api/admin/statistik` (`?hari=30`) | GET | admin |
-| `/api/laporan` (`?status=`) | GET / POST | admin / login |
-| `/api/laporan/[id]` | PATCH | admin |
+| `/api/laporan` (`?status=`) | GET per catatan / POST | admin / login |
 
-\* catatan yang belum terverifikasi hanya bisa dibaca admin dan penulisnya.
+\* catatan yang belum disetujui hanya bisa dibaca admin dan penulisnya; yang dihapus hanya admin.

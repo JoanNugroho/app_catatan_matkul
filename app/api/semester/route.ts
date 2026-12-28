@@ -18,7 +18,7 @@ export async function GET() {
     })
     .from(s)
     .leftJoin(m, eq(m.semester, s.nomor))
-    .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Terverifikasi")))
+    .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Disetujui")))
     .groupBy(s.nomor)
     .orderBy(asc(s.nomor));
   return Response.json(rows);

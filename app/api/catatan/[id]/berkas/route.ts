@@ -7,6 +7,7 @@ import {
   MIME_DARI_TIPE,
   pratinjauTamuDiizinkan,
 } from "@/lib/berkas";
+import { bolehLihat } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 
 const c = schema.catatan;
@@ -34,9 +35,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/be
   if (!row) return tidakAda();
 
   const u = await penggunaSaatIni();
-  if (row.status !== "Terverifikasi") {
-    if (u?.peran !== "admin" && u?.id !== row.penulis) return tidakAda();
-  } else if (!u && !pratinjauTamuDiizinkan()) {
+  if (!bolehLihat(row, u)) return tidakAda();
+  if (!u && !pratinjauTamuDiizinkan()) {
     return Response.json(
       { pesan: "Masuk dulu untuk mempratinjau berkas catatan." },
       { status: 401 },

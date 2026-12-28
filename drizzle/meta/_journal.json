@@ -15,6 +15,76 @@
       "when": 1798459580558,
       "tag": "0001_berkas_rating_unduhan_badge",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798460302000,
+      "tag": "0002_status_catatan",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798460303000,
+      "tag": "0003_persetujuan_sk",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798460304000,
+      "tag": "0004_kunci_login",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798460305000,
+      "tag": "0005_notifikasi",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798460306000,
+      "tag": "0006_log_moderasi",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798460307000,
+      "tag": "0007_laporan_skpl",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798460308000,
+      "tag": "0008_matkul_aktif",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798460309000,
+      "tag": "0009_verifikasi_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798460310000,
+      "tag": "0010_foto_profil",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798460311000,
+      "tag": "0011_pengguna_aktif",
+      "breakpoints": true
     }
   ]
 }

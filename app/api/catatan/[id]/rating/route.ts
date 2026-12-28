@@ -1,8 +1,11 @@
 import { and, count, eq } from "drizzle-orm";
+import { after } from "next/server";
 import { konflik, tidakAda, UNIK } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { evaluasiBadgePengguna } from "@/lib/badge";
+import { bolehLihat } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
+import { emailkanNotifikasi } from "@/lib/notifikasi";
 
 const { catatan: c, rating: r } = schema;
 
@@ -14,12 +17,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/ra
     .select({ id: c.id, penulis: c.penulis, status: c.status })
     .from(c)
     .where(eq(c.id, id));
-  if (!row) return tidakAda();
-
   const u = await penggunaSaatIni();
-  if (row.status !== "Terverifikasi" && u?.peran !== "admin" && u?.id !== row.penulis) {
-    return tidakAda();
-  }
+  if (!row || !bolehLihat(row, u)) return tidakAda();
 
   const [{ total }] = await conn.select({ total: count() }).from(r).where(eq(r.catatan, id));
   let sudahRating = false;
@@ -35,7 +34,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/ra
     catatanId: id,
     jumlahRating: total,
     sudahRating,
-    bisaRating: Boolean(u) && row.status === "Terverifikasi" && row.penulis !== u?.id,
+    bisaRating: Boolean(u) && row.status === "Disetujui" && row.penulis !== u?.id,
   });
 }
 
@@ -55,7 +54,7 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/catatan/[id]/r
     .where(eq(c.id, id));
 
   if (!row) return tidakAda();
-  if (row.status !== "Terverifikasi") {
+  if (row.status !== "Disetujui") {
     return Response.json(
       { pesan: "Hanya catatan yang sudah disetujui yang dapat diberi rating." },
       { status: 400 },
@@ -77,6 +76,7 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/catatan/[id]/r
     });
 
     await evaluasiBadgePengguna(conn, row.penulis).catch(() => {});
+    after(emailkanNotifikasi);
 
     return Response.json(
       { catatanId: id, sudahRating: true, jumlahRating },

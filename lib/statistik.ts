@@ -62,15 +62,15 @@ export async function ambilStatistikAdmin(conn: Db, hari = 30, sekarang = new Da
         nama: m.nama,
         semester: m.semester,
         prodi: m.prodi,
-        jumlahDisetujui: sql<number>`coalesce(count(${c.id}) filter (where ${c.status} = 'Terverifikasi'), 0)::int`,
-        jumlahDalamPeriode: sql<number>`coalesce(count(${c.id}) filter (where ${c.status} = 'Terverifikasi' and ${c.dibuat} >= ${sejak}), 0)::int`,
+        jumlahDisetujui: sql<number>`coalesce(count(${c.id}) filter (where ${c.status} = 'Disetujui'), 0)::int`,
+        jumlahDalamPeriode: sql<number>`coalesce(count(${c.id}) filter (where ${c.status} = 'Disetujui' and ${gte(c.dibuat, sejak)}), 0)::int`,
       })
       .from(m)
       .innerJoin(c, eq(c.matkul, m.slug))
-      .where(eq(c.status, "Terverifikasi"))
+      .where(eq(c.status, "Disetujui"))
       .groupBy(m.slug)
       .orderBy(
-        desc(sql`count(${c.id}) filter (where ${c.status} = 'Terverifikasi')`),
+        desc(sql`count(${c.id}) filter (where ${c.status} = 'Disetujui')`),
         m.nama,
       ),
     conn
@@ -131,7 +131,7 @@ export async function ambilStatistikAdmin(conn: Db, hari = 30, sekarang = new Da
 
   const jumlah = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 
-  const catatanDisetujui = catatanTotal.Terverifikasi;
+  const catatanDisetujui = catatanTotal.Disetujui;
   const matkulDenganCatatan = catatanPerMatkulRows.length;
 
   // Bangun deret tren harian lengkap untuk jendela hari (zona waktu WIB)

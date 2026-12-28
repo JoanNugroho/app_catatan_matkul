@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { bacaBody } from "@/lib/api";
+import { bacaBody, balas } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { buatKunciBerkas, hapusBerkas, simpanBerkas, validasiDanProsesBerkas } from "@/lib/berkas";
+import { buatCatatan, pastikanMatkulAktif, pastikanTerverifikasi } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { adaParamPencarian, cariCatatan, parseFilterCatatan } from "@/lib/pencarian";
 import { periksa, SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
@@ -13,7 +14,7 @@ const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 /**
  * - Jika ada parameter pencarian/filter/paginasi (?q=, ?matkul=, ?semester=, ?tahunAjaran=,
  *   ?tipeBerkas=, ?urut=, ?halaman=, ?batas=, ?paginasi=1): kembalikan objek paginasi 20/halaman (SKPL-F-10, F-11).
- * - Tanpa parameter tersebut (mis. panel admin `?status=Ditinjau`): kembalikan array agar kompatibel.
+ * - Tanpa parameter tersebut (mis. panel admin `?status=Menunggu`): kembalikan array agar kompatibel.
  */
 export async function GET(req: NextRequest) {
   const u = await penggunaSaatIni();
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
   const status =
     u?.peran === "admin"
       ? STATUS_CATATAN.find((s) => s === minta)
-      : "Terverifikasi";
+      : "Disetujui";
   const jumlahRatingSql = sql<number>`coalesce(count(${r.pengguna}), 0)::int`;
 
   const rows = await conn
@@ -58,7 +59,8 @@ export async function GET(req: NextRequest) {
     .leftJoin(r, eq(r.catatan, c.id))
     .where(status ? eq(c.status, status) : undefined)
     .groupBy(c.id, m.slug, p.id)
-    .orderBy(desc(c.dibuat));
+    // antrean moderasi: yang paling lama menunggu di atas (SKPL-F-16)
+    .orderBy(status === "Menunggu" ? asc(c.dibuat) : desc(c.dibuat));
 
   return Response.json(
     rows.map((row) => ({
@@ -70,17 +72,21 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * Unggah catatan baru (SKPL-F-06, F-08, AB-01–AB-04).
+ * Unggah catatan baru (SKPL-F-06, F-08, AB-01–AB-05).
  * - multipart/form-data: unggah berkas PDF/JPG/PNG ≤ 10 MB + metadata wajib + pernyataan karya sendiri.
  * - application/json: dipertahankan untuk kompatibilitas form catatan teks yang sudah ada.
  */
 export async function POST(req: Request) {
   const u = await wajibLogin();
-  if (u instanceof Response) return u;
+  return u instanceof Response ? u : balas(() => unggah(req, u.id));
+}
 
+async function unggah(req: Request, penulisId: number) {
   const tipeKonten = req.headers.get("content-type") ?? "";
 
   if (tipeKonten.includes("multipart/form-data")) {
+    const conn = await db();
+    await pastikanTerverifikasi(conn, penulisId);
     const fd = await req.formData().catch(() => null);
     if (!fd) {
       return Response.json({ pesan: "Format formulir tidak valid." }, { status: 400 });
@@ -107,17 +113,7 @@ export async function POST(req: Request) {
     }
 
     const d = valid.data;
-    const conn = await db();
-    const [adaMatkul] = await conn
-      .select({ slug: m.slug, semester: m.semester })
-      .from(m)
-      .where(eq(m.slug, d.matkul));
-    if (!adaMatkul) {
-      return Response.json(
-        { pesan: "Data tidak valid.", galat: { matkul: "Mata kuliah tidak ditemukan." } },
-        { status: 400 },
-      );
-    }
+    await pastikanMatkulAktif(conn, d.matkul);
 
     const rawSemester = fd.get("semester");
     if (rawSemester !== null && String(rawSemester).trim() !== "") {
@@ -152,10 +148,10 @@ export async function POST(req: Request) {
           deskripsi: d.deskripsi,
           tahunAjaran: d.tahunAjaran,
           matkul: d.matkul,
-          penulis: u.id,
+          penulis: penulisId,
           pertemuan: d.pertemuan,
           tag: d.tag,
-          status: "Ditinjau",
+          status: "Menunggu",
           pathBerkas: kunci,
           namaBerkasAsli: proses.namaAsli,
           tipeBerkas: proses.tipe,
@@ -187,28 +183,5 @@ export async function POST(req: Request) {
 
   const d = await bacaBody(req, SKEMA.catatan);
   if (d instanceof Response) return d;
-  const conn = await db();
-  // validasi kategori: mata kuliah harus terdaftar
-  const [ada] = await conn.select({ slug: m.slug }).from(m).where(eq(m.slug, d.matkul));
-  if (!ada) {
-    return Response.json(
-      { pesan: "Data tidak valid.", galat: { matkul: "Mata kuliah tidak ditemukan." } },
-      { status: 400 },
-    );
-  }
-  const paragraf = d.isi.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
-  const [row] = await conn
-    .insert(c)
-    .values({
-      id: `${slugify(d.judul) || "catatan"}-${randomBytes(3).toString("hex")}`,
-      judul: d.judul,
-      ringkasan: paragraf[0].slice(0, 160),
-      matkul: d.matkul,
-      penulis: u.id,
-      pertemuan: d.pertemuan,
-      tag: d.tag,
-      isi: paragraf.map((teks) => ({ t: "p" as const, teks })),
-    })
-    .returning({ id: c.id, status: c.status });
-  return Response.json(row, { status: 201 });
+  return Response.json(await buatCatatan(penulisId, d), { status: 201 });
 }
