@@ -15,6 +15,13 @@ export function formatAngka(n: number) {
   return `${v.endsWith(".0") ? v.slice(0, -2) : v.replace(".", ",")}rb`;
 }
 
+/** Ukuran berkas: "850 KB", "4,2 MB". */
+export function formatUkuran(byte: number) {
+  const kb = byte / 1024;
+  if (kb < 1000) return `${Math.ceil(kb)} KB`;
+  return `${(kb / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
+}
+
 export function inisial(nama: string) {
   return nama
     .split(" ")
