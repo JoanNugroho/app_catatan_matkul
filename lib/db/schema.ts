@@ -1,7 +1,7 @@
-import { integer, jsonb, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 import type { BlokIsi, IkonMatkul } from "../data";
 import type { Warna } from "../warna";
-import { KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN } from "../validasi";
+import { JENIS_NOTIFIKASI, KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN } from "../validasi";
 
 export const peran = pgEnum("peran", PERAN);
 export const statusCatatan = pgEnum("status_catatan", STATUS_CATATAN);
@@ -77,3 +77,18 @@ export const laporan = pgTable("laporan", {
   status: statusLaporan().notNull().default("Terbuka"),
   dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+export const notifikasi = pgTable(
+  "notifikasi",
+  {
+    id: serial().primaryKey(),
+    pengguna: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
+    jenis: text({ enum: JENIS_NOTIFIKASI }).notNull(),
+    pesan: text().notNull(),
+    // untuk tautan ke halaman catatan; kosong untuk notifikasi umum
+    catatan: text().references(() => catatan.id, { onDelete: "set null" }),
+    sudahDibaca: boolean("sudah_dibaca").notNull().default(false),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notifikasi_pengguna_idx").on(t.pengguna, t.id)],
+);

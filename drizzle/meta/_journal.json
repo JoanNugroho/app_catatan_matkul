@@ -29,6 +29,13 @@
       "when": 1798459354900,
       "tag": "0003_kunci_login",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798459417182,
+      "tag": "0004_notifikasi",
+      "breakpoints": true
     }
   ]
 }

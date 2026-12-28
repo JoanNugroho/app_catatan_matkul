@@ -34,3 +34,9 @@ export async function balas(aksi: () => Promise<Response>) {
     return Response.json({ pesan: e.message, galat: e.galat }, { status: e.status });
   }
 }
+
+/** Id serial dari URL, atau null kalau bukan bilangan yang muat di kolom integer. */
+export function idAngka(s: string) {
+  const n = Number(s);
+  return Number.isInteger(n) && n > 0 && n <= 2_147_483_647 ? n : null;
+}

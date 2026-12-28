@@ -28,6 +28,16 @@ export const STATUS_CATATAN = ["Menunggu", "Disetujui", "Ditolak", "Disembunyika
 export const KATEGORI_LAPORAN = ["spam", "plagiat", "tidak-pantas", "salah-matkul", "lainnya"] as const;
 export const STATUS_LAPORAN = ["Terbuka", "Selesai", "Ditolak"] as const;
 
+export const JENIS_NOTIFIKASI = [
+  "disetujui",
+  "ditolak",
+  "disembunyikan",
+  "dipulihkan",
+  "dihapus",
+  "laporan_selesai",
+  "badge",
+] as const;
+
 /** Naikkan setiap kali isi syarat dan ketentuan berubah (SKPL-F-21). */
 export const VERSI_SK = "1.0";
 
