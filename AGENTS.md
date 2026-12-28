@@ -75,13 +75,13 @@ Batas lain dari SKPL: kata sandi minimal 8 karakter berisi huruf dan angka; logi
 
 Hasil pengecekan Desember 2026. Cek ulang di kode sebelum mengandalkannya, dan perbarui daftar ini saat ada yang selesai.
 
-- **Catatan berbentuk teks, bukan berkas.** Tabel `catatan` menyimpan isi terstruktur (`isi` jsonb) dan belum menyimpan berkas PDF/gambar, penyimpanan objek, pratinjau berkas, unduhan, atau `jumlah_unduhan` (F-06, F-08, F-12, F-13).
+- **Catatan berkas di sisi backend sudah tersedia** (`POST /api/catatan` multipart + kompresi gambar `sharp`, `PATCH /api/catatan/[id]` edit & ganti berkas, `/api/catatan/[id]/berkas`, `/api/catatan/[id]/unduh`, `jumlah_unduhan`, dan `riwayat_unduhan`), tetapi halaman publik/UI unggah masih perlu disambungkan di sisi frontend (Rifki).
 - **Nama status berbeda.** Kode memakai `Ditinjau / Terverifikasi / Ditolak`; SKPL memakai `menunggu / disetujui / ditolak / disembunyikan / dihapus`.
 - **Kategori laporan berbeda.** Kode: `spam, plagiat, tidak-pantas, salah-matkul, lainnya`; SKPL: `hak_cipta, buatan_ai, tidak_pantas, salah_kategori, berkas_rusak, lainnya`. Penyembunyian otomatis pada ≥ 3 laporan (AB-09) belum ada.
-- **Rating** masih berupa penghitung `disukai`, belum tabel RATING per pengguna (AB-07).
+- **Rating** sudah memakai tabel `rating` (kunci gabungan `(pengguna, catatan)`) dan API `/api/catatan/[id]/rating` (AB-07); sisi frontend masih perlu tombol beri/batal rating.
 - **Auth:** hash memakai scrypt (SKPL NF-10 menyebut bcrypt/Argon2); sesi 30 hari, bukan 7 hari tidak aktif; belum ada kunci setelah 5 kali gagal, verifikasi email, dan reset sandi; aturan sandi baru minimal 8 karakter tanpa syarat huruf dan angka.
-- **Belum ada:** persetujuan S&K beserta versinya (F-21, wajib), log moderasi (F-16), notifikasi (F-20), badge (F-22), leaderboard bulanan (F-23), dasbor statistik 30 hari (F-24).
-- **README menyebut Supabase Auth dan Typesense**, tetapi kode memakai auth sendiri (scrypt + tabel `sesi`) dan belum memakai Typesense untuk pencarian. Konfirmasi ke tim sebelum menambah salah satunya.
+- **Belum ada:** persetujuan S&K beserta versinya (F-21, wajib), log moderasi (F-16), notifikasi (F-20). Backend badge otomatis (F-22), leaderboard bulanan 10 besar (F-23), dan statistik admin 30 hari (F-24) sudah tersedia di API.
+- **README menyebut Supabase Auth dan Typesense**, tetapi kode memakai auth sendiri (scrypt + tabel `sesi`) dan pencarian memakai query PostgreSQL/Drizzle (`lib/pencarian.ts`) tanpa Typesense. Konfirmasi ke tim sebelum menambah salah satunya.
 
 Mengubah nama status, kategori, atau algoritma hash menyentuh data yang sudah ada. Buat migrasi yang memetakan nilai lama ke nilai baru, dan untuk hash pastikan akun lama tetap bisa login (verifikasi format lama, lalu hash ulang saat login berhasil).
 
