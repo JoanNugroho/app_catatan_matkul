@@ -24,7 +24,7 @@ export const IKON = [
   "camera",
   "brain",
 ] as const satisfies readonly IkonMatkul[];
-export const STATUS_CATATAN = ["Ditinjau", "Terverifikasi", "Ditolak"] as const;
+export const STATUS_CATATAN = ["Menunggu", "Disetujui", "Ditolak", "Disembunyikan", "Dihapus"] as const;
 export const KATEGORI_LAPORAN = ["spam", "plagiat", "tidak-pantas", "salah-matkul", "lainnya"] as const;
 export const STATUS_LAPORAN = ["Terbuka", "Selesai", "Ditolak"] as const;
 

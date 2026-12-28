@@ -8,14 +8,14 @@ import { SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
-/** Publik: hanya yang terverifikasi. Admin: semua, bisa disaring ?status=Ditinjau. */
+/** Publik: hanya yang disetujui. Admin: semua, bisa disaring ?status=Menunggu. */
 export async function GET(req: NextRequest) {
   const u = await penggunaSaatIni();
   const minta = req.nextUrl.searchParams.get("status");
   const status =
     u?.peran === "admin"
       ? STATUS_CATATAN.find((s) => s === minta)
-      : "Terverifikasi";
+      : "Disetujui";
   const rows = await (await db())
     .select({
       id: c.id,

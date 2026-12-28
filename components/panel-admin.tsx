@@ -152,7 +152,7 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!admin) return;
     const hitung = () =>
-      Promise.all([api("/api/laporan?status=Terbuka"), api("/api/catatan?status=Ditinjau")]).then(
+      Promise.all([api("/api/laporan?status=Terbuka"), api("/api/catatan?status=Menunggu")]).then(
         ([l, c]) => setJumlah({ laporan: l.length, catatan: c.length }),
         () => {},
       );
@@ -508,7 +508,15 @@ function KartuPastel({
   );
 }
 
-const NADA = { Terverifikasi: "ok", Selesai: "ok", Ditinjau: "wait", Terbuka: "wait", Ditolak: "danger" } as const;
+const NADA = {
+  Disetujui: "ok",
+  Selesai: "ok",
+  Menunggu: "wait",
+  Terbuka: "wait",
+  Ditolak: "danger",
+  Disembunyikan: "danger",
+  Dihapus: "danger",
+} as const;
 
 function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; awalan?: string }) {
   const n = NADA[status];
@@ -601,7 +609,7 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
         </>
       }
       menu={[
-        { label: "Verifikasi", nonaktif: c.status === "Terverifikasi", jalankan: () => ubah("Terverifikasi", "Catatan diverifikasi.") },
+        { label: "Setujui", nonaktif: c.status === "Disetujui", jalankan: () => ubah("Disetujui", "Catatan disetujui.") },
         { label: "Tolak", nonaktif: c.status === "Ditolak", jalankan: () => ubah("Ditolak", "Catatan ditolak dan disembunyikan.") },
         {
           label: "Hapus",
@@ -630,7 +638,7 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
 
 export function Ringkasan() {
   const lap = useData<Laporan[]>("/api/laporan?status=Terbuka");
-  const cat = useData<CatatanAdmin[]>("/api/catatan?status=Ditinjau");
+  const cat = useData<CatatanAdmin[]>("/api/catatan?status=Menunggu");
   const n = (d: unknown[] | null) => (d ? ` (${d.length})` : "");
   return (
     <>
@@ -692,7 +700,7 @@ export function ModerasiLaporan() {
 /* ---------------- Moderasi catatan ---------------- */
 
 export function ModerasiCatatan() {
-  const [status, setStatus] = useState<StatusCatatan | "">("Ditinjau");
+  const [status, setStatus] = useState<StatusCatatan | "">("Menunggu");
   const q = useData<CatatanAdmin[]>(`/api/catatan${status ? `?status=${status}` : ""}`);
   return (
     <Bagian

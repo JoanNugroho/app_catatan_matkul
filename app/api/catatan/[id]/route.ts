@@ -6,18 +6,18 @@ import { SKEMA } from "@/lib/validasi";
 
 const c = schema.catatan;
 
-/** Isi lengkap. Yang belum terverifikasi hanya untuk admin dan penulisnya. */
+/** Isi lengkap. Yang belum disetujui hanya untuk admin dan penulisnya. */
 export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
   const [row] = await (await db()).select().from(c).where(eq(c.id, (await ctx.params).id));
   if (!row) return tidakAda();
-  if (row.status !== "Terverifikasi") {
+  if (row.status !== "Disetujui") {
     const u = await penggunaSaatIni();
     if (u?.peran !== "admin" && u?.id !== row.penulis) return tidakAda();
   }
   return Response.json(row);
 }
 
-/** Moderasi: admin mengubah status (Ditinjau / Terverifikasi / Ditolak). */
+/** Moderasi: admin mengubah status (Menunggu / Disetujui / Ditolak). */
 export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
   const admin = await wajibAdmin();
   if (admin instanceof Response) return admin;

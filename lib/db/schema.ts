@@ -57,7 +57,7 @@ export const catatan = pgTable("catatan", {
   penulis: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
   pertemuan: integer().notNull(),
   tag: text().array().notNull().default([]),
-  status: statusCatatan().notNull().default("Ditinjau"),
+  status: statusCatatan().notNull().default("Menunggu"),
   dibaca: integer().notNull().default(0),
   disukai: integer().notNull().default(0),
   isi: jsonb().$type<BlokIsi[]>().notNull(),
