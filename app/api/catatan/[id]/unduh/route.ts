@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { tidakAda } from "@/lib/api";
 import { wajibLogin } from "@/lib/auth";
+import { evaluasiBadgePengguna } from "@/lib/badge";
 import { bacaBerkas, bersihkanNamaBerkas, MIME_DARI_TIPE } from "@/lib/berkas";
 import { db, schema } from "@/lib/db";
 
@@ -57,6 +58,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/un
       pengguna: u.id,
     });
   });
+
+  await evaluasiBadgePengguna(conn, row.penulis).catch(() => {});
 
   const nama = bersihkanNamaBerkas(row.namaBerkasAsli || row.judul, row.tipeBerkas);
   return new Response(new Uint8Array(buf), {

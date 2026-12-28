@@ -1,6 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { konflik, tidakAda, UNIK } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
+import { evaluasiBadgePengguna } from "@/lib/badge";
 import { db, schema } from "@/lib/db";
 
 const { catatan: c, rating: r } = schema;
@@ -74,6 +75,8 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/catatan/[id]/r
       await tx.update(c).set({ disukai: total }).where(eq(c.id, id));
       return total;
     });
+
+    await evaluasiBadgePengguna(conn, row.penulis).catch(() => {});
 
     return Response.json(
       { catatanId: id, sudahRating: true, jumlahRating },

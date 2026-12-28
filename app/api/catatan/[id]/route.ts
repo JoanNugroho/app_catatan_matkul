@@ -1,6 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { tidakAda } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
+import { evaluasiBadgePengguna } from "@/lib/badge";
 import {
   buatKunciBerkas,
   hapusBerkas,
@@ -260,6 +261,9 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">
       .set({ status: cek.data.status, diperbarui: new Date() })
       .where(eq(c.id, id))
       .returning({ id: c.id, status: c.status });
+    if (row && cek.data.status === "Terverifikasi") {
+      await evaluasiBadgePengguna(conn, ada.penulis).catch(() => {});
+    }
     return row ? Response.json(row) : tidakAda();
   }
 
