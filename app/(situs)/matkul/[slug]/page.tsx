@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import {
   CaretLeft,
   ChalkboardTeacher,
@@ -10,24 +12,21 @@ import { Avatar } from "@/components/avatar";
 import { DaftarCatatan } from "@/components/daftar-catatan";
 import { PastelDecor, gradienPastel } from "@/components/pastel";
 import { IkonMatkulIcon } from "@/components/ikon-matkul";
-import {
-  MATKUL,
-  labelSks,
-  catatanByMatkul,
-  getMatkul,
-  kontributorMatkul,
-} from "@/lib/data";
+import { labelProdi, labelSks } from "@/lib/format";
+import { catatanByMatkul, getMatkul, kontributorMatkul } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
-export function generateStaticParams() {
-  return MATKUL.map((m) => ({ slug: m.slug }));
-}
+/** Dipakai metadata dan halamannya, tetapi hanya sekali ke database per permintaan. */
+const muatMatkul = cache(async (slug: string) => {
+  await connection();
+  return getMatkul(slug);
+});
 
 export async function generateMetadata({
   params,
 }: PageProps<"/matkul/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const m = getMatkul(slug);
+  const m = await muatMatkul(slug);
   return m ? { title: m.nama, description: m.deskripsi } : {};
 }
 
@@ -35,12 +34,11 @@ export default async function MatkulDetailPage({
   params,
 }: PageProps<"/matkul/[slug]">) {
   const { slug } = await params;
-  const m = getMatkul(slug);
+  const m = await muatMatkul(slug);
   if (!m) notFound();
 
+  const [daftar, kontributor] = await Promise.all([catatanByMatkul(slug), kontributorMatkul(slug)]);
   const p = palet(m.warna);
-  const daftar = catatanByMatkul(m.slug);
-  const kontributor = kontributorMatkul(m.slug);
   const pertemuanTerisi = new Set(daftar.map((c) => c.pertemuan)).size;
 
   return (
@@ -93,7 +91,7 @@ export default async function MatkulDetailPage({
           <PastelDecor warna={m.warna} varian={1} />
         </header>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_300px]">
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px]">
           <section aria-labelledby="judul-daftar">
             <h2 id="judul-daftar" className="mb-4 text-xl font-bold">
               Rak catatan
@@ -119,9 +117,7 @@ export default async function MatkulDetailPage({
                             <span className="block truncate text-sm font-semibold">
                               {u.nama}
                             </span>
-                            <span className="block text-xs text-muted">
-                              {u.prodi} ’{String(u.angkatan).slice(2)}
-                            </span>
+                            <span className="block text-xs text-muted">{labelProdi(u)}</span>
                           </span>
                           <span className="text-xs font-semibold text-ink-soft">
                             {n} catatan
@@ -136,24 +132,27 @@ export default async function MatkulDetailPage({
               )}
             </div>
 
-            <div
-              className="rounded-2xl p-5"
-              style={{ background: p.soft }}
-            >
-              <h2 className="font-bold" style={{ color: p.dark }}>
-                Punya catatan {m.nama}?
-              </h2>
-              <p className="mt-1 text-sm text-ink-soft">
-                Isi pertemuan yang belum ada catatannya.
-              </p>
-              <Link
-                href={`/kirim?matkul=${m.slug}`}
-                className="mt-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white"
-                style={{ background: p.dark }}
+            {/* matkul nonaktif tidak menerima catatan baru */}
+            {m.aktif && (
+              <div
+                className="rounded-2xl p-5"
+                style={{ background: p.soft }}
               >
-                <NotePencil weight="bold" aria-hidden /> Kirim catatan
-              </Link>
-            </div>
+                <h2 className="font-bold" style={{ color: p.dark }}>
+                  Punya catatan {m.nama}?
+                </h2>
+                <p className="mt-1 text-sm text-ink-soft">
+                  Isi pertemuan yang belum ada catatannya.
+                </p>
+                <Link
+                  href={`/kirim?matkul=${m.slug}`}
+                  className="mt-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white"
+                  style={{ background: p.dark }}
+                >
+                  <NotePencil weight="bold" aria-hidden /> Kirim catatan
+                </Link>
+              </div>
+            )}
           </aside>
         </div>
       </div>

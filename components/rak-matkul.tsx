@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
+import { connection } from "next/server";
 import { GeoArt } from "./geo-art";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { RakInteraktif, type ItemRak } from "./rak-interaktif";
-import { MATKUL, catatanByMatkul, labelSks, matkulPopuler, type MataKuliah } from "@/lib/data";
+import type { MataKuliah } from "@/lib/data";
+import { labelSks } from "@/lib/format";
+import { matkulPopuler } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
 /**
@@ -27,32 +30,31 @@ const BINTANG = `polygon(${Array.from({ length: 28 }, (_, i) => {
   return `${(50 + r * Math.cos(a)).toFixed(1)}% ${(50 + r * Math.sin(a)).toFixed(1)}%`;
 }).join(", ")})`;
 
-export function RakMatkul() {
+export async function RakMatkul() {
+  await connection();
+  const semua = await matkulPopuler();
   // rak hero cukup 8 buku (matkul dengan catatan terbanyak) + sampul "Semua Mata Kuliah"
-  const items: ItemRak[] = matkulPopuler(8).map((m, i) => {
-    const jumlah = catatanByMatkul(m.slug).length;
-    return {
-      key: m.slug,
-      href: `/matkul/${m.slug}`,
-      label: `${m.nama}, semester ${m.semester}, ${jumlah} catatan`,
-      warna: palet(m.warna).dark,
-      judul: m.nama,
-      sub: [`Semester ${m.semester}`, labelSks(m)].filter(Boolean).join(" · "),
-      kode: `${m.kode} · ${jumlah} catatan`,
-      miring: MIRING[i % MIRING.length],
-      sampul: <Sampul m={m} varian={i % 4} />,
-    };
-  });
+  const items: ItemRak[] = semua.slice(0, 8).map((m, i) => ({
+    key: m.slug,
+    href: `/matkul/${m.slug}`,
+    label: `${m.nama}, semester ${m.semester}, ${m.jumlahCatatan} catatan`,
+    warna: palet(m.warna).dark,
+    judul: m.nama,
+    sub: [`Semester ${m.semester}`, labelSks(m)].filter(Boolean).join(" · "),
+    kode: `${m.kode} · ${m.jumlahCatatan} catatan`,
+    miring: MIRING[i % MIRING.length],
+    sampul: <Sampul m={m} varian={i % 4} />,
+  }));
   items.push({
     key: "semua",
     href: "/matkul",
-    label: `Semua mata kuliah (${MATKUL.length})`,
+    label: `Semua mata kuliah (${semua.length})`,
     warna: MALAM,
     judul: "Semua Mata Kuliah",
     sub: "Koleksi lengkap",
-    kode: `${MATKUL.length} matkul`,
+    kode: `${semua.length} matkul`,
     miring: MIRING[8 % MIRING.length],
-    sampul: <SampulSemua jumlah={MATKUL.length} />,
+    sampul: <SampulSemua jumlah={semua.length} />,
   });
 
   return (

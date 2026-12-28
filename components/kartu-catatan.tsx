@@ -1,12 +1,7 @@
 import Link from "next/link";
 import { Eye, Heart } from "@phosphor-icons/react/dist/ssr";
-import {
-  formatAngka,
-  formatTanggal,
-  getMatkul,
-  getPengguna,
-  type Catatan,
-} from "@/lib/data";
+import { formatAngka, formatTanggal } from "@/lib/format";
+import type { CatatanRingkas } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 import { Avatar } from "./avatar";
 import { StatusPill } from "./ui";
@@ -16,11 +11,10 @@ export function KartuCatatan({
   catatan,
   tampilkanMatkul = false,
 }: {
-  catatan: Catatan;
+  catatan: CatatanRingkas;
   tampilkanMatkul?: boolean;
 }) {
-  const m = getMatkul(catatan.matkul)!;
-  const u = getPengguna(catatan.penulis)!;
+  const { matkulDetail: m, penulisDetail: u } = catatan;
   const p = palet(m.warna);
   return (
     <article className="group relative flex gap-4 rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)] transition-shadow hover:shadow-[0_14px_30px_-18px_rgba(0,0,0,.3)]">

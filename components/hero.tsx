@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { TagHujan } from "./tag-hujan";
 import { VideoHero } from "./video-hero";
 import { RakMatkul } from "./rak-matkul";
@@ -23,7 +24,10 @@ export function Hero() {
 
       <TagHujan />
 
-      <RakMatkul />
+      {/* rak menempel di dasar hero (absolute), jadi menunggu data tidak menggeser apa pun */}
+      <Suspense>
+        <RakMatkul />
+      </Suspense>
     </section>
   );
 }

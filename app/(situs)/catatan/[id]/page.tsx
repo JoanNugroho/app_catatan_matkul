@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import {
   CalendarBlank,
   CaretRight,
@@ -12,28 +14,26 @@ import { Avatar } from "@/components/avatar";
 import { Sparkle } from "@/components/pastel";
 import { TombolLapor } from "@/components/tombol-lapor";
 import { StatusPill } from "@/components/ui";
-import {
-  CATATAN,
-  catatanByMatkul,
-  formatAngka,
-  formatTanggal,
-  getCatatan,
-  getMatkul,
-  getPengguna,
-  statistikPengguna,
-  type BlokIsi,
-} from "@/lib/data";
+import { penggunaSaatIni } from "@/lib/auth";
+import type { BlokIsi } from "@/lib/data";
+import { formatAngka, formatTanggal } from "@/lib/format";
+import { catatanByMatkul, getCatatan, getPengguna, statistikPengguna } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
-export function generateStaticParams() {
-  return CATATAN.map((c) => ({ id: c.id }));
-}
+/**
+ * Yang belum disetujui hanya terbuka untuk penulisnya dan admin (AB-02).
+ * Dipakai metadata dan halamannya, tetapi hanya sekali ke database per permintaan.
+ */
+const muatCatatan = cache(async (id: string) => {
+  await connection();
+  return getCatatan(id, await penggunaSaatIni());
+});
 
 export async function generateMetadata({
   params,
 }: PageProps<"/catatan/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const c = getCatatan(id);
+  const c = await muatCatatan(id);
   return c ? { title: c.judul, description: c.ringkasan } : {};
 }
 
@@ -77,14 +77,18 @@ export default async function CatatanPage({
   params,
 }: PageProps<"/catatan/[id]">) {
   const { id } = await params;
-  const c = getCatatan(id);
+  const c = await muatCatatan(id);
   if (!c) notFound();
 
-  const m = getMatkul(c.matkul)!;
-  const u = getPengguna(c.penulis)!;
-  const st = statistikPengguna(u.username);
+  const m = c.matkulDetail;
   const p = palet(m.warna);
-  const lain = catatanByMatkul(m.slug).filter((x) => x.id !== c.id).slice(0, 4);
+  const [penulis, st, semuaDiMatkul] = await Promise.all([
+    getPengguna(c.penulis),
+    statistikPengguna(c.penulis),
+    catatanByMatkul(m.slug),
+  ]);
+  const u = penulis!; // dijamin ada oleh foreign key
+  const lain = semuaDiMatkul.filter((x) => x.id !== c.id).slice(0, 4);
 
   return (
     <div className="bg-canvas pb-20">
@@ -156,7 +160,7 @@ export default async function CatatanPage({
                 <Blok key={i} b={b} aksen={p.base} />
               ))}
 
-              <ul className="mt-10 flex flex-wrap gap-2 border-t border-line pt-6">
+              <ul className="mt-10 flex flex-wrap gap-2 border-t border-line pt-6 empty:hidden">
                 {c.tag.map((t) => (
                   <li
                     key={t}
@@ -180,9 +184,9 @@ export default async function CatatanPage({
                 </p>
                 <p className="text-lg font-bold">{u.nama}</p>
                 <p className="text-sm text-ink-soft">
-                  {u.prodi} · Angkatan {u.angkatan}
+                  {[u.prodi, u.angkatan > 0 && `Angkatan ${u.angkatan}`].filter(Boolean).join(" · ")}
                 </p>
-                <p className="mt-3 text-sm leading-relaxed text-ink-soft">{u.bio}</p>
+                {u.bio && <p className="mt-3 text-sm leading-relaxed text-ink-soft">{u.bio}</p>}
                 <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-canvas p-3 text-center">
                   {[
                     { n: st.jumlah, l: "catatan" },

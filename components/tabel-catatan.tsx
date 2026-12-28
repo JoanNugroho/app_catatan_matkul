@@ -1,13 +1,13 @@
 import Link from "next/link";
-import type { Catatan } from "@/lib/data";
-import { formatTanggal, getMatkul, getPengguna } from "@/lib/data";
+import { formatTanggal } from "@/lib/format";
+import type { CatatanRingkas } from "@/lib/kueri";
 import { StatusPill } from "./ui";
 
 export function TabelCatatan({
   daftar,
   tampilkanPenulis = true,
 }: {
-  daftar: Catatan[];
+  daftar: CatatanRingkas[];
   tampilkanPenulis?: boolean;
 }) {
   return (
@@ -24,8 +24,7 @@ export function TabelCatatan({
         </thead>
         <tbody>
           {daftar.map((c, i) => {
-            const m = getMatkul(c.matkul)!;
-            const u = getPengguna(c.penulis)!;
+            const { matkulDetail: m, penulisDetail: u } = c;
             return (
               <tr key={c.id} className="border-b border-line/70 last:border-0">
                 <td className="py-3 pr-3">

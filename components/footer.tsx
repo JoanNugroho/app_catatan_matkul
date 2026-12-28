@@ -1,6 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { matkulPopuler } from "@/lib/data";
+import { connection } from "next/server";
+import { matkulPopuler } from "@/lib/kueri";
+import { Kerangka } from "./kerangka";
 
 /* footer gelap, menyambung suasana malam dari hero */
 export function Footer() {
@@ -19,13 +22,9 @@ export function Footer() {
         <div>
           <h3 className="font-serif text-base font-bold text-kertas">Mata kuliah populer</h3>
           <ul className="mt-3 space-y-2 text-sm text-kertas-soft/80">
-            {matkulPopuler(4).map((m) => (
-              <li key={m.slug}>
-                <Link href={`/matkul/${m.slug}`} className="hover:text-lampu">
-                  {m.nama}
-                </Link>
-              </li>
-            ))}
+            <Suspense fallback={<TautanMemuat />}>
+              <TautanPopuler />
+            </Suspense>
           </ul>
         </div>
         <div>
@@ -56,4 +55,23 @@ export function Footer() {
       </div>
     </footer>
   );
+}
+
+async function TautanPopuler() {
+  await connection();
+  return (await matkulPopuler(4)).map((m) => (
+    <li key={m.slug}>
+      <Link href={`/matkul/${m.slug}`} className="hover:text-lampu">
+        {m.nama}
+      </Link>
+    </li>
+  ));
+}
+
+function TautanMemuat() {
+  return ["w-40", "w-28", "w-36", "w-32"].map((lebar) => (
+    <li key={lebar} aria-hidden>
+      <Kerangka className={`h-5 bg-kertas/10 ${lebar}`} />
+    </li>
+  ));
 }
