@@ -46,6 +46,13 @@ const sandi = (min: number): Aturan<string> => (v) =>
     ? { v }
     : `Sandi ${min}–128 karakter.`;
 
+/** Sandi baru (daftar, reset, ganti): SKPL-F-01. */
+const sandiBaru: Aturan<string> = (v) => {
+  const r = sandi(8)(v);
+  if (typeof r === "string") return r;
+  return /\p{L}/u.test(r.v) && /\d/.test(r.v) ? r : "Sandi harus berisi huruf dan angka.";
+};
+
 const bulat = (min: number, max: number): Aturan<number> => (v) => {
   const n = typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN;
   return Number.isInteger(n) && n >= min && n <= max ? { v: n } : `Bilangan bulat ${min}–${max}.`;
@@ -58,6 +65,9 @@ const pola = (re: RegExp, pesan: string, ubah = (s: string) => s): Aturan<string
 
 const salahSatu = <T extends string>(daftar: readonly T[]): Aturan<T> => (v) =>
   daftar.includes(v as T) ? { v: v as T } : `Pilih salah satu: ${daftar.join(", ")}.`;
+
+// dihitung saat dipakai supaya ikut berganti tahun
+const angkatan: Aturan<number> = (v) => bulat(2000, new Date().getFullYear() + 1)(v);
 
 // tag boleh "a, b" (form) atau ["a","b"] (JSON)
 const tag: Aturan<string[]> = (v) => {
@@ -105,7 +115,9 @@ export const SKEMA = {
     username: pola(/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/, "3–30 huruf kecil, angka, atau tanda hubung.", (s) => s.toLowerCase()),
     nama: teks(3, 60),
     email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
-    password: sandi(8),
+    password: sandiBaru,
+    prodi: teks(2, 100),
+    angkatan,
   },
   masuk: {
     email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
@@ -126,6 +138,8 @@ export const SKEMA = {
   },
   moderasiLaporan: { status: salahSatu(STATUS_LAPORAN) },
 };
+
+export type DataDaftar = Data<typeof SKEMA.daftar>;
 
 export function slugify(s: string) {
   return s

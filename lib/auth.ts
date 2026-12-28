@@ -55,10 +55,3 @@ export async function wajibAdmin(): Promise<Sesi | Response> {
   if (u instanceof Response || u.peran === "admin") return u;
   return Response.json({ pesan: "Khusus admin." }, { status: 403 });
 }
-
-export function emailAdmin(email: string) {
-  return (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .includes(email);
-}

@@ -10,6 +10,8 @@ const input =
 const FIELD = {
   nama: { label: "Nama lengkap", type: "text", autoComplete: "name" },
   username: { label: "Username", type: "text", autoComplete: "username" },
+  prodi: { label: "Program studi", type: "text", autoComplete: "off" },
+  angkatan: { label: "Angkatan", type: "number", autoComplete: "off" },
   email: { label: "Email", type: "email", autoComplete: "email" },
   password: { label: "Sandi", type: "password", autoComplete: "current-password" },
 } as const;
@@ -20,7 +22,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
   const [galat, setGalat] = useState<Record<string, string>>({});
   const [proses, setProses] = useState(false);
   const daftar = mode === "daftar";
-  const fields = daftar ? (["nama", "username", "email", "password"] as const) : (["email", "password"] as const);
+  const fields = daftar ? (["nama", "username", "prodi", "angkatan", "email", "password"] as const) : (["email", "password"] as const);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -58,6 +60,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
               name={name}
               type={f.type}
               required
+              placeholder={name === "angkatan" ? "mis. 2024" : undefined}
               autoComplete={daftar && name === "password" ? "new-password" : f.autoComplete}
               aria-invalid={Boolean(galat[name])}
               aria-describedby={galat[name] ? `g-${name}` : undefined}
