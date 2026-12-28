@@ -75,6 +75,31 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
         );
       })}
 
+      {daftar && (
+        <div>
+          <label htmlFor="setujuSk" className="flex items-start gap-2.5 text-sm text-ink-soft">
+            <input
+              id="setujuSk"
+              name="setujuSk"
+              type="checkbox"
+              required
+              aria-invalid={Boolean(galat.setujuSk)}
+              aria-describedby={galat.setujuSk ? "g-setujuSk" : undefined}
+              className="mt-0.5 size-4 shrink-0 accent-ink"
+            />
+            <span>
+              Aku setuju dengan syarat dan ketentuan: catatan yang kubagikan karya sendiri, bukan buatan AI, dan
+              tidak diperjualbelikan.
+            </span>
+          </label>
+          {galat.setujuSk && (
+            <p id="g-setujuSk" className="mt-1.5 text-xs text-[#c43a28]">
+              {galat.setujuSk}
+            </p>
+          )}
+        </div>
+      )}
+
       {galat._ && (
         <p role="alert" className="rounded-xl bg-[#fde9e5] px-3.5 py-2.5 text-sm text-[#a6321f]">
           {galat._}

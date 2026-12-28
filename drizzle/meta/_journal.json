@@ -15,6 +15,13 @@
       "when": 1798459132640,
       "tag": "0001_status_catatan",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798459286828,
+      "tag": "0002_persetujuan_sk",
+      "breakpoints": true
     }
   ]
 }

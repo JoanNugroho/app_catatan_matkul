@@ -1,0 +1,1 @@
+ALTER TABLE "pengguna" ADD COLUMN "versi_sk" text;

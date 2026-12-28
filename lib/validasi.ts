@@ -28,6 +28,9 @@ export const STATUS_CATATAN = ["Menunggu", "Disetujui", "Ditolak", "Disembunyika
 export const KATEGORI_LAPORAN = ["spam", "plagiat", "tidak-pantas", "salah-matkul", "lainnya"] as const;
 export const STATUS_LAPORAN = ["Terbuka", "Selesai", "Ditolak"] as const;
 
+/** Naikkan setiap kali isi syarat dan ketentuan berubah (SKPL-F-21). */
+export const VERSI_SK = "1.0";
+
 type Aturan<T> = (v: unknown) => { v: T } | string;
 export type Skema = Record<string, Aturan<unknown>>;
 type Galat = Record<string, string>;
@@ -68,6 +71,9 @@ const salahSatu = <T extends string>(daftar: readonly T[]): Aturan<T> => (v) =>
 
 // dihitung saat dipakai supaya ikut berganti tahun
 const angkatan: Aturan<number> = (v) => bulat(2000, new Date().getFullYear() + 1)(v);
+
+// kotak centang: "on" dari form, true dari JSON
+const wajibCentang = (pesan: string): Aturan<true> => (v) => (v === true || v === "on" ? { v: true } : pesan);
 
 // tag boleh "a, b" (form) atau ["a","b"] (JSON)
 const tag: Aturan<string[]> = (v) => {
@@ -118,6 +124,7 @@ export const SKEMA = {
     password: sandiBaru,
     prodi: teks(2, 100),
     angkatan,
+    setujuSk: wajibCentang("Setujui syarat dan ketentuan dulu untuk membuat akun."),
   },
   masuk: {
     email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),

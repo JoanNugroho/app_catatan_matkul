@@ -1,7 +1,7 @@
 import { db, schema } from "./db";
 import { GalatAturan, galatDb } from "./galat";
 import { hashSandi } from "./sandi";
-import type { DataDaftar } from "./validasi";
+import { VERSI_SK, type DataDaftar } from "./validasi";
 
 const p = schema.pengguna;
 const RINGKAS = { id: p.id, username: p.username, nama: p.nama, peran: p.peran };
@@ -13,12 +13,21 @@ export function emailAdmin(email: string) {
     .includes(email);
 }
 
-/** SKPL-F-01. */
-export async function daftarAkun({ password, ...d }: DataDaftar) {
+/** SKPL-F-01 dan F-21: skema sudah memastikan `setujuSk` dicentang. */
+export async function daftarAkun(d: DataDaftar) {
   try {
     const [u] = await (await db())
       .insert(p)
-      .values({ ...d, sandiHash: await hashSandi(password), peran: emailAdmin(d.email) ? "admin" : "mahasiswa" })
+      .values({
+        username: d.username,
+        nama: d.nama,
+        email: d.email,
+        prodi: d.prodi,
+        angkatan: d.angkatan,
+        sandiHash: await hashSandi(d.password),
+        peran: emailAdmin(d.email) ? "admin" : "mahasiswa",
+        versiSk: VERSI_SK,
+      })
       .returning(RINGKAS);
     return u;
   } catch (e) {

@@ -39,6 +39,8 @@ export const pengguna = pgTable("pengguna", {
   kampus: text().notNull().default(""),
   bio: text().notNull().default(""),
   warna: text().$type<Warna>().notNull().default("blue"),
+  // versi S&K yang disetujui saat daftar; null untuk akun sebelum S&K ada
+  versiSk: text("versi_sk"),
   dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
