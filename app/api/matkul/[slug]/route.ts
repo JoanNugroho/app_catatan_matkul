@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { bacaBodyParsial, DIPAKAI, FK, konflik, tidakAda, UNIK } from "@/lib/api";
+import { bacaBodyParsial, FK, konflik, masihDipakai, tidakAda, UNIK } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { SKEMA_UBAH_MATKUL } from "@/lib/validasi";
@@ -35,6 +35,6 @@ export async function DELETE(_req: Request, ctx: RouteContext<"/api/matkul/[slug
     const [row] = await (await db()).delete(m).where(eq(m.slug, slug)).returning();
     return row ? new Response(null, { status: 204 }) : tidakAda();
   } catch (e) {
-    return konflik(e, { [DIPAKAI]: "Mata kuliah ini punya catatan, jadi tidak bisa dihapus. Nonaktifkan saja." });
+    return konflik(e, masihDipakai("Mata kuliah ini punya catatan, jadi tidak bisa dihapus. Nonaktifkan saja."));
   }
 }

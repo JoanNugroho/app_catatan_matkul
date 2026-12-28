@@ -21,7 +21,8 @@ export function konflik(e: unknown, pesan: Record<string, string>) {
 
 export const UNIK = "23505";
 export const FK = "23503";
-export const DIPAKAI = "23001"; // ON DELETE RESTRICT
+/** Baris masih dirujuk (ON DELETE RESTRICT): Postgres terbaru (juga PGlite) memakai 23001, versi 16 memakai 23503. */
+export const masihDipakai = (pesan: string) => ({ "23001": pesan, [FK]: pesan });
 
 export const tidakAda = () => Response.json({ pesan: "Tidak ditemukan." }, { status: 404 });
 
