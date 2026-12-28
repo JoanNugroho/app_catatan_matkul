@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { bacaBody, balas } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { moderasi, riwayatModerasi } from "@/lib/moderasi";
+import { emailkanNotifikasi } from "@/lib/notifikasi";
 import { SKEMA } from "@/lib/validasi";
 
 /** Riwayat keputusan: aksi, alasan, waktu, dan adminnya (null = otomatis). */
@@ -15,5 +17,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/catatan/[id]/mo
   if (admin instanceof Response) return admin;
   const d = await bacaBody(req, SKEMA.moderasiCatatan);
   if (d instanceof Response) return d;
+  after(emailkanNotifikasi);
   return balas(async () => Response.json(await moderasi(admin.id, (await ctx.params).id, d.aksi, d.alasan)));
 }

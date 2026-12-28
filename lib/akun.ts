@@ -7,14 +7,7 @@ import { VERSI_SK, type DataDaftar } from "./validasi";
 const p = schema.pengguna;
 const RINGKAS = { id: p.id, username: p.username, nama: p.nama, peran: p.peran };
 
-export function emailAdmin(email: string) {
-  return (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .includes(email);
-}
-
-/** SKPL-F-01 dan F-21: skema sudah memastikan `setujuSk` dicentang. */
+/** SKPL-F-01 dan F-21: skema sudah memastikan `setujuSk` dicentang. Peran admin menyusul saat email terverifikasi. */
 export async function daftarAkun(d: DataDaftar) {
   try {
     const [u] = await (await db())
@@ -26,7 +19,6 @@ export async function daftarAkun(d: DataDaftar) {
         prodi: d.prodi,
         angkatan: d.angkatan,
         sandiHash: await hashSandi(d.password),
-        peran: emailAdmin(d.email) ? "admin" : "mahasiswa",
         versiSk: VERSI_SK,
       })
       .returning(RINGKAS);

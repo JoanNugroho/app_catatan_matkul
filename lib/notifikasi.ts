@@ -1,8 +1,9 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, gt } from "drizzle-orm";
 import { db, schema, type Db } from "./db";
+import { emailAktif, kirimEmail, tautan } from "./email";
 import type { JENIS_NOTIFIKASI } from "./validasi";
 
-const n = schema.notifikasi;
+const { notifikasi: n, pengguna: p } = schema;
 
 export type NotifikasiBaru = {
   pengguna: number;
@@ -14,6 +15,25 @@ export type NotifikasiBaru = {
 /** Terima `tx` supaya notifikasi ikut batal kalau aksinya batal (SKPL-F-20). */
 export async function kirimNotifikasi(tx: Db, daftar: NotifikasiBaru[]) {
   if (daftar.length) await tx.insert(n).values(daftar);
+}
+
+/**
+ * Kirim notifikasi yang belum diemailkan. Panggil lewat `after()` setelah aksinya
+ * selesai; ditandai dulu baru dikirim, jadi tidak pernah terkirim dua kali.
+ */
+export async function emailkanNotifikasi() {
+  if (!emailAktif()) return;
+  const conn = await db();
+  const sejamLalu = new Date(Date.now() - 60 * 60_000); // yang lama tidak dikirim saat SMTP baru diaktifkan
+  const rows = await conn
+    .update(n)
+    .set({ diemail: true })
+    .from(p)
+    .where(and(eq(p.id, n.pengguna), eq(n.diemail, false), gt(n.dibuat, sejamLalu), eq(p.emailTerverifikasi, true)))
+    .returning({ ke: p.email, pesan: n.pesan });
+  for (const { ke, pesan } of rows) {
+    await kirimEmail({ ke, judul: "Pemberitahuan CatatanMatkul", teks: `${pesan}\n\n${tautan("/")}` });
+  }
 }
 
 export async function daftarNotifikasi(penggunaId: number, batas = 50) {

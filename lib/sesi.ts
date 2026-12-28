@@ -7,7 +7,7 @@ const HARI = 24 * 60 * 60 * 1000;
 /** Sesi berakhir setelah 7 hari tidak aktif (SKPL-F-03). */
 const UMUR_MS = 7 * HARI;
 
-export type Sesi = { id: number; username: string; nama: string; peran: "mahasiswa" | "admin" };
+export type Sesi = { id: number; username: string; nama: string; peran: "mahasiswa" | "admin"; emailTerverifikasi: boolean };
 
 export const tokenAcak = () => randomBytes(32).toString("base64url");
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -25,7 +25,7 @@ export async function cariSesi(token: string): Promise<Sesi | null> {
   const conn = await db();
   const cocok = eq(s.tokenHash, hashToken(token));
   const [row] = await conn
-    .select({ akun: { id: p.id, username: p.username, nama: p.nama, peran: p.peran }, kedaluwarsa: s.kedaluwarsa })
+    .select({ akun: { id: p.id, username: p.username, nama: p.nama, peran: p.peran, emailTerverifikasi: p.emailTerverifikasi }, kedaluwarsa: s.kedaluwarsa })
     .from(s)
     .innerJoin(p, eq(p.id, s.pengguna))
     .where(and(cocok, gt(s.kedaluwarsa, new Date())));

@@ -4,11 +4,15 @@ import { db, schema } from "./db";
 import { GalatAturan } from "./galat";
 import { slugify, type DataCatatan } from "./validasi";
 
-const { catatan: c, mataKuliah: m } = schema;
+const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
-/** Kirim catatan baru; berstatus Menunggu sampai disetujui admin (AB-02). */
+/** Kirim catatan baru; berstatus Menunggu sampai disetujui admin (AB-02), hanya untuk akun terverifikasi (AB-05). */
 export async function buatCatatan(penulisId: number, d: DataCatatan) {
   const conn = await db();
+  const [akun] = await conn.select({ terverifikasi: p.emailTerverifikasi }).from(p).where(eq(p.id, penulisId));
+  if (!akun?.terverifikasi) {
+    throw new GalatAturan(403, "Verifikasi emailmu dulu sebelum mengirim catatan. Buka tautan yang kami kirim ke emailmu.");
+  }
   const [mk] = await conn.select({ aktif: m.aktif }).from(m).where(eq(m.slug, d.matkul));
   if (!mk?.aktif) {
     const pesan = mk

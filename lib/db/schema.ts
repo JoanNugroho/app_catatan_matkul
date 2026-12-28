@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 import type { BlokIsi, IkonMatkul } from "../data";
 import type { Warna } from "../warna";
 import { AKSI_MODERASI, JENIS_NOTIFIKASI, KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN } from "../validasi";
@@ -42,6 +42,7 @@ export const pengguna = pgTable("pengguna", {
   kampus: text().notNull().default(""),
   bio: text().notNull().default(""),
   warna: text().$type<Warna>().notNull().default("blue"),
+  emailTerverifikasi: boolean("email_terverifikasi").notNull().default(false),
   // versi S&K yang disetujui saat daftar; null untuk akun sebelum S&K ada
   versiSk: text("versi_sk"),
   gagalMasuk: integer("gagal_masuk").notNull().default(0),
@@ -54,6 +55,19 @@ export const sesi = pgTable("sesi", {
   pengguna: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
   kedaluwarsa: timestamp({ withTimezone: true }).notNull(),
 });
+
+// tautan verifikasi dan reset sandi: satu yang berlaku per pengguna per jenis
+export const tokenEmail = pgTable(
+  "token_email",
+  {
+    pengguna: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
+    jenis: text({ enum: ["verifikasi", "reset"] }).notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    kedaluwarsa: timestamp({ withTimezone: true }).notNull(),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pengguna, t.jenis] })],
+);
 
 export const catatan = pgTable("catatan", {
   id: text().primaryKey(),
@@ -95,6 +109,7 @@ export const notifikasi = pgTable(
     pesan: text().notNull(),
     // untuk tautan ke halaman catatan; kosong untuk notifikasi umum
     catatan: text().references(() => catatan.id, { onDelete: "set null" }),
+    diemail: boolean().notNull().default(false),
     sudahDibaca: boolean("sudah_dibaca").notNull().default(false),
     dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
+import { after } from "next/server";
 import { balas, tidakAda } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { hapusSendiri } from "@/lib/moderasi";
+import { emailkanNotifikasi } from "@/lib/notifikasi";
 
 const c = schema.catatan;
 
@@ -21,6 +23,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]">)
 export async function DELETE(_req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
   const u = await wajibLogin();
   if (u instanceof Response) return u;
+  after(emailkanNotifikasi);
   return balas(async () => {
     await hapusSendiri(u.id, (await ctx.params).id);
     return new Response(null, { status: 204 });

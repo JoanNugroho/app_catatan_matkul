@@ -57,6 +57,13 @@
       "when": 1798459791579,
       "tag": "0007_matkul_aktif",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798459955861,
+      "tag": "0008_verifikasi_email",
+      "breakpoints": true
     }
   ]
 }
