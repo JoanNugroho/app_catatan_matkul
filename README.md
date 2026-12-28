@@ -43,6 +43,108 @@ Proyek mata kuliah Manajemen Proyek Perangkat Lunak, Teknik Informatika FKI, Uni
 
 Urutan pengerjaan: semua **M** dulu sampai stabil, lalu **S**, lalu **C**. Kalau jadwal molor, C ditunda lebih dulu, kemudian S. F-24 tetap diusahakan karena dipakai untuk memantau target konten.
 
+## Status Pengerjaan
+
+Dicek ke kode pada 28 Desember 2026 (commit `6fed22a`). Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
+
+| Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
+| --- | --- | --- | --- | --- |
+| M (wajib) | 0 | 12 | 3 | 15 |
+| S (sebaiknya) | 0 | 0 | 6 | 6 |
+| C (bila sempat) | 0 | 2 | 1 | 3 |
+| **Total** | **0** | **14** | **10** | **24** |
+
+> **Penghambat utama:** halaman publik (beranda, mata kuliah, detail catatan, profil, kontributor) masih membaca data contoh di `lib/data.ts`, bukan database. Catatan yang dikirim dan sudah disetujui admin belum tampil di situs. Ini perlu dibereskan dulu karena F-07 dan F-09 sampai F-17 bergantung padanya.
+
+### Wajib (M)
+
+| Kode | Kebutuhan | Status | Sudah ada | Masih kurang |
+| --- | --- | --- | --- | --- |
+| F-01 | Registrasi | 🟡 | Form daftar, email unik, sandi minimal 8 karakter | Isian prodi dan angkatan, sandi wajib huruf dan angka, centang S&K |
+| F-03 | Login/logout | 🟡 | Login, logout, sesi tersimpan di database | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif (sekarang tetap 30 hari) |
+| F-06 | Unggah catatan | 🟡 | Form kirim catatan teks, masuk antrean tinjauan | Unggah PDF/gambar maks. 10 MB, tahun ajaran, deskripsi, pernyataan karya sendiri, progres unggah |
+| F-07 | Edit/hapus milik sendiri | 🟡 | API hapus untuk penulis | Halaman Catatan Saya, tombol hapus, edit metadata, ganti berkas |
+| F-09 | Jelajah per matkul/semester | 🟡 | Daftar 200 matkul, saring per semester, jumlah catatan | Baca dari database, hitung hanya catatan yang disetujui |
+| F-10 | Pencarian kata kunci | 🟡 | Cari judul, ringkasan, tag, dan nama matkul | Cari di database, kotak pencarian di header semua halaman |
+| F-11 | Filter dan urutan | 🟡 | Saring semester, urut terbaru dan paling disukai | Filter tahun ajaran dan tipe berkas, urut unduhan terbanyak, 20 catatan per halaman |
+| F-12 | Pratinjau | 🟡 | Halaman detail untuk catatan teks contoh | Pratinjau PDF/gambar, jumlah unduhan, tampilkan catatan dari database |
+| F-13 | Unduh | ❌ | - | Unduh berkas asli dan penghitung unduhan |
+| F-14 | Rating "bermanfaat" | ❌ | Angka suka dari data contoh | Tombol beri/batal rating, satu per pengguna, tidak bisa menilai catatan sendiri |
+| F-15 | Lapor catatan | 🟡 | Tombol lapor dengan alasan, wajib login | Satu laporan per pengguna per catatan, kategori sesuai SKPL, keterangan wajib untuk "lainnya" |
+| F-16 | Antrean moderasi | 🟡 | Daftar tinjauan, lihat isi, setujui, tolak | Alasan penolakan wajib, log keputusan, urut dari yang terlama |
+| F-17 | Penanganan laporan | 🟡 | Daftar laporan, abaikan, sembunyikan, hapus catatan | Kelompok per catatan, sembunyi otomatis saat ≥ 3 laporan, alasan wajib, notifikasi hasil |
+| F-19 | Kelola matkul/semester | 🟡 | Tambah, ubah, hapus; matkul yang punya catatan tidak bisa dihapus | Nonaktifkan mata kuliah |
+| F-21 | Persetujuan S&K | ❌ | - | Halaman S&K, persetujuan saat daftar, catat versinya |
+
+### Sebaiknya (S)
+
+| Kode | Kebutuhan | Status | Masih kurang |
+| --- | --- | --- | --- |
+| F-02 | Verifikasi email | ❌ | Semua |
+| F-04 | Reset kata sandi | ❌ | Semua |
+| F-05 | Kelola profil | ❌ | Ubah data diri, foto, dan sandi. Halaman profil baru ada untuk akun contoh |
+| F-08 | Kompresi gambar | ❌ | Semua, menunggu unggah berkas (F-06) |
+| F-18 | Kelola pengguna | ❌ | Semua. Peran admin baru bisa diatur lewat `ADMIN_EMAILS` |
+| F-20 | Notifikasi status | ❌ | Semua |
+
+### Bila sempat (C)
+
+| Kode | Kebutuhan | Status | Sudah ada | Masih kurang |
+| --- | --- | --- | --- | --- |
+| F-22 | Badge | ❌ | Label "Kontributor Pro" di data contoh | Badge otomatis berdasarkan pencapaian |
+| F-23 | Leaderboard | 🟡 | Halaman Kontributor dari data contoh | Peringkat 10 besar per bulan dari database, hanya catatan yang disetujui |
+| F-24 | Dasbor statistik admin | 🟡 | Jumlah laporan terbuka dan catatan yang menunggu | Statistik 30 hari: pengguna, catatan per status dan matkul, unduhan |
+
+### Perbaikan teknis
+
+- [x] Database, migrasi, dan data awal otomatis
+- [x] Akses admin dicek di server untuk semua API admin
+- [x] Data 200 mata kuliah FKI UMS dan skrip impornya
+- [x] `npm run lint` dan `npm run build` lolos
+- [ ] Sambungkan halaman publik ke database
+- [ ] Perbarui daftar matkul di database lama, karena data awal hanya diisi sekali saat database masih kosong
+- [ ] Perbaiki `npm test`: gagal di Node 22, padahal 9 tes di `lib/validasi.test.mjs` lolos kalau dijalankan langsung
+- [ ] Naikkan Next.js dari 16.4.3, versi ini kena peringatan keamanan di `npm audit`
+
+## Pembagian Tugas
+
+| Anggota | Bagian | Cakupan | Kebutuhan |
+| --- | --- | --- | --- |
+| Joan | Backend | Sambungan database, akun, laporan, moderasi, dan admin | Dasar, F-01 – F-05, F-15 – F-21 |
+| Sultan | Backend | Berkas catatan, pencarian, rating, statistik, dan perbaikan teknis | F-06 – F-14, F-22 – F-24, Teknis |
+| Rifki | Frontend | Semua halaman (`app/(situs)/`, `app/admin/`) dan komponen (`components/`) | Sisi tampilan semua kebutuhan, kecuali F-08 |
+
+Tabel ini hanya memuat pekerjaan yang masih kurang, urut prioritas. Tanda "-" berarti tidak ada pekerjaan di sisi itu.
+
+| Kode | Prioritas | PJ backend | Tugas backend | Tugas frontend (Rifki) |
+| --- | --- | --- | --- | --- |
+| Dasar | Pertama | Joan | Query database pengganti fungsi baca di `lib/data.ts` | Pakai query itu di semua halaman publik |
+| F-01 | M | Joan | Simpan prodi dan angkatan, sandi wajib huruf dan angka | Isian prodi dan angkatan di form daftar |
+| F-03 | M | Joan | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif | Pesan akun terkunci |
+| F-06 | M | Sultan | Terima dan simpan berkas, cek ukuran dan tipe dari isinya, kolom metadata baru | Area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah |
+| F-07 | M | Sultan | API edit metadata dan ganti berkas | Halaman Catatan Saya, form edit, tombol hapus |
+| F-09 | M | Sultan | Hitung catatan yang disetujui per matkul | Tampilkan jumlah dari database |
+| F-10 | M | Sultan | Pencarian di database | Kotak pencarian di header, halaman hasil |
+| F-11 | M | Sultan | Filter, urutan, dan paginasi 20 per halaman | Panel filter, pilihan urutan, navigasi halaman |
+| F-12 | M | Sultan | Akses berkas untuk pratinjau | Penampil PDF/gambar di halaman detail |
+| F-13 | M | Sultan | API unduh dan penghitung unduhan | Tombol unduh dan jumlah unduhan |
+| F-14 | M | Sultan | Tabel dan API rating, satu per pengguna, tolak catatan sendiri | Tombol "Bermanfaat" beri/batal |
+| F-15 | M | Joan | Satu laporan per pengguna, kategori sesuai SKPL | Pilihan alasan baru, keterangan wajib untuk "lainnya" |
+| F-16 | M | Joan | Alasan wajib, log moderasi, urut dari yang terlama | Isian alasan saat menolak |
+| F-17 | M | Joan | Sembunyi otomatis saat ≥ 3 laporan, alasan wajib | Laporan dikelompokkan per catatan, isian alasan |
+| F-19 | M | Joan | Status aktif/nonaktif mata kuliah | Tombol nonaktifkan di panel admin |
+| F-21 | M | Joan | Catat persetujuan dan versinya | Halaman S&K, centang saat daftar |
+| F-02 | S | Joan | Kirim dan cek tautan verifikasi 24 jam | Halaman hasil verifikasi, pengingat verifikasi |
+| F-04 | S | Joan | Kirim tautan reset sekali pakai 1 jam | Halaman lupa sandi dan sandi baru |
+| F-05 | S | Joan | API ubah profil, foto, dan sandi | Form edit profil |
+| F-08 | S | Sultan | Kompresi JPG/PNG saat unggah | - |
+| F-18 | S | Joan | API cari, nonaktifkan, dan atur peran pengguna | Halaman kelola pengguna di panel admin |
+| F-20 | S | Joan | Tabel dan API notifikasi | Halaman notifikasi |
+| F-22 | C | Sultan | Aturan pemberian badge otomatis | Badge di profil |
+| F-23 | C | Sultan | Peringkat 10 besar per bulan | Tampilan leaderboard |
+| F-24 | C | Sultan | Statistik 30 hari terakhir | Kartu statistik di dasbor admin |
+| Teknis | - | Sultan | Perbarui matkul di database lama, perbaiki `npm test`, naikkan Next.js | Cek ulang tampilan setelah Next.js naik |
+
 ## Aturan Utama
 
 - Berkas maksimal **10 MB**, format **PDF, JPG, JPEG, PNG**; tipe diperiksa dari isi berkas, bukan hanya ekstensi.
