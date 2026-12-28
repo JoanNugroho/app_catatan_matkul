@@ -1,19 +1,20 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { bacaBody, FK, konflik, UNIK } from "@/lib/api";
-import { wajibAdmin } from "@/lib/auth";
+import { penggunaSaatIni, wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { SKEMA, slugify } from "@/lib/validasi";
 
 const m = schema.mataKuliah;
 
-/** ?semester=3 untuk menyaring per semester. */
+/** ?semester=3 untuk menyaring per semester. Yang nonaktif hanya terlihat admin. */
 export async function GET(req: NextRequest) {
   const sem = Number(req.nextUrl.searchParams.get("semester"));
+  const admin = (await penggunaSaatIni())?.peran === "admin";
   const rows = await (await db())
     .select()
     .from(m)
-    .where(Number.isInteger(sem) && sem > 0 ? eq(m.semester, sem) : undefined)
+    .where(and(admin ? undefined : eq(m.aktif, true), Number.isInteger(sem) && sem > 0 ? eq(m.semester, sem) : undefined))
     .orderBy(asc(m.semester), asc(m.kode));
   return Response.json(rows);
 }

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { bacaBodyParsial, DIPAKAI, FK, konflik, tidakAda, UNIK } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
-import { SKEMA } from "@/lib/validasi";
+import { SKEMA_UBAH_MATKUL } from "@/lib/validasi";
 
 const m = schema.mataKuliah;
 
@@ -17,7 +17,7 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/matkul/[slug]"
   const admin = await wajibAdmin();
   if (admin instanceof Response) return admin;
   const { slug } = await ctx.params;
-  const d = await bacaBodyParsial(req, SKEMA.matkul);
+  const d = await bacaBodyParsial(req, SKEMA_UBAH_MATKUL);
   if (d instanceof Response) return d;
   try {
     const [row] = await (await db()).update(m).set(d).where(eq(m.slug, slug)).returning();
@@ -35,6 +35,6 @@ export async function DELETE(_req: Request, ctx: RouteContext<"/api/matkul/[slug
     const [row] = await (await db()).delete(m).where(eq(m.slug, slug)).returning();
     return row ? new Response(null, { status: 204 }) : tidakAda();
   } catch (e) {
-    return konflik(e, { [DIPAKAI]: "Mata kuliah ini masih punya catatan. Hapus catatannya dulu." });
+    return konflik(e, { [DIPAKAI]: "Mata kuliah ini punya catatan, jadi tidak bisa dihapus. Nonaktifkan saja." });
   }
 }

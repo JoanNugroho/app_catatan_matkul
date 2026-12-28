@@ -94,6 +94,8 @@ const angkatan: Aturan<number> = (v) => bulat(2000, new Date().getFullYear() + 1
 // kotak centang: "on" dari form, true dari JSON
 const wajibCentang = (pesan: string): Aturan<true> => (v) => (v === true || v === "on" ? { v: true } : pesan);
 
+const benarSalah: Aturan<boolean> = (v) => (typeof v === "boolean" ? { v } : "Harus true atau false.");
+
 // tag boleh "a, b" (form) atau ["a","b"] (JSON)
 const tag: Aturan<string[]> = (v) => {
   const arr = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : v == null ? [] : null;
@@ -165,6 +167,10 @@ export const SKEMA = {
   moderasiLaporan: { aksi: salahSatu(AKSI_LAPORAN), alasan: teks(0, 300) },
 };
 
+/** PATCH mata kuliah: `aktif` hanya bisa diubah, tidak diisi saat menambah (SKPL-F-19). */
+export const SKEMA_UBAH_MATKUL = { ...SKEMA.matkul, aktif: benarSalah };
+
+export type DataCatatan = Data<typeof SKEMA.catatan>;
 export type DataLaporan = Data<typeof SKEMA.laporan>;
 export type DataDaftar = Data<typeof SKEMA.daftar>;
 

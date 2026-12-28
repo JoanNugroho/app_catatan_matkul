@@ -989,9 +989,21 @@ export function KelolaMatkul() {
                       ikon={<IkonMatkulIcon ikon={m.ikon} size={18} weight="bold" />}
                       isiJudul={m.dosen}
                       isiSub={m.deskripsi}
-                      kaki={<span className="inline-flex h-7 items-center rounded-full bg-white px-2.5 text-[11px] font-semibold text-ink">{m.prodi}</span>}
+                      kaki={
+                        <span className="inline-flex h-7 items-center rounded-full bg-white px-2.5 text-[11px] font-semibold text-ink">
+                          {m.aktif === false ? "Nonaktif" : m.prodi}
+                        </span>
+                      }
                       menu={[
                         { label: "Ubah", jalankan: () => buka(m) },
+                        {
+                          label: m.aktif === false ? "Aktifkan" : "Nonaktifkan",
+                          jalankan: () =>
+                            q.aksi(
+                              () => api(`/api/matkul/${m.slug}`, "PATCH", { aktif: m.aktif === false }),
+                              `${m.nama} ${m.aktif === false ? "diaktifkan" : "dinonaktifkan"}.`,
+                            ),
+                        },
                         {
                           label: "Hapus",
                           bahaya: true,

@@ -26,6 +26,8 @@ export const mataKuliah = pgTable("mata_kuliah", {
   deskripsi: text().notNull(),
   warna: text().$type<Warna>().notNull(),
   ikon: text().$type<IkonMatkul>().notNull(),
+  // nonaktif: tidak muncul di daftar dan tidak bisa diisi catatan baru (AB-12)
+  aktif: boolean().notNull().default(true),
 });
 
 export const pengguna = pgTable("pengguna", {

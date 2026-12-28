@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
 import { asc, desc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { bacaBody } from "@/lib/api";
+import { bacaBody, balas } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
+import { buatCatatan } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
-import { SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
+import { SKEMA, STATUS_CATATAN } from "@/lib/validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
@@ -40,25 +40,5 @@ export async function POST(req: Request) {
   if (u instanceof Response) return u;
   const d = await bacaBody(req, SKEMA.catatan);
   if (d instanceof Response) return d;
-  const conn = await db();
-  // validasi kategori: mata kuliah harus terdaftar
-  const [ada] = await conn.select({ slug: m.slug }).from(m).where(eq(m.slug, d.matkul));
-  if (!ada) {
-    return Response.json({ pesan: "Data tidak valid.", galat: { matkul: "Mata kuliah tidak ditemukan." } }, { status: 400 });
-  }
-  const paragraf = d.isi.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
-  const [row] = await conn
-    .insert(c)
-    .values({
-      id: `${slugify(d.judul) || "catatan"}-${randomBytes(3).toString("hex")}`,
-      judul: d.judul,
-      ringkasan: paragraf[0].slice(0, 160),
-      matkul: d.matkul,
-      penulis: u.id,
-      pertemuan: d.pertemuan,
-      tag: d.tag,
-      isi: paragraf.map((teks) => ({ t: "p" as const, teks })),
-    })
-    .returning({ id: c.id, status: c.status });
-  return Response.json(row, { status: 201 });
+  return balas(async () => Response.json(await buatCatatan(u.id, d), { status: 201 }));
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "mata_kuliah" ADD COLUMN "aktif" boolean DEFAULT true NOT NULL;

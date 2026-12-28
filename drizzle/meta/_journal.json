@@ -50,6 +50,13 @@
       "when": 1798459601858,
       "tag": "0006_laporan_skpl",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798459791579,
+      "tag": "0007_matkul_aktif",
+      "breakpoints": true
     }
   ]
 }

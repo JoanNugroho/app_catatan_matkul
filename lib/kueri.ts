@@ -62,10 +62,12 @@ const kePengguna = ({ dibuat, angkatan, ...r }: Omit<Pengguna, "bergabung" | "an
 
 /* ---------- Mata kuliah ---------- */
 
+/** Hanya yang aktif (SKPL-F-19). */
 export async function semuaMatkul(): Promise<MataKuliah[]> {
-  return (await db()).select().from(m).orderBy(asc(m.semester), asc(m.kode));
+  return (await db()).select().from(m).where(eq(m.aktif, true)).orderBy(asc(m.semester), asc(m.kode));
 }
 
+/** Termasuk yang nonaktif, supaya halaman catatan lamanya tetap terbuka. */
 export async function getMatkul(slug: string): Promise<MataKuliah | undefined> {
   return (await (await db()).select().from(m).where(eq(m.slug, slug)))[0];
 }
@@ -76,6 +78,7 @@ export async function matkulPopuler(n: number): Promise<MataKuliah[]> {
     .select({ matkul: m })
     .from(m)
     .leftJoin(c, and(eq(c.matkul, m.slug), TAMPIL))
+    .where(eq(m.aktif, true))
     .groupBy(m.slug)
     .orderBy(desc(count(c.id)), asc(m.semester), asc(m.kode))
     .limit(n);
@@ -170,7 +173,7 @@ export async function ringkasanSitus() {
       .select({ catatan: count(), kontributor: sql<number>`count(distinct ${c.penulis})`.mapWith(Number), dibaca: sum(c.dibaca).mapWith(Number) })
       .from(c)
       .where(TAMPIL),
-    conn.select({ matkul: count() }).from(m),
+    conn.select({ matkul: count() }).from(m).where(eq(m.aktif, true)),
   ]);
   return { catatan: isi.catatan, matkul: mk.matkul, kontributor: isi.kontributor, dibaca: isi.dibaca ?? 0 };
 }

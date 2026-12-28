@@ -32,6 +32,7 @@ export interface MataKuliah {
   deskripsi: string;
   warna: Warna;
   ikon: IkonMatkul;
+  aktif?: boolean; // dari database; data contoh selalu aktif
 }
 
 export interface Pengguna {
