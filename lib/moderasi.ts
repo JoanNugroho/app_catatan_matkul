@@ -4,7 +4,7 @@ import { GalatAturan, tidakDitemukan } from "./galat";
 import { kirimNotifikasi, type NotifikasiBaru } from "./notifikasi";
 import type { AKSI_MODERASI, STATUS_CATATAN } from "./validasi";
 
-const { catatan: c, logModerasi: l, pengguna: p } = schema;
+const { catatan: c, laporan: lap, logModerasi: l, pengguna: p } = schema;
 
 export type AksiModerasi = (typeof AKSI_MODERASI)[number];
 type Status = (typeof STATUS_CATATAN)[number];
@@ -52,6 +52,26 @@ export async function catatKeputusan(
   ]);
 }
 
+/** Tutup semua laporan yang masih terbuka dan beri tahu pelapornya (SKPL-F-17). */
+export async function tutupLaporan(tx: Db, catatan: { id: string; judul: string }, status: "Ditindaklanjuti" | "Ditolak") {
+  const rows = await tx
+    .update(lap)
+    .set({ status })
+    .where(and(eq(lap.catatan, catatan.id), eq(lap.status, "Terbuka")))
+    .returning({ pelapor: lap.pelapor });
+  const hasil = status === "Ditolak" ? "tidak menemukan pelanggaran" : "sudah menindaklanjutinya";
+  await kirimNotifikasi(
+    tx,
+    rows.map((r) => ({
+      pengguna: r.pelapor,
+      jenis: "laporan_selesai" as const,
+      pesan: `Laporanmu untuk catatan "${catatan.judul}" selesai ditinjau. Admin ${hasil}.`,
+      catatan: catatan.id,
+    })),
+  );
+  return rows.length;
+}
+
 /** Ubah status di dalam transaksi pemanggil. Syarat status asal ada di UPDATE, jadi keputusan ganda mendapat 409. */
 export async function ubahStatus(tx: Db, adminId: number | null, catatanId: string, aksi: AksiModerasi, alasan: string) {
   const a = ATURAN[aksi];
@@ -66,6 +86,11 @@ export async function ubahStatus(tx: Db, adminId: number | null, catatanId: stri
     throw new GalatAturan(409, `Aksi ini tidak berlaku karena catatan sudah berstatus ${ada.status}. Muat ulang daftarnya.`);
   }
   await catatKeputusan(tx, adminId, row, aksi, alasan);
+  // keputusan admin sekaligus menjawab laporan; penyembunyian otomatis (AB-09) masih menunggu tinjauan
+  if (adminId !== null) {
+    if (aksi === "sembunyikan" || aksi === "hapus") await tutupLaporan(tx, row, "Ditindaklanjuti");
+    if (aksi === "pulihkan") await tutupLaporan(tx, row, "Ditolak");
+  }
   return { id: row.id, status: row.status };
 }
 
@@ -79,13 +104,14 @@ export async function moderasi(adminId: number, catatanId: string, aksi: AksiMod
 export async function hapusSendiri(penggunaId: number, catatanId: string) {
   await (await db()).transaction(async (tx) => {
     const [row] = await tx
-      .select({ penulis: c.penulis })
+      .select({ id: c.id, judul: c.judul, penulis: c.penulis })
       .from(c)
       .where(and(eq(c.id, catatanId), ne(c.status, "Dihapus")))
       .for("update");
     if (!row) throw tidakDitemukan("Catatan");
     if (row.penulis !== penggunaId) throw new GalatAturan(403, "Kamu hanya bisa menghapus catatanmu sendiri.");
     await tx.update(c).set({ status: "Dihapus" }).where(eq(c.id, catatanId));
+    await tutupLaporan(tx, row, "Ditindaklanjuti");
   });
 }
 

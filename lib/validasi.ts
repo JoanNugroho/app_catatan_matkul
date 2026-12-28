@@ -36,6 +36,7 @@ export const KATEGORI_LAPORAN = [
 export const STATUS_LAPORAN = ["Terbuka", "Ditindaklanjuti", "Ditolak"] as const;
 
 export const AKSI_MODERASI = ["setujui", "tolak", "sembunyikan", "hapus", "pulihkan"] as const;
+export const AKSI_LAPORAN = ["tolak", "sembunyikan", "hapus"] as const;
 export const JENIS_NOTIFIKASI = [
   "disetujui",
   "ditolak",
@@ -161,7 +162,7 @@ export const SKEMA = {
     kategori: salahSatu(KATEGORI_LAPORAN),
     keterangan: teks(0, 300),
   },
-  moderasiLaporan: { status: salahSatu(STATUS_LAPORAN) },
+  moderasiLaporan: { aksi: salahSatu(AKSI_LAPORAN), alasan: teks(0, 300) },
 };
 
 export type DataLaporan = Data<typeof SKEMA.laporan>;
