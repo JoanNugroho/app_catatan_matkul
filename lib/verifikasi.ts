@@ -73,7 +73,7 @@ export async function verifikasiEmail(token: string) {
  */
 export async function mintaReset(email: string) {
   const [u] = await (await db()).select().from(p).where(eq(p.email, email));
-  if (!u?.sandiHash) return; // sandiHash kosong = akun contoh
+  if (!u?.sandiHash || !u.aktif) return; // sandiHash kosong = akun contoh
   const token = await buatToken(u.id, "reset", JAM);
   if (!token) return;
   await kirimEmail({

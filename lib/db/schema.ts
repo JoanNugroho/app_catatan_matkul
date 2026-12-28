@@ -42,6 +42,7 @@ export const pengguna = pgTable("pengguna", {
   kampus: text().notNull().default(""),
   bio: text().notNull().default(""),
   warna: text().$type<Warna>().notNull().default("blue"),
+  aktif: boolean().notNull().default(true),
   emailTerverifikasi: boolean("email_terverifikasi").notNull().default(false),
   fotoDiubah: timestamp("foto_diubah", { withTimezone: true }), // null = belum punya foto
   // versi S&K yang disetujui saat daftar; null untuk akun sebelum S&K ada

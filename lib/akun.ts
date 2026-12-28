@@ -72,5 +72,6 @@ export async function masukAkun(email: string, sandi: string) {
   if (!baru) throw terkunci(batas);
   if (baru.terkunciSampai) throw terkunci(baru.terkunciSampai);
   if (!cocok) throw salah;
+  if (!u.aktif) throw new GalatAturan(403, "Akun ini dinonaktifkan admin. Hubungi admin untuk mengaktifkannya lagi.");
   return { id: u.id, username: u.username, nama: u.nama, peran: u.peran };
 }

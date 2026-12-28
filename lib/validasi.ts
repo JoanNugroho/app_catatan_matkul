@@ -147,6 +147,7 @@ export const SKEMA = {
     angkatan,
     setujuSk: wajibCentang("Setujui syarat dan ketentuan dulu untuk membuat akun."),
   },
+  aturPengguna: { aktif: benarSalah, peran: salahSatu(PERAN) },
   profil: { nama: teks(3, 60), prodi: teks(2, 100), angkatan },
   gantiSandi: { sandiLama: sandi(1), password: sandiBaru },
   lupaSandi: {
@@ -178,6 +179,7 @@ export const SKEMA_UBAH_MATKUL = { ...SKEMA.matkul, aktif: benarSalah };
 
 export type DataCatatan = Data<typeof SKEMA.catatan>;
 export type DataLaporan = Data<typeof SKEMA.laporan>;
+export type DataAturPengguna = Data<typeof SKEMA.aturPengguna>;
 export type DataProfil = Data<typeof SKEMA.profil>;
 export type DataDaftar = Data<typeof SKEMA.daftar>;
 

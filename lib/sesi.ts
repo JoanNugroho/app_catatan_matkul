@@ -28,7 +28,7 @@ export async function cariSesi(token: string): Promise<Sesi | null> {
     .select({ akun: { id: p.id, username: p.username, nama: p.nama, peran: p.peran, emailTerverifikasi: p.emailTerverifikasi }, kedaluwarsa: s.kedaluwarsa })
     .from(s)
     .innerJoin(p, eq(p.id, s.pengguna))
-    .where(and(cocok, gt(s.kedaluwarsa, new Date())));
+    .where(and(cocok, gt(s.kedaluwarsa, new Date()), eq(p.aktif, true)));
   if (!row) return null;
   // dipakai = aktif: perpanjang, tetapi cukup sekali sejam supaya tidak menulis di tiap permintaan
   const baru = Date.now() + UMUR_MS;
