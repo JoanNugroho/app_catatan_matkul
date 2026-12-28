@@ -2,9 +2,10 @@ import { and, eq, gt, lt } from "drizzle-orm";
 import { db, schema, type Db } from "./db";
 import { kirimEmail, tautan } from "./email";
 import { GalatAturan, tidakDitemukan } from "./galat";
+import { hashSandi } from "./sandi";
 import { hashToken, tokenAcak } from "./sesi";
 
-const { pengguna: p, tokenEmail: t } = schema;
+const { pengguna: p, sesi: s, tokenEmail: t } = schema;
 const MENIT = 60_000;
 const JAM = 60 * MENIT;
 const JEDA_KIRIM = MENIT;
@@ -63,5 +64,39 @@ export async function verifikasiEmail(token: string) {
     if (!row) return false;
     await tandaiTerverifikasi(tx, row.pengguna);
     return true;
+  });
+}
+
+/**
+ * Kirim tautan reset yang berlaku 1 jam (SKPL-F-04). Diam kalau email tidak
+ * terdaftar, supaya orang lain tidak bisa menebak siapa yang punya akun.
+ */
+export async function mintaReset(email: string) {
+  const [u] = await (await db()).select().from(p).where(eq(p.email, email));
+  if (!u?.sandiHash) return; // sandiHash kosong = akun contoh
+  const token = await buatToken(u.id, "reset", JAM);
+  if (!token) return;
+  await kirimEmail({
+    ke: u.email,
+    judul: "Reset kata sandi CatatanMatkul",
+    teks: `Halo ${u.nama},\n\nBuka tautan ini untuk membuat kata sandi baru (berlaku 1 jam, sekali pakai):\n${tautan(`/reset-sandi?token=${token}`)}\n\nAbaikan email ini kalau kamu tidak memintanya. Sandimu tidak berubah.`,
+  });
+}
+
+/** Ganti sandi dengan token reset, lalu keluarkan semua perangkat. */
+export async function resetSandi(token: string, sandi: string) {
+  await (await db()).transaction(async (tx) => {
+    // DELETE ... RETURNING: token yang sama tidak bisa dipakai dua kali walau bersamaan
+    const [row] = await tx
+      .delete(t)
+      .where(and(eq(t.tokenHash, hashToken(token)), eq(t.jenis, "reset"), gt(t.kedaluwarsa, new Date())))
+      .returning({ pengguna: t.pengguna });
+    if (!row) throw new GalatAturan(400, "Tautan reset tidak berlaku atau sudah dipakai. Minta tautan baru.");
+    await tx
+      .update(p)
+      .set({ sandiHash: await hashSandi(sandi), gagalMasuk: 0, terkunciSampai: null })
+      .where(eq(p.id, row.pengguna));
+    await tx.delete(s).where(eq(s.pengguna, row.pengguna));
+    await tandaiTerverifikasi(tx, row.pengguna);
   });
 }

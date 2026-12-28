@@ -147,6 +147,10 @@ export const SKEMA = {
     angkatan,
     setujuSk: wajibCentang("Setujui syarat dan ketentuan dulu untuk membuat akun."),
   },
+  lupaSandi: {
+    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
+  },
+  resetSandi: { token: teks(1, 200), password: sandiBaru },
   masuk: {
     email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
     password: sandi(1),
