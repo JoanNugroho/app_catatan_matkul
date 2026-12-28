@@ -25,8 +25,15 @@ export const IKON = [
   "brain",
 ] as const satisfies readonly IkonMatkul[];
 export const STATUS_CATATAN = ["Menunggu", "Disetujui", "Ditolak", "Disembunyikan", "Dihapus"] as const;
-export const KATEGORI_LAPORAN = ["spam", "plagiat", "tidak-pantas", "salah-matkul", "lainnya"] as const;
-export const STATUS_LAPORAN = ["Terbuka", "Selesai", "Ditolak"] as const;
+export const KATEGORI_LAPORAN = [
+  "hak_cipta",
+  "buatan_ai",
+  "tidak_pantas",
+  "salah_kategori",
+  "berkas_rusak",
+  "lainnya",
+] as const;
+export const STATUS_LAPORAN = ["Terbuka", "Ditindaklanjuti", "Ditolak"] as const;
 
 export const AKSI_MODERASI = ["setujui", "tolak", "sembunyikan", "hapus", "pulihkan"] as const;
 export const JENIS_NOTIFIKASI = [
@@ -152,11 +159,12 @@ export const SKEMA = {
   laporan: {
     catatan: teks(1, 200),
     kategori: salahSatu(KATEGORI_LAPORAN),
-    keterangan: teks(0, 500),
+    keterangan: teks(0, 300),
   },
   moderasiLaporan: { status: salahSatu(STATUS_LAPORAN) },
 };
 
+export type DataLaporan = Data<typeof SKEMA.laporan>;
 export type DataDaftar = Data<typeof SKEMA.daftar>;
 
 export function slugify(s: string) {

@@ -115,10 +115,11 @@ const tint = (w: Warna, persen: number) => `color-mix(in oklab, ${palet(w).base}
 const teksPastel = (w: Warna) => `color-mix(in oklab, ${palet(w).dark} 55%, #1c1c1e)`;
 
 const WARNA_KATEGORI: Record<Laporan["kategori"], Warna> = {
-  spam: "amber",
-  plagiat: "rose",
-  "tidak-pantas": "coral",
-  "salah-matkul": "blue",
+  hak_cipta: "rose",
+  buatan_ai: "teal",
+  tidak_pantas: "coral",
+  salah_kategori: "blue",
+  berkas_rusak: "amber",
   lainnya: "violet",
 };
 
@@ -563,7 +564,7 @@ function KartuPastel({
 
 const NADA = {
   Disetujui: "ok",
-  Selesai: "ok",
+  Ditindaklanjuti: "ok",
   Menunggu: "wait",
   Terbuka: "wait",
   Ditolak: "danger",
@@ -601,7 +602,7 @@ function KartuLaporan({ l, aksi }: { l: Laporan; aksi: Aksi }) {
         </>
       }
       menu={[
-        { label: "Tandai selesai", nonaktif: l.status === "Selesai", jalankan: () => aksi(() => tandai("Selesai"), "Laporan ditandai selesai.") },
+        { label: "Tandai ditindaklanjuti", nonaktif: l.status === "Ditindaklanjuti", jalankan: () => aksi(() => tandai("Ditindaklanjuti"), "Laporan ditandai ditindaklanjuti.") },
         { label: "Abaikan", nonaktif: l.status === "Ditolak", jalankan: () => aksi(() => tandai("Ditolak"), "Laporan diabaikan.") },
         {
           label: "Sembunyikan catatan",
@@ -609,7 +610,7 @@ function KartuLaporan({ l, aksi }: { l: Laporan; aksi: Aksi }) {
           butuhAlasan: true,
           jalankan: (alasan) =>
             aksi(
-              () => moderasi(l.catatan.id, "sembunyikan", alasan).then(() => tandai("Selesai")),
+              () => moderasi(l.catatan.id, "sembunyikan", alasan).then(() => tandai("Ditindaklanjuti")),
               "Catatan disembunyikan dan laporan selesai.",
             ),
         },
@@ -619,7 +620,7 @@ function KartuLaporan({ l, aksi }: { l: Laporan; aksi: Aksi }) {
           nonaktif: l.catatan.status === "Dihapus",
           butuhAlasan: true,
           jalankan: (alasan) =>
-            aksi(() => moderasi(l.catatan.id, "hapus", alasan).then(() => tandai("Selesai")), "Catatan dihapus dan laporan selesai."),
+            aksi(() => moderasi(l.catatan.id, "hapus", alasan).then(() => tandai("Ditindaklanjuti")), "Catatan dihapus dan laporan selesai."),
         },
       ]}
     >

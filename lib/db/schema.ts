@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 import type { BlokIsi, IkonMatkul } from "../data";
 import type { Warna } from "../warna";
 import { AKSI_MODERASI, JENIS_NOTIFIKASI, KATEGORI_LAPORAN, PERAN, STATUS_CATATAN, STATUS_LAPORAN } from "../validasi";
@@ -69,15 +69,20 @@ export const catatan = pgTable("catatan", {
   dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
-export const laporan = pgTable("laporan", {
-  id: serial().primaryKey(),
-  catatan: text().notNull().references(() => catatan.id, { onDelete: "cascade" }),
-  pelapor: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
-  kategori: kategoriLaporan().notNull(),
-  keterangan: text().notNull().default(""),
-  status: statusLaporan().notNull().default("Terbuka"),
-  dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+export const laporan = pgTable(
+  "laporan",
+  {
+    id: serial().primaryKey(),
+    catatan: text().notNull().references(() => catatan.id, { onDelete: "cascade" }),
+    pelapor: integer().notNull().references(() => pengguna.id, { onDelete: "cascade" }),
+    kategori: kategoriLaporan().notNull(),
+    keterangan: text().notNull().default(""),
+    status: statusLaporan().notNull().default("Terbuka"),
+    dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  // AB-08: satu laporan per pengguna per catatan
+  (t) => [unique("laporan_catatan_pelapor_unik").on(t.catatan, t.pelapor)],
+);
 
 export const notifikasi = pgTable(
   "notifikasi",

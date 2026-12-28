@@ -1,8 +1,9 @@
 import { desc, eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { bacaBody, FK, konflik } from "@/lib/api";
+import { bacaBody, balas } from "@/lib/api";
 import { wajibAdmin, wajibLogin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
+import { buatLaporan } from "@/lib/laporan";
 import { SKEMA, STATUS_LAPORAN } from "@/lib/validasi";
 
 const { laporan: l, catatan: c, pengguna: p } = schema;
@@ -36,13 +37,5 @@ export async function POST(req: Request) {
   if (u instanceof Response) return u;
   const d = await bacaBody(req, SKEMA.laporan);
   if (d instanceof Response) return d;
-  try {
-    const [row] = await (await db())
-      .insert(l)
-      .values({ ...d, pelapor: u.id })
-      .returning({ id: l.id, status: l.status });
-    return Response.json(row, { status: 201 });
-  } catch (e) {
-    return konflik(e, { [FK]: "Catatan tidak ditemukan." });
-  }
+  return balas(async () => Response.json(await buatLaporan(u.id, d), { status: 201 }));
 }

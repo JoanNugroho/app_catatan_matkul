@@ -43,6 +43,13 @@
       "when": 1798459505843,
       "tag": "0005_log_moderasi",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798459601858,
+      "tag": "0006_laporan_skpl",
+      "breakpoints": true
     }
   ]
 }

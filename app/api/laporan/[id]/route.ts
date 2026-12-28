@@ -6,7 +6,7 @@ import { SKEMA } from "@/lib/validasi";
 
 const l = schema.laporan;
 
-/** Admin menandai laporan Selesai / Ditolak / Terbuka lagi. */
+/** Admin menandai laporan Ditindaklanjuti / Ditolak / Terbuka lagi. */
 export async function PATCH(req: Request, ctx: RouteContext<"/api/laporan/[id]">) {
   const admin = await wajibAdmin();
   if (admin instanceof Response) return admin;
