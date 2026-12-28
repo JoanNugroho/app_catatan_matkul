@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
-  // PGlite memuat file .wasm dari foldernya sendiri, jangan di-bundle
-  serverExternalPackages: ["@electric-sql/pglite"],
+  // PGlite memuat file .wasm dan sharp memuat biner native dari foldernya sendiri
+  serverExternalPackages: ["@electric-sql/pglite", "sharp"],
   partialPrefetching: true,
   turbopack: {
     rules: {
