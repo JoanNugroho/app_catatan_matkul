@@ -1,38 +1,72 @@
 import { randomBytes } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { bacaBody } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { buatKunciBerkas, hapusBerkas, simpanBerkas, validasiDanProsesBerkas } from "@/lib/berkas";
 import { db, schema } from "@/lib/db";
+import { adaParamPencarian, cariCatatan, parseFilterCatatan } from "@/lib/pencarian";
 import { periksa, SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
 
-const { catatan: c, mataKuliah: m, pengguna: p } = schema;
+const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
-/** Publik: hanya yang terverifikasi. Admin: semua, bisa disaring ?status=Ditinjau. */
+/**
+ * - Jika ada parameter pencarian/filter/paginasi (?q=, ?matkul=, ?semester=, ?tahunAjaran=,
+ *   ?tipeBerkas=, ?urut=, ?halaman=, ?batas=, ?paginasi=1): kembalikan objek paginasi 20/halaman (SKPL-F-10, F-11).
+ * - Tanpa parameter tersebut (mis. panel admin `?status=Ditinjau`): kembalikan array agar kompatibel.
+ */
 export async function GET(req: NextRequest) {
   const u = await penggunaSaatIni();
-  const minta = req.nextUrl.searchParams.get("status");
+  const sp = req.nextUrl.searchParams;
+  const conn = await db();
+
+  if (adaParamPencarian(sp)) {
+    const filter = parseFilterCatatan(sp, u?.peran === "admin");
+    return Response.json(await cariCatatan(conn, filter));
+  }
+
+  const minta = sp.get("status");
   const status =
     u?.peran === "admin"
       ? STATUS_CATATAN.find((s) => s === minta)
       : "Terverifikasi";
-  const rows = await (await db())
+  const jumlahRatingSql = sql<number>`coalesce(count(${r.pengguna}), 0)::int`;
+
+  const rows = await conn
     .select({
       id: c.id,
       judul: c.judul,
+      ringkasan: c.ringkasan,
+      deskripsi: c.deskripsi,
+      tahunAjaran: c.tahunAjaran,
       pertemuan: c.pertemuan,
+      tag: c.tag,
       status: c.status,
+      tipeBerkas: c.tipeBerkas,
+      ukuranByte: c.ukuranByte,
+      namaBerkasAsli: c.namaBerkasAsli,
+      adaBerkas: sql<boolean>`${c.pathBerkas} is not null`,
+      jumlahUnduhan: c.jumlahUnduhan,
+      jumlahRating: jumlahRatingSql,
       dibuat: c.dibuat,
-      matkul: { slug: m.slug, nama: m.nama, warna: m.warna, ikon: m.ikon },
+      matkul: { slug: m.slug, kode: m.kode, nama: m.nama, semester: m.semester, warna: m.warna, ikon: m.ikon },
       penulis: { username: p.username, nama: p.nama },
     })
     .from(c)
     .innerJoin(m, eq(m.slug, c.matkul))
     .innerJoin(p, eq(p.id, c.penulis))
+    .leftJoin(r, eq(r.catatan, c.id))
     .where(status ? eq(c.status, status) : undefined)
+    .groupBy(c.id, m.slug, p.id)
     .orderBy(desc(c.dibuat));
-  return Response.json(rows);
+
+  return Response.json(
+    rows.map((row) => ({
+      ...row,
+      berkasUrl: row.adaBerkas ? `/api/catatan/${row.id}/berkas` : null,
+      unduhUrl: row.adaBerkas ? `/api/catatan/${row.id}/unduh` : null,
+    })),
+  );
 }
 
 /**

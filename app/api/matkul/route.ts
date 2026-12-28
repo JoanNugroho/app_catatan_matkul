@@ -1,20 +1,51 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { bacaBody, FK, konflik, UNIK } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
+import { escapeLike } from "@/lib/pencarian";
 import { SKEMA, slugify } from "@/lib/validasi";
 
-const m = schema.mataKuliah;
+const { mataKuliah: m, catatan: c } = schema;
 
-/** ?semester=3 untuk menyaring per semester. */
+/**
+ * Daftar mata kuliah beserta jumlah catatan yang disetujui (SKPL-F-09).
+ * Mendukung saringan opsional ?semester=3, ?prodi=..., ?q=...
+ */
 export async function GET(req: NextRequest) {
-  const sem = Number(req.nextUrl.searchParams.get("semester"));
+  const sp = req.nextUrl.searchParams;
+  const sem = Number(sp.get("semester"));
+  const prodi = sp.get("prodi")?.trim();
+  const q = sp.get("q")?.trim();
+
+  const kondisi: SQL[] = [];
+  if (Number.isInteger(sem) && sem > 0) kondisi.push(eq(m.semester, sem));
+  if (prodi) kondisi.push(eq(m.prodi, prodi));
+  if (q) {
+    const pola = `%${escapeLike(q)}%`;
+    kondisi.push(or(ilike(m.nama, pola), ilike(m.kode, pola), ilike(m.prodi, pola))!);
+  }
+
   const rows = await (await db())
-    .select()
+    .select({
+      slug: m.slug,
+      kode: m.kode,
+      nama: m.nama,
+      semester: m.semester,
+      sks: m.sks,
+      dosen: m.dosen,
+      prodi: m.prodi,
+      deskripsi: m.deskripsi,
+      warna: m.warna,
+      ikon: m.ikon,
+      jumlahCatatan: sql<number>`coalesce(count(${c.id}), 0)::int`,
+    })
     .from(m)
-    .where(Number.isInteger(sem) && sem > 0 ? eq(m.semester, sem) : undefined)
+    .leftJoin(c, and(eq(c.matkul, m.slug), eq(c.status, "Terverifikasi")))
+    .where(kondisi.length ? and(...kondisi) : undefined)
+    .groupBy(m.slug)
     .orderBy(asc(m.semester), asc(m.kode));
+
   return Response.json(rows);
 }
 
