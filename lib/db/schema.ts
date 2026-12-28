@@ -41,6 +41,8 @@ export const pengguna = pgTable("pengguna", {
   warna: text().$type<Warna>().notNull().default("blue"),
   // versi S&K yang disetujui saat daftar; null untuk akun sebelum S&K ada
   versiSk: text("versi_sk"),
+  gagalMasuk: integer("gagal_masuk").notNull().default(0),
+  terkunciSampai: timestamp("terkunci_sampai", { withTimezone: true }),
   dibuat: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
