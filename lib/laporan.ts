@@ -99,16 +99,16 @@ export async function tanganiLaporan(
       if (cat.status === "Disembunyikan") return ubahStatus(tx, adminId, catatanId, "pulihkan", alasan);
       await tutupLaporan(tx, cat, "Ditolak");
       // tanpa menyebut pelapornya
-      if (cat.status === "Disetujui") {
-        await kirimNotifikasi(tx, [
-          {
-            pengguna: cat.penulis,
-            jenis: "laporan_selesai",
-            pesan: `Laporan atas catatanmu "${cat.judul}" sudah ditinjau admin. Tidak ditemukan pelanggaran, jadi catatannya tetap tampil.`,
-            catatan: cat.id,
-          },
-        ]);
-      }
+      const akibat =
+        cat.status === "Disetujui" ? "jadi catatannya tetap tampil" : `dan catatannya masih berstatus ${cat.status}`;
+      await kirimNotifikasi(tx, [
+        {
+          pengguna: cat.penulis,
+          jenis: "laporan_selesai",
+          pesan: `Laporan atas catatanmu "${cat.judul}" sudah ditinjau admin. Tidak ditemukan pelanggaran, ${akibat}.`,
+          catatan: cat.id,
+        },
+      ]);
     } else if (aksi === "sembunyikan" && cat.status === "Disembunyikan") {
       // sudah tersembunyi otomatis: admin menetapkannya dengan alasan
       await catatKeputusan(tx, adminId, cat, "sembunyikan", alasan);
