@@ -34,7 +34,10 @@ export function KelolaPengguna() {
   const { data: saya } = useData<{ username: string } | null>("/api/auth/saya");
 
   useEffect(() => {
-    const tunda = setTimeout(() => setCari((c) => (c.kata === ketikan.trim() ? c : { kata: ketikan.trim(), halaman: 1 })), 300);
+    const tunda = setTimeout(
+      () => setCari((c) => (c.kata === ketikan.trim() ? c : { kata: ketikan.trim(), halaman: 1 })),
+      300,
+    );
     return () => clearTimeout(tunda);
   }, [ketikan]);
 
@@ -44,7 +47,11 @@ export function KelolaPengguna() {
         <label htmlFor="cari-pengguna" className="sr-only">
           Cari pengguna
         </label>
-        <MagnifyingGlass aria-hidden size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft" />
+        <MagnifyingGlass
+          aria-hidden
+          size={16}
+          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft"
+        />
         <input
           id="cari-pengguna"
           type="search"
@@ -75,7 +82,10 @@ export function KelolaPengguna() {
           />
         </>
       ) : (
-        <EmptyState judul="Tidak ada pengguna yang cocok" teks="Periksa ejaannya, atau cari dengan sebagian nama atau emailnya." />
+        <EmptyState
+          judul="Tidak ada pengguna yang cocok"
+          teks="Periksa ejaannya, atau cari dengan sebagian nama atau emailnya."
+        />
       )}
     </Bagian>
   );
@@ -101,7 +111,9 @@ function Baris({ u, sendiri, aksi }: { u: Pengguna; sendiri: boolean; aksi: Aksi
           {!u.emailTerverifikasi && <span className={`${pil} bg-chip text-ink-soft`}>Email belum terverifikasi</span>}
         </p>
         <p className="mt-0.5 text-xs text-ink-soft [overflow-wrap:anywhere]">
-          {[`@${u.username}`, u.email, labelProdi({ prodi: u.prodi, angkatan: u.angkatan ?? 0 })].filter(Boolean).join(" · ")}
+          {[`@${u.username}`, u.email, labelProdi({ prodi: u.prodi, angkatan: u.angkatan ?? 0 })]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
       {sendiri ? (

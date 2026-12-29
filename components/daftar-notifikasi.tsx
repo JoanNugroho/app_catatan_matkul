@@ -8,7 +8,14 @@ import { EmptyState } from "./empty-state";
 import { Kerangka } from "./kerangka";
 
 type Jenis = (typeof JENIS_NOTIFIKASI)[number];
-type Notifikasi = { id: number; jenis: Jenis; pesan: string; catatan: string | null; sudahDibaca: boolean; dibuat: string };
+type Notifikasi = {
+  id: number;
+  jenis: Jenis;
+  pesan: string;
+  catatan: string | null;
+  sudahDibaca: boolean;
+  dibuat: string;
+};
 
 const IKON: Record<Jenis, [typeof Flag, string]> = {
   disetujui: [CheckCircle, "bg-ok-soft text-ok"],
@@ -34,7 +41,9 @@ export function DaftarNotifikasi({ username }: { username: string }) {
   const q = useData<{ belumDibaca: number; daftar: Notifikasi[] }>("/api/notifikasi");
 
   const tandai = async (id?: number) => {
-    if (await q.aksi(() => api(`/api/notifikasi${id ? `/${id}` : ""}`, "PATCH"), id ? "" : "Semua sudah ditandai dibaca.")) {
+    if (
+      await q.aksi(() => api(`/api/notifikasi${id ? `/${id}` : ""}`, "PATCH"), id ? "" : "Semua sudah ditandai dibaca.")
+    ) {
       window.dispatchEvent(new Event(AKUN_UBAH)); // angka di navbar
     }
   };
@@ -50,7 +59,12 @@ export function DaftarNotifikasi({ username }: { username: string }) {
   }
   const { belumDibaca, daftar } = q.data;
   if (!daftar.length) {
-    return <EmptyState judul="Belum ada notifikasi" teks="Kabar soal catatan yang kamu unggah atau laporkan muncul di sini." />;
+    return (
+      <EmptyState
+        judul="Belum ada notifikasi"
+        teks="Kabar soal catatan yang kamu unggah atau laporkan muncul di sini."
+      />
+    );
   }
   return (
     <div>
@@ -80,7 +94,9 @@ export function DaftarNotifikasi({ username }: { username: string }) {
                 <Icon size={20} weight="fill" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-sm leading-relaxed [overflow-wrap:anywhere] ${n.sudahDibaca ? "text-ink-soft" : "font-medium"}`}>
+                <p
+                  className={`text-sm leading-relaxed [overflow-wrap:anywhere] ${n.sudahDibaca ? "text-ink-soft" : "font-medium"}`}
+                >
                   {!n.sudahDibaca && <span className="sr-only">Belum dibaca: </span>}
                   {n.pesan}
                 </p>
@@ -98,7 +114,11 @@ export function DaftarNotifikasi({ username }: { username: string }) {
                     </Link>
                   )}
                   {!n.sudahDibaca && (
-                    <button type="button" onClick={() => tandai(n.id)} className="font-semibold text-ink underline underline-offset-2">
+                    <button
+                      type="button"
+                      onClick={() => tandai(n.id)}
+                      className="font-semibold text-ink underline underline-offset-2"
+                    >
                       Tandai dibaca
                     </button>
                   )}

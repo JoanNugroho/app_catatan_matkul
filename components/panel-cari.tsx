@@ -43,7 +43,12 @@ export function PanelCari({ awal, matkul, semester, tahunAjaran }: Props) {
   const pilih = (kolom: keyof IsianCari, label: string, isi: React.ReactNode) => (
     <label className="min-w-0 text-xs font-semibold text-ink-soft">
       {label}
-      <select name={kolom} value={isian[kolom] ?? ""} onChange={(e) => saring(kolom, e.target.value)} className={pilihan}>
+      <select
+        name={kolom}
+        value={isian[kolom] ?? ""}
+        onChange={(e) => saring(kolom, e.target.value)}
+        className={pilihan}
+      >
         {isi}
       </select>
     </label>
@@ -82,7 +87,10 @@ export function PanelCari({ awal, matkul, semester, tahunAjaran }: Props) {
             className="h-12 w-full rounded-xl border border-line bg-white pr-3 pl-11 text-base outline-none placeholder:text-muted focus:border-ink sm:text-sm"
           />
         </div>
-        <button type="submit" className="h-12 shrink-0 rounded-xl bg-ink px-5 text-sm font-semibold text-white hover:bg-black">
+        <button
+          type="submit"
+          className="h-12 shrink-0 rounded-xl bg-ink px-5 text-sm font-semibold text-white hover:bg-black"
+        >
           Cari
         </button>
       </div>

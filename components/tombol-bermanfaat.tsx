@@ -11,7 +11,17 @@ const gaya =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold whitespace-nowrap transition-colors";
 
 /** Beri atau batalkan tanda "bermanfaat" (SKPL-F-14, AB-07). Tamu diarahkan masuk dulu (AB-06). */
-export function TombolBermanfaat({ id, jumlah, sudah, masuk }: { id: string; jumlah: number; sudah: boolean; masuk: boolean }) {
+export function TombolBermanfaat({
+  id,
+  jumlah,
+  sudah,
+  masuk,
+}: {
+  id: string;
+  jumlah: number;
+  sudah: boolean;
+  masuk: boolean;
+}) {
   const router = useRouter();
   const [nilai, setNilai] = useState({ jumlah, sudah });
   const [proses, setProses] = useState(false);

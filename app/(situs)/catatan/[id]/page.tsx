@@ -230,7 +230,7 @@ export default async function CatatanPage({
                   {[
                     { n: st.jumlah, l: "catatan" },
                     { n: formatAngka(st.dibaca), l: "dibaca" },
-                    { n: formatAngka(st.disukai), l: "suka" },
+                    { n: formatAngka(st.disukai), l: "bermanfaat" },
                   ].map((x) => (
                     <div key={x.l} className="flex flex-col-reverse">
                       <dt className="text-[11px] text-muted">{x.l}</dt>

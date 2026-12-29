@@ -15,6 +15,8 @@ import { Avatar } from "@/components/avatar";
 import { IkonMatkulIcon } from "@/components/ikon-matkul";
 import { Kerangka } from "@/components/kerangka";
 import { formatAngka, formatTanggal } from "@/lib/format";
+import { db } from "@/lib/db";
+import { ambilLeaderboard } from "@/lib/leaderboard";
 import { catatanTerbaru, catatanTerpopuler, kontributorTeratas } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
@@ -94,8 +96,8 @@ function SeksiKomunitas() {
           <div className="panel-malam flex min-w-0 flex-col p-6 sm:p-7">
             <div className="flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold">Kontributor teratas</h3>
-              <Link href="/kontributor" className="text-sm font-semibold text-lampu hover:underline">
-                Semua
+              <Link href="/leaderboard" className="text-sm font-semibold text-lampu hover:underline">
+                Leaderboard
               </Link>
             </div>
             <div className="mt-3 mb-6">
@@ -195,31 +197,39 @@ async function BaruMasuk() {
   );
 }
 
+/** Lima teratas bulan ini (SKPL-F-23, UI-01). Di awal bulan, sebelum ada yang masuk, dipakai yang sepanjang waktu. */
 async function KontributorTeratas() {
   await connection();
-  const kontributor = await kontributorTeratas(5);
+  const bulanIni = await ambilLeaderboard(await db(), { batas: 5 });
+  const peringkat = bulanIni.ok ? bulanIni.data.peringkat : [];
+  const kontributor = peringkat.length
+    ? peringkat
+    : (await kontributorTeratas(5)).map((k) => ({ ...k, jumlahCatatan: k.stat.jumlah, jumlahRating: k.stat.disukai }));
   if (!kontributor.length) return <p className="text-sm text-kertas-soft/80">Belum ada kontributor.</p>;
   return (
-    <ol className="space-y-1">
-      {kontributor.map((k, i) => (
-        <li key={k.username}>
-          <Link
-            href={`/profil/${k.username}`}
-            className="flex items-center gap-3 rounded-[4px] p-2 transition-colors hover:bg-kertas/5"
-          >
-            <span className="w-5 text-center font-serif text-base font-bold text-lampu">{i + 1}</span>
-            <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="sm" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-kertas">{k.nama}</span>
-              <span className="block text-xs text-kertas-soft/70">
-                {k.stat.jumlah} catatan · {formatAngka(k.stat.disukai)} suka
+    <>
+      <p className="mb-2 px-2 text-xs text-kertas-soft/70">{peringkat.length ? "Bulan ini" : "Sepanjang waktu"}</p>
+      <ol className="space-y-1">
+        {kontributor.map((k, i) => (
+          <li key={k.username}>
+            <Link
+              href={`/profil/${k.username}`}
+              className="flex items-center gap-3 rounded-[4px] p-2 transition-colors hover:bg-kertas/5"
+            >
+              <span className="w-5 text-center font-serif text-base font-bold text-lampu">{i + 1}</span>
+              <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-kertas">{k.nama}</span>
+                <span className="block text-xs text-kertas-soft/70">
+                  {k.jumlahCatatan} catatan · {formatAngka(k.jumlahRating)} bermanfaat
+                </span>
               </span>
-            </span>
-            <ArrowRight aria-hidden className="text-kertas-soft/50" />
-          </Link>
-        </li>
-      ))}
-    </ol>
+              <ArrowRight aria-hidden className="text-kertas-soft/50" />
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 

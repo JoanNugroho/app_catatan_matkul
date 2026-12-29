@@ -184,9 +184,10 @@ function IsiNavbar({ pathname }: { pathname: string }) {
     let batal = false;
     async function muat() {
       const u: Saya = await fetch("/api/auth/saya").then((r) => r.json(), () => null);
-      const n = u ? await fetch("/api/notifikasi").then((r) => (r.ok ? r.json() : null), () => null) : null;
       if (batal) return;
       setSaya(u);
+      const n = u ? await fetch("/api/notifikasi").then((r) => (r.ok ? r.json() : null), () => null) : null;
+      if (batal) return;
       setBelumDibaca(n?.belumDibaca ?? 0);
     }
     muat().catch(() => {});

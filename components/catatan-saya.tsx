@@ -27,7 +27,8 @@ type Baris = {
 type Hasil = { data: Baris[]; halaman: number; total: number; totalHalaman: number };
 
 const SARINGAN: ("" | Status)[] = ["", "Menunggu", "Disetujui", "Ditolak", "Disembunyikan"];
-const tombol = "inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-ink";
+const tombol =
+  "inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-ink";
 
 /** Daftar catatan sendiri beserta status, ubah, dan hapus (SKPL-F-07, UI-07). */
 export function CatatanSaya() {
@@ -51,7 +52,9 @@ export function CatatanSaya() {
               setHalaman(1);
             }}
             className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium ${
-              status === s ? "bg-ink text-white" : "bg-white text-ink-soft shadow-[0_1px_2px_rgba(0,0,0,.06)] hover:text-ink"
+              status === s
+                ? "bg-ink text-white"
+                : "bg-white text-ink-soft shadow-[0_1px_2px_rgba(0,0,0,.06)] hover:text-ink"
             }`}
           >
             {s || "Semua"}
@@ -80,7 +83,11 @@ export function CatatanSaya() {
         ) : (
           <EmptyState
             judul={status ? `Tidak ada catatan ${status.toLowerCase()}` : "Belum ada catatan"}
-            teks={status ? "Pilih status lain untuk melihat catatanmu yang lain." : "Catatan yang kamu unggah muncul di sini beserta statusnya."}
+            teks={
+              status
+                ? "Pilih status lain untuk melihat catatanmu yang lain."
+                : "Catatan yang kamu unggah muncul di sini beserta statusnya."
+            }
           />
         )}
       </div>

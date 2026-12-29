@@ -1,6 +1,7 @@
 import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { Db } from "./db";
 import * as schema from "./db/schema";
+import { urlFoto } from "./format";
 
 const { badge: b, catatan: c, pengguna: p, penggunaBadge: pb, rating: r, riwayatUnduhan: ru } = schema;
 
@@ -49,6 +50,16 @@ export function rentangBulan(bulan?: string | null, sekarang = new Date()) {
 
   return { bulan: `${cocok[1]}-${cocok[2]}`, mulai, selesai };
 }
+
+/** Bulan `n` bulan setelah (atau sebelum, kalau negatif) `bulan`, keduanya YYYY-MM. */
+export function geserBulan(bulan: string, n: number) {
+  const [tahun, bln] = bulan.split("-").map(Number);
+  return new Date(Date.UTC(tahun, bln - 1 + n)).toISOString().slice(0, 7);
+}
+
+/** "2026-12" jadi "Desember 2026". */
+export const namaBulan = (bulan: string) =>
+  new Date(`${bulan}-01T00:00:00Z`).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /**
  * Peringkat 10 besar kontributor per bulan (atau sepanjang waktu) dari database (SKPL-F-23, AB-13).
@@ -169,6 +180,7 @@ export async function ambilLeaderboard(
       prodi: p.prodi,
       angkatan: p.angkatan,
       warna: p.warna,
+      fotoDiubah: p.fotoDiubah,
     })
     .from(p)
     .where(inArray(p.id, ids));
@@ -202,6 +214,7 @@ export async function ambilLeaderboard(
         prodi: profil.prodi,
         angkatan: profil.angkatan,
         warna: profil.warna,
+        foto: urlFoto(profil.username, profil.fotoDiubah),
         jumlahCatatan: k.jumlahCatatan,
         jumlahRating: k.jumlahRating,
         jumlahUnduhan: k.jumlahUnduhan,

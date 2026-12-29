@@ -116,7 +116,8 @@ function Foto({ awal, warna }: { awal: Profil; warna: Warna }) {
               type="button"
               disabled={proses}
               onClick={() => {
-                if (confirm("Hapus foto profilmu?")) simpan(() => api("/api/profil/foto", "DELETE"), "Foto profil dihapus.");
+                if (confirm("Hapus foto profilmu?"))
+                  simpan(() => api("/api/profil/foto", "DELETE"), "Foto profil dihapus.");
               }}
               className={`${gayaTombolBiasa} text-danger`}
             >
@@ -214,7 +215,13 @@ function Sandi({ username }: { username: string }) {
       </h2>
       {/* supaya pengelola sandi tahu akun mana yang diperbarui */}
       <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
-      <Isian name="sandiLama" label="Sandi sekarang" type="password" autoComplete="current-password" galat={galat.sandiLama} />
+      <Isian
+        name="sandiLama"
+        label="Sandi sekarang"
+        type="password"
+        autoComplete="current-password"
+        galat={galat.sandiLama}
+      />
       <Isian
         name="password"
         label="Sandi baru"

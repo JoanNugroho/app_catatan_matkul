@@ -107,7 +107,13 @@ export function FormResetSandi({ token }: { token: string }) {
         ket={KET_SANDI}
         galat={gagal?.galat?.password}
       />
-      <Isian name="ulang" label="Ulangi sandi baru" type="password" autoComplete="new-password" galat={gagal?.galat?.ulang} />
+      <Isian
+        name="ulang"
+        label="Ulangi sandi baru"
+        type="password"
+        autoComplete="new-password"
+        galat={gagal?.galat?.ulang}
+      />
       {gagal && !gagal.galat && (
         <div role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
           {gagal.message}{" "}
