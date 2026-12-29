@@ -389,8 +389,20 @@ function KartuPastel({
   const [buka, setBuka] = useState(false);
   const [minta, setMinta] = useState<ItemMenu | null>(null);
   const menuId = useId();
+  const pemicu = useRef<HTMLButtonElement>(null);
+
+  function tutup() {
+    setBuka(false);
+    setMinta(null);
+    pemicu.current?.focus();
+  }
+
   return (
-    <article className="flex flex-col overflow-hidden rounded-[20px]" style={{ background: tint(warna, 30) }}>
+    <article
+      onKeyDown={(e) => e.key === "Escape" && buka && tutup()}
+      className="flex flex-col overflow-hidden rounded-[20px]"
+      style={{ background: tint(warna, 30) }}
+    >
       <header className="flex items-center gap-3 px-3 pt-3 pb-2.5">
         <span className="grid h-10 min-w-10 shrink-0 place-items-center rounded-xl bg-white px-2 text-xs font-bold text-ink tabular-nums shadow-[0_1px_2px_rgba(0,0,0,.06)]">
           {label}
@@ -419,6 +431,7 @@ function KartuPastel({
         <div className="flex items-center gap-1.5">
           {kaki}
           <button
+            ref={pemicu}
             type="button"
             aria-label={`Aksi untuk ${isiJudul}`}
             aria-expanded={buka}
@@ -438,9 +451,9 @@ function KartuPastel({
             className="mt-2 rounded-2xl bg-white p-3"
             onSubmit={(e) => {
               e.preventDefault();
-              setBuka(false);
-              setMinta(null);
-              minta.jalankan(String(new FormData(e.currentTarget).get("alasan")));
+              const alasan = new FormData(e.currentTarget).get("alasan");
+              tutup();
+              minta.jalankan(String(alasan));
             }}
           >
             <label htmlFor={`${menuId}-alasan`} className="text-xs font-semibold text-ink">
@@ -464,7 +477,7 @@ function KartuPastel({
               </button>
               <button
                 type="button"
-                onClick={() => setMinta(null)}
+                onClick={tutup}
                 className="h-8 rounded-full border border-line px-3 text-xs font-semibold text-ink"
               >
                 Batal
@@ -482,7 +495,7 @@ function KartuPastel({
                 onClick={() => {
                   if (m.konfirmasi && !confirm(m.konfirmasi)) return;
                   if (m.butuhAlasan) return setMinta(m);
-                  setBuka(false);
+                  tutup();
                   m.jalankan("");
                 }}
                 className={`h-8 rounded-full bg-white px-3 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45 ${

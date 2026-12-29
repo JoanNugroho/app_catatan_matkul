@@ -51,6 +51,7 @@ export function TinjauCatatan({ id }: { id: string }) {
         </>
       ) : q.gagal ? (
         <div className="p-3">
+          <h1 className="mb-3 px-3 text-xl font-bold tracking-tight">Catatan tidak bisa dibuka</h1>
           <GagalMuat pesan={q.gagal} muat={q.muat} />
         </div>
       ) : (
