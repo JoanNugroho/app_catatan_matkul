@@ -249,7 +249,7 @@ export default async function CatatanPage({
               </div>
             </div>
 
-            {!milikSaya && <TombolLapor catatan={c.id} />}
+            {!milikSaya && <TombolLapor catatan={c.id} masuk={masuk} />}
 
             {lain.length > 0 && (
               <div className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]">

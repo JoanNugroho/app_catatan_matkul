@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Flag } from "@phosphor-icons/react/dist/ssr";
+import { urlMasuk } from "@/lib/lanjut";
 import { KATEGORI_LAPORAN } from "@/lib/validasi";
+import { api, type Galat } from "./data-klien";
 
 export const LABEL_KATEGORI: Record<(typeof KATEGORI_LAPORAN)[number], string> = {
   hak_cipta: "Pelanggaran hak cipta",
@@ -14,40 +16,62 @@ export const LABEL_KATEGORI: Record<(typeof KATEGORI_LAPORAN)[number], string> =
   lainnya: "Lainnya",
 };
 
-export function TombolLapor({ catatan }: { catatan: string }) {
+const kartu = "rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]";
+const pemicuGaya = "flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-[#c43a28]";
+
+/** Laporkan catatan (SKPL-F-15). Tamu diminta masuk sebelum mengisi apa pun (AB-06). */
+export function TombolLapor({ catatan, masuk }: { catatan: string; masuk: boolean }) {
   const [buka, setBuka] = useState(false);
   const [kategori, setKategori] = useState("");
-  const [pesan, setPesan] = useState<React.ReactNode>(null);
+  const [proses, setProses] = useState(false);
+  const [terkirim, setTerkirim] = useState(false);
+  const [galat, setGalat] = useState<{ teks: string; sesiHabis: boolean } | null>(null);
+  const pemicu = useRef<HTMLButtonElement>(null);
+  const kembalikanFokus = useRef(false);
+
+  useEffect(() => {
+    if (buka || !kembalikanFokus.current) return;
+    kembalikanFokus.current = false;
+    pemicu.current?.focus();
+  }, [buka]);
+
+  function tutup() {
+    kembalikanFokus.current = true;
+    setBuka(false);
+    setGalat(null);
+  }
 
   async function kirim(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const res = await fetch("/api/laporan", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...Object.fromEntries(new FormData(e.currentTarget)), catatan }),
-    });
-    if (res.status === 401) {
-      setPesan(
-        <>
-          Kamu perlu{" "}
-          <Link href="/masuk" className="font-semibold underline">
-            masuk
-          </Link>{" "}
-          dulu untuk melapor.
-        </>,
-      );
-    } else if (!res.ok) {
-      setPesan((await res.json().catch(() => null))?.pesan ?? "Gagal mengirim laporan.");
-    } else {
-      setBuka(false);
-      setPesan("Terima kasih, laporan sudah dikirim ke admin.");
+    if (proses) return;
+    const isian = Object.fromEntries(new FormData(e.currentTarget));
+    setProses(true);
+    setGalat(null);
+    try {
+      await api("/api/laporan", "POST", { ...isian, catatan });
+      tutup();
+      setTerkirim(true);
+    } catch (err) {
+      const { message, status, galat: perIsian } = err as Error & { status?: number; galat?: Galat };
+      setGalat({ teks: perIsian ? Object.values(perIsian).join(" ") : message, sesiHabis: status === 401 });
     }
+    setProses(false);
+  }
+
+  if (!masuk) {
+    return (
+      <div className={kartu}>
+        <Link href={urlMasuk(`/catatan/${catatan}`)} className={pemicuGaya}>
+          <Flag aria-hidden /> Masuk untuk melaporkan catatan ini
+        </Link>
+      </div>
+    );
   }
 
   return (
-    <div className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
+    <div className={kartu}>
       {buka ? (
-        <form onSubmit={kirim} className="space-y-3">
+        <form onSubmit={kirim} onKeyDown={(e) => e.key === "Escape" && !proses && tutup()} className="space-y-3">
           <h2 className="font-bold">Laporkan catatan</h2>
           <div>
             <label htmlFor="kategori" className="text-sm font-semibold">
@@ -57,6 +81,7 @@ export function TombolLapor({ catatan }: { catatan: string }) {
               id="kategori"
               name="kategori"
               required
+              autoFocus
               value={kategori}
               onChange={(e) => setKategori(e.target.value)}
               className="mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-ink"
@@ -84,14 +109,35 @@ export function TombolLapor({ catatan }: { catatan: string }) {
               className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink"
             />
           </div>
+          {galat && (
+            <p role="alert" className="text-sm text-danger">
+              {galat.sesiHabis ? (
+                <>
+                  Sesimu sudah berakhir.{" "}
+                  <Link href="/masuk" target="_blank" className="font-semibold underline">
+                    Masuk lagi di tab baru
+                  </Link>
+                  , lalu tekan Kirim laporan.
+                </>
+              ) : (
+                galat.teks
+              )}
+            </p>
+          )}
           <div className="flex gap-2">
-            <button type="submit" className="h-9 rounded-full bg-ink px-4 text-sm font-semibold text-white">
-              Kirim laporan
+            {/* tidak memakai `disabled`, supaya fokus papan ketik tetap di tombol ini selama mengirim */}
+            <button
+              type="submit"
+              aria-disabled={proses}
+              className="h-9 rounded-full bg-ink px-4 text-sm font-semibold text-white aria-disabled:opacity-60"
+            >
+              {proses ? "Mengirim…" : "Kirim laporan"}
             </button>
             <button
               type="button"
-              onClick={() => setBuka(false)}
-              className="h-9 rounded-full border border-line px-4 text-sm font-semibold"
+              disabled={proses}
+              onClick={tutup}
+              className="h-9 rounded-full border border-line px-4 text-sm font-semibold disabled:opacity-60"
             >
               Batal
             </button>
@@ -99,20 +145,21 @@ export function TombolLapor({ catatan }: { catatan: string }) {
         </form>
       ) : (
         <button
+          ref={pemicu}
           type="button"
           onClick={() => {
             setBuka(true);
             setKategori("");
-            setPesan(null);
+            setTerkirim(false);
           }}
-          className="flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-[#c43a28]"
+          className={pemicuGaya}
         >
           <Flag aria-hidden /> Laporkan catatan ini
         </button>
       )}
-      {pesan && (
+      {terkirim && (
         <p role="status" className="mt-3 text-sm text-ink-soft">
-          {pesan}
+          Terima kasih, laporan sudah dikirim ke admin.
         </p>
       )}
     </div>
