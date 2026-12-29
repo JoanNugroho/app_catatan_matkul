@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
-import type { Catatan } from "@/lib/data";
+import type { CatatanRingkas } from "@/lib/kueri";
 import { KartuCatatan } from "./kartu-catatan";
 import { EmptyState } from "./empty-state";
 
@@ -12,7 +12,7 @@ const URUTAN = {
   populer: "Paling disukai",
 } as const;
 
-export function DaftarCatatan({ daftar }: { daftar: Catatan[] }) {
+export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
   const [q, setQ] = useState("");
   const [urut, setUrut] = useState<keyof typeof URUTAN>("pertemuan");
 

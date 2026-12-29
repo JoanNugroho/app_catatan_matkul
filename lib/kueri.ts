@@ -1,25 +1,32 @@
-import { and, asc, count, desc, eq, inArray, ne, or, sql, sum, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, inArray, ne, or, sql, sum, type SQL } from "drizzle-orm";
 import type { Catatan, MataKuliah, Pengguna } from "./data";
 import { db, schema } from "./db";
 import { urlFoto } from "./profil";
 
 /**
- * Pengganti fungsi baca di lib/data.ts: nama dan bentuk hasilnya sama, tetapi
- * dari database dan async. Publik hanya melihat catatan Disetujui (AB-02), dan
+ * Data untuk halaman publik. Publik hanya melihat catatan Disetujui (AB-02), dan
  * email tidak pernah ikut (NF-15).
  *
- * Di Server Component, panggil dari komponen yang dibungkus <Suspense> karena
- * `cacheComponents` aktif dan data ini dibaca saat ada permintaan.
+ * Di Server Component, panggil dari komponen yang dibungkus <Suspense> (atau punya
+ * loading.tsx), setelah `await connection()`. Tanpa itu database ikut dibuka saat
+ * build, dan Next menolak halamannya karena driver database membaca jam.
  */
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
 export type Penonton = { id: number; peran: "mahasiswa" | "admin" };
+export type MatkulDenganJumlah = MataKuliah & { jumlahCatatan: number };
+/** Baris daftar: tanpa isi lengkap, tetapi sudah membawa yang perlu ditampilkan dari matkul dan penulisnya. */
+export type CatatanRingkas = Omit<Catatan, "isi"> & {
+  matkulDetail: Pick<MataKuliah, "slug" | "kode" | "nama" | "prodi" | "dosen" | "warna" | "ikon">;
+  penulisDetail: Pick<Pengguna, "username" | "nama" | "warna">;
+};
+export type CatatanLengkap = CatatanRingkas & Pick<Catatan, "isi">;
 
 const TAMPIL = eq(c.status, "Disetujui");
 const tanggalJakarta = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
 
-const kolomCatatan = {
+const kolomRingkas = {
   id: c.id,
   judul: c.judul,
   ringkasan: c.ringkasan,
@@ -31,7 +38,8 @@ const kolomCatatan = {
   status: c.status,
   dibaca: c.dibaca,
   disukai: c.disukai,
-  isi: c.isi,
+  matkulDetail: { slug: m.slug, kode: m.kode, nama: m.nama, prodi: m.prodi, dosen: m.dosen, warna: m.warna, ikon: m.ikon },
+  penulisDetail: { username: p.username, nama: p.nama, warna: p.warna },
 };
 const kolomPengguna = {
   username: p.username,
@@ -45,14 +53,17 @@ const kolomPengguna = {
   fotoDiubah: p.fotoDiubah,
 };
 
-const keCatatan = ({ dibuat, ...r }: Omit<Catatan, "tanggal"> & { dibuat: Date }): Catatan => ({
-  ...r,
-  tanggal: tanggalJakarta(dibuat),
-});
+const denganTanggal = <T extends { dibuat: Date }>({ dibuat, ...r }: T) => ({ ...r, tanggal: tanggalJakarta(dibuat) });
 
-async function pilihCatatan(syarat: SQL | undefined, urut: SQL[] = [], batas?: number): Promise<Catatan[]> {
-  const q = (await db()).select(kolomCatatan).from(c).innerJoin(p, eq(p.id, c.penulis)).where(syarat).orderBy(...urut);
-  return (await (batas === undefined ? q : q.limit(batas))).map(keCatatan);
+async function pilihCatatan(syarat: SQL | undefined, urut: SQL[], batas?: number): Promise<CatatanRingkas[]> {
+  const q = (await db())
+    .select(kolomRingkas)
+    .from(c)
+    .innerJoin(m, eq(m.slug, c.matkul))
+    .innerJoin(p, eq(p.id, c.penulis))
+    .where(syarat)
+    .orderBy(...urut);
+  return (await (batas === undefined ? q : q.limit(batas))).map(denganTanggal);
 }
 
 /** `angkatan` 0 berarti belum diisi. */
@@ -70,9 +81,19 @@ const kePengguna = ({
 
 /* ---------- Mata kuliah ---------- */
 
-/** Hanya yang aktif (SKPL-F-19). */
-export async function semuaMatkul(): Promise<MataKuliah[]> {
-  return (await db()).select().from(m).where(eq(m.aktif, true)).orderBy(asc(m.semester), asc(m.kode));
+/** Hanya yang aktif (SKPL-F-19), beserta jumlah catatan yang disetujui (SKPL-F-09). */
+async function pilihMatkul(urut: SQL[]) {
+  return (await db())
+    .select({ ...getTableColumns(m), jumlahCatatan: count(c.id) })
+    .from(m)
+    .leftJoin(c, and(eq(c.matkul, m.slug), TAMPIL))
+    .where(eq(m.aktif, true))
+    .groupBy(m.slug)
+    .orderBy(...urut, asc(m.semester), asc(m.kode));
+}
+
+export async function semuaMatkul(): Promise<MatkulDenganJumlah[]> {
+  return pilihMatkul([]);
 }
 
 /** Termasuk yang nonaktif, supaya halaman catatan lamanya tetap terbuka. */
@@ -80,30 +101,28 @@ export async function getMatkul(slug: string): Promise<MataKuliah | undefined> {
   return (await (await db()).select().from(m).where(eq(m.slug, slug)))[0];
 }
 
-/** Matkul dengan catatan terbanyak (untuk rak di hero dan footer). */
-export async function matkulPopuler(n: number): Promise<MataKuliah[]> {
-  const rows = await (await db())
-    .select({ matkul: m })
-    .from(m)
-    .leftJoin(c, and(eq(c.matkul, m.slug), TAMPIL))
-    .where(eq(m.aktif, true))
-    .groupBy(m.slug)
-    .orderBy(desc(count(c.id)), asc(m.semester), asc(m.kode))
-    .limit(n);
-  return rows.map((r) => r.matkul);
+/** Yang catatannya terbanyak lebih dulu (untuk rak di hero dan footer). Tanpa `n`, semuanya. */
+export async function matkulPopuler(n?: number): Promise<MatkulDenganJumlah[]> {
+  return (await pilihMatkul([desc(count(c.id))])).slice(0, n);
 }
 
 /* ---------- Catatan ---------- */
 
 /** Yang belum disetujui hanya untuk penulisnya dan admin; yang dihapus hanya untuk admin. */
-export async function getCatatan(id: string, penonton?: Penonton | null): Promise<Catatan | undefined> {
+export async function getCatatan(id: string, penonton?: Penonton | null): Promise<CatatanLengkap | undefined> {
   const boleh =
     penonton?.peran === "admin"
       ? undefined
       : penonton
         ? or(TAMPIL, and(eq(c.penulis, penonton.id), ne(c.status, "Dihapus")))
         : TAMPIL;
-  return (await pilihCatatan(and(eq(c.id, id), boleh)))[0];
+  const [row] = await (await db())
+    .select({ ...kolomRingkas, isi: c.isi })
+    .from(c)
+    .innerJoin(m, eq(m.slug, c.matkul))
+    .innerJoin(p, eq(p.id, c.penulis))
+    .where(and(eq(c.id, id), boleh));
+  return row && denganTanggal(row);
 }
 
 export async function catatanByMatkul(slug: string) {
@@ -156,16 +175,17 @@ export async function statistikPengguna(username: string) {
   return keStat(row);
 }
 
-/** Hanya pengguna yang punya catatan disetujui. */
-export async function kontributorTeratas(n = 4) {
-  const rows = await (await db())
-    .select({ akun: kolomPengguna, stat: kolomStat })
+/** Hanya pengguna yang punya catatan disetujui. Tanpa `n`, semuanya. */
+export async function kontributorTeratas(n?: number) {
+  const q = (await db())
+    .select({ akun: kolomPengguna, stat: kolomStat, namaMatkul: sql<string[]>`array_agg(distinct ${m.nama})` })
     .from(p)
     .innerJoin(c, and(eq(c.penulis, p.id), TAMPIL))
+    .innerJoin(m, eq(m.slug, c.matkul))
     .groupBy(p.id)
-    .orderBy(desc(sum(c.disukai)), desc(count(c.id)), asc(p.username))
-    .limit(n);
-  return rows.map((r) => ({ ...kePengguna(r.akun), stat: keStat(r.stat) }));
+    .orderBy(desc(sum(c.disukai)), desc(count(c.id)), asc(p.username));
+  const rows = await (n === undefined ? q : q.limit(n));
+  return rows.map((r) => ({ ...kePengguna(r.akun), stat: keStat(r.stat), namaMatkul: r.namaMatkul }));
 }
 
 export async function kontributorMatkul(slug: string): Promise<Pengguna[]> {

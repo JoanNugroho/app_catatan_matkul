@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { Kerangka } from "@/components/kerangka";
 import { MatkulExplorer } from "@/components/matkul-explorer";
+import { semuaMatkul } from "@/lib/kueri";
 
 export const metadata: Metadata = {
   title: "Mata Kuliah",
@@ -18,9 +22,27 @@ export default function MatkulPage() {
           kalau sudah tahu mau ke mana.
         </p>
         <div className="mt-8">
-          <MatkulExplorer />
+          <Suspense fallback={<DaftarMemuat />}>
+            <DaftarMatkul />
+          </Suspense>
         </div>
       </div>
     </div>
+  );
+}
+
+async function DaftarMatkul() {
+  await connection();
+  return <MatkulExplorer daftar={await semuaMatkul()} />;
+}
+
+function DaftarMemuat() {
+  return (
+    <>
+      <Kerangka className="h-12 bg-white md:max-w-md" />
+      <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <Kerangka jumlah={6} className="h-[320px] bg-white" />
+      </div>
+    </>
   );
 }

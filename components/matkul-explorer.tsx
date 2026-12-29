@@ -1,27 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
-import { CATATAN, MATKUL, getMatkul, getPengguna } from "@/lib/data";
+import type { CatatanRingkas, MatkulDenganJumlah } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 import { MatkulCard } from "./matkul-card";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { EmptyState } from "./empty-state";
 
-const SEMESTER = Array.from(new Set(MATKUL.map((m) => m.semester))).sort(
-  (a, b) => a - b,
-);
+/** Bagian dari jawaban /api/catatan/cari yang dipakai di sini. `total` null berarti pencariannya gagal. */
+type HasilCari = {
+  kunci: string;
+  total: number | null;
+  data: (Pick<CatatanRingkas, "id" | "judul" | "pertemuan"> & {
+    matkul: Pick<MatkulDenganJumlah, "nama" | "warna" | "ikon">;
+    penulis: { nama: string };
+  })[];
+};
 
-export function MatkulExplorer() {
+export function MatkulExplorer({ daftar }: { daftar: MatkulDenganJumlah[] }) {
   const [q, setQ] = useState("");
   const [sem, setSem] = useState<number | null>(null);
+  const [hasil, setHasil] = useState<HasilCari | null>(null);
 
   const kata = q.trim().toLowerCase();
+  const semester = useMemo(() => [...new Set(daftar.map((m) => m.semester))].sort((a, b) => a - b), [daftar]);
 
   const matkul = useMemo(
     () =>
-      MATKUL.filter(
+      daftar.filter(
         (m) =>
           (sem === null || m.semester === sem) &&
           (!kata ||
@@ -29,22 +37,32 @@ export function MatkulExplorer() {
             m.kode.toLowerCase().includes(kata) ||
             m.deskripsi.toLowerCase().includes(kata)),
       ),
-    [kata, sem],
+    [daftar, kata, sem],
   );
 
-  const catatan = useMemo(
-    () =>
-      kata
-        ? CATATAN.filter(
-            (c) =>
-              (sem === null || getMatkul(c.matkul)?.semester === sem) &&
-              (c.judul.toLowerCase().includes(kata) ||
-                c.ringkasan.toLowerCase().includes(kata) ||
-                c.tag.some((t) => t.toLowerCase().includes(kata))),
-          )
-        : [],
-    [kata, sem],
-  );
+  // catatan bisa ribuan, jadi dicari di server. status eksplisit: tanpa itu admin mendapat semua status
+  const kunci = kata
+    ? new URLSearchParams({ q: kata, status: "Disetujui", ...(sem !== null && { semester: String(sem) }) }).toString()
+    : "";
+  useEffect(() => {
+    if (!kunci) return;
+    const batal = new AbortController();
+    const tunda = window.setTimeout(() => {
+      fetch(`/api/catatan/cari?${kunci}`, { signal: batal.signal })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then(({ total, data }) => setHasil({ kunci, total, data }))
+        .catch(() => {
+          if (!batal.signal.aborted) setHasil({ kunci, total: null, data: [] });
+        });
+    }, 250);
+    return () => {
+      clearTimeout(tunda);
+      batal.abort();
+    };
+  }, [kunci]);
+  // hasil kata kunci sebelumnya diabaikan selama yang baru masih dicari
+  const catatan = hasil?.kunci === kunci ? hasil : null;
+  const kosong = matkul.length === 0 && (!kata || catatan?.total === 0);
 
   const reset = () => {
     setQ("");
@@ -91,7 +109,7 @@ export function MatkulExplorer() {
           <Chip aktif={sem === null} onClick={() => setSem(null)}>
             Semua
           </Chip>
-          {SEMESTER.map((s) => (
+          {semester.map((s) => (
             <Chip key={s} aktif={sem === s} onClick={() => setSem(s)}>
               Semester {s}
             </Chip>
@@ -99,15 +117,22 @@ export function MatkulExplorer() {
         </div>
       </div>
 
-      {kata && catatan.length > 0 && (
+      {kata && !kosong && (
         <div className="mt-8">
-          <h2 className="text-sm font-semibold text-ink-soft">
-            {catatan.length} catatan cocok dengan “{q.trim()}”
+          <h2 aria-live="polite" className="text-sm font-semibold text-ink-soft">
+            {!catatan
+              ? "Mencari catatan…"
+              : catatan.total === null
+                ? "Pencarian catatan gagal. Cek koneksimu, lalu coba kata kuncinya lagi."
+                : catatan.total === 0
+                  ? `Belum ada catatan yang cocok dengan “${q.trim()}”`
+                  : `${catatan.total} catatan cocok dengan “${q.trim()}”${
+                      catatan.total > catatan.data.length ? `, ini ${catatan.data.length} yang terbaru` : ""
+                    }`}
           </h2>
-          <ul className="mt-3 grid gap-2 md:grid-cols-2">
-            {catatan.map((c) => {
-              const m = getMatkul(c.matkul)!;
-              const u = getPengguna(c.penulis)!;
+          <ul className="mt-3 grid grid-cols-1 gap-2 empty:hidden md:grid-cols-2">
+            {catatan?.data.map((c) => {
+              const { matkul: m, penulis: u } = c;
               return (
                 <li key={c.id}>
                   <Link
@@ -136,41 +161,41 @@ export function MatkulExplorer() {
         </div>
       )}
 
-      {matkul.length > 0 ? (
+      {matkul.length > 0 && (
         <>
           {kata && (
             <h2 className="mt-10 text-sm font-semibold text-ink-soft">
               Mata kuliah
             </h2>
           )}
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {matkul.map((m, i) => (
               <MatkulCard
                 varian={i}
                 key={m.slug}
                 matkul={m}
-                jumlah={CATATAN.filter((c) => c.matkul === m.slug).length}
+                jumlah={m.jumlahCatatan}
               />
             ))}
           </div>
         </>
-      ) : (
-        catatan.length === 0 && (
-          <EmptyState
-            className="mt-10"
-            judul="Belum ada yang cocok"
-            teks="Coba kata kunci lain, atau tampilkan semua semester."
-            aksi={
-              <button
-                type="button"
-                onClick={reset}
-                className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
-              >
-                Tampilkan semua
-              </button>
-            }
-          />
-        )
+      )}
+
+      {kosong && (
+        <EmptyState
+          className="mt-10"
+          judul="Belum ada yang cocok"
+          teks="Coba kata kunci lain, atau tampilkan semua semester."
+          aksi={
+            <button
+              type="button"
+              onClick={reset}
+              className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              Tampilkan semua
+            </button>
+          }
+        />
       )}
     </div>
   );

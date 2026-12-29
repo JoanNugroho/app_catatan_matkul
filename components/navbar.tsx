@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { sfx } from "@/lib/suara";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   CaretDown,
   List,
@@ -84,8 +84,24 @@ const gantung = (i: number) =>
     "--warna-paku": WARNA_PAKU[i % 6],
   }) as CSSProperties;
 
+/**
+ * Di halaman beralamat dinamis (mis. /matkul/[slug]) alamatnya baru diketahui saat ada permintaan.
+ * Sampai saat itu kerangka statisnya memakai navbar yang sama, hanya tanpa menu aktif
+ * (halaman seperti itu tidak pernah beranda, jadi tampilannya tidak berubah).
+ */
 export function Navbar() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<IsiNavbar pathname="" />}>
+      <NavbarAktif />
+    </Suspense>
+  );
+}
+
+function NavbarAktif() {
+  return <IsiNavbar pathname={usePathname()} />;
+}
+
+function IsiNavbar({ pathname }: { pathname: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [menuAkun, setMenuAkun] = useState(false);

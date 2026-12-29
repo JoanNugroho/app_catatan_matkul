@@ -1,4 +1,4 @@
-import { inisial } from "@/lib/data";
+import { inisial } from "@/lib/format";
 import { palet, type Warna } from "@/lib/warna";
 
 const UKURAN = {

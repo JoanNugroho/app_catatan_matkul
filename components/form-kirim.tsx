@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
-import { MATKUL, type MataKuliah } from "@/lib/data";
+import type { MataKuliah } from "@/lib/data";
 
 type Galat = Partial<Record<"matkul" | "judul" | "pertemuan" | "isi" | "_", React.ReactNode>>;
 
@@ -23,20 +23,12 @@ function validasi(d: FormData): Galat {
 const input =
   "mt-1.5 w-full rounded-xl border bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
 
-export function FormKirim() {
+export function FormKirim({ daftar }: { daftar: Pick<MataKuliah, "slug" | "kode" | "nama">[] }) {
   const sp = useSearchParams();
-  // data contoh dulu supaya select langsung terisi, lalu diganti daftar dari database
-  const [daftar, setDaftar] = useState<MataKuliah[]>(MATKUL);
   const awal = daftar.find((m) => m.slug === sp.get("matkul"))?.slug ?? "";
   const [galat, setGalat] = useState<Galat>({});
   const [proses, setProses] = useState(false);
   const [terkirim, setTerkirim] = useState<{ judul: string; matkul: string } | null>(null);
-
-  useEffect(() => {
-    fetch("/api/matkul")
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setDaftar, () => {});
-  }, []);
 
   function cekField(e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const form = e.currentTarget.form;

@@ -1,5 +1,6 @@
 import { CheckCircle, Clock } from "@phosphor-icons/react/dist/ssr";
-import type { Catatan, MataKuliah } from "@/lib/data";
+import type { Catatan } from "@/lib/data";
+import type { CatatanRingkas } from "@/lib/kueri";
 import { palet, type Warna } from "@/lib/warna";
 import { GeoArt } from "./geo-art";
 
@@ -66,15 +67,8 @@ export function StatusPill({ status }: { status: Catatan["status"] }) {
 }
 
 /* Sampul catatan kecil, seperti sampul buku di "Bookshelf" */
-export function SampulCatatan({
-  catatan,
-  matkul,
-  className = "",
-}: {
-  catatan: Catatan;
-  matkul: MataKuliah;
-  className?: string;
-}) {
+export function SampulCatatan({ catatan, className = "" }: { catatan: CatatanRingkas; className?: string }) {
+  const matkul = catatan.matkulDetail;
   const p = palet(matkul.warna);
   return (
     <div

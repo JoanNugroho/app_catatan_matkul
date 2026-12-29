@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,15 +13,9 @@ import { Hero } from "@/components/hero";
 import { LampuLed } from "@/components/lampu-led";
 import { Avatar } from "@/components/avatar";
 import { IkonMatkulIcon } from "@/components/ikon-matkul";
-import {
-  catatanTerbaru,
-  catatanTerpopuler,
-  formatAngka,
-  formatTanggal,
-  getMatkul,
-  getPengguna,
-  kontributorTeratas,
-} from "@/lib/data";
+import { Kerangka } from "@/components/kerangka";
+import { formatAngka, formatTanggal } from "@/lib/format";
+import { catatanTerbaru, catatanTerpopuler, kontributorTeratas } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
 export default function Home() {
@@ -59,135 +54,55 @@ function JudulSeksi({ label, judul, sub }: { label: string; judul: string; sub: 
 const MIRING_UNGGULAN = [-1.6, 1.1, -0.7];
 
 function SeksiKomunitas() {
-  const unggulan = catatanTerpopuler(3);
-  const terbaru = catatanTerbaru(5);
-  const kontributor = kontributorTeratas(5);
-
   return (
     <section id="catatan" className="relative scroll-mt-20 py-20 sm:py-28">
       <div className="relative mx-auto max-w-6xl px-5">
         <JudulSeksi
           label="Papan komunitas"
-          judul="Paling banyak dibaca minggu ini"
-          sub="Catatan unggulan pilihan teman-teman, yang baru masuk, dan siapa yang paling rajin berbagi."
+          judul="Paling disukai teman-teman"
+          sub="Catatan unggulan, yang baru masuk, dan siapa yang paling rajin berbagi."
         />
 
         {/* catatan unggulan: lembar kertas bergaris yang ditempel selotip */}
-        <div className="mt-16 grid gap-10 md:grid-cols-3 md:gap-8">
-          {unggulan.map((c, i) => {
-            const m = getMatkul(c.matkul)!;
-            const u = getPengguna(c.penulis)!;
-            const p = palet(m.warna);
-            return (
-              <Link
-                key={c.id}
-                href={`/catatan/${c.id}`}
-                className="kertas-catatan flex h-[270px] flex-col py-6 pr-6 pl-[68px] text-ink"
-                style={miring(MIRING_UNGGULAN[i % MIRING_UNGGULAN.length])}
-              >
-                <span aria-hidden className="selotip" />
-                <span className="flex items-center gap-2 text-[11px] font-bold tracking-[0.1em] text-ink-soft uppercase">
-                  <span
-                    aria-hidden
-                    className="warna-hangat size-2.5 shrink-0 rounded-full"
-                    style={{ background: p.base }}
-                  />
-                  <span className="truncate">{m.nama}</span>
-                  <span aria-hidden>·</span>
-                  <span className="shrink-0">P{c.pertemuan}</span>
-                </span>
-                <h3 className="mt-3 font-serif text-[22px] leading-[1.15] font-bold tracking-tight">
-                  {c.judul}
-                </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-[28px] text-ink-soft">{c.ringkasan}</p>
-                <span className="mt-auto flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-sm font-semibold">
-                    <Avatar nama={u.nama} warna={u.warna} size="xs" />
-                    {u.nama}
-                  </span>
-                  <span className="flex items-center gap-1 text-xs font-bold text-[#c2452f]">
-                    <Heart weight="fill" aria-hidden /> {c.disukai}
-                  </span>
-                </span>
-              </Link>
-            );
-          })}
+        <div className="mt-16 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
+          <Suspense
+            fallback={MIRING_UNGGULAN.map((deg) => (
+              <div key={deg} aria-hidden className="kertas-catatan h-[270px]" style={miring(deg)}>
+                <span className="selotip" />
+              </div>
+            ))}
+          >
+            <CatatanUnggulan />
+          </Suspense>
         </div>
 
         <div className="mt-14 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
           {/* baru masuk */}
-          <div className="panel-malam p-6 sm:p-7">
+          <div className="panel-malam min-w-0 p-6 sm:p-7">
             <div className="flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold">Baru masuk</h3>
               <Link href="/matkul" className="text-sm font-semibold text-lampu hover:underline">
                 Lihat semua
               </Link>
             </div>
-            <ul className="mt-3 divide-y divide-kertas/10">
-              {terbaru.map((c) => {
-                const m = getMatkul(c.matkul)!;
-                const u = getPengguna(c.penulis)!;
-                const p = palet(m.warna);
-                return (
-                  <li key={c.id} className="flex items-center gap-4 py-3.5">
-                    <span
-                      className="warna-hangat grid size-11 shrink-0 place-items-center rounded-[4px] text-kertas shadow-[3px_3px_0_rgb(0_0_0/0.3)]"
-                      style={{ background: p.base }}
-                    >
-                      <IkonMatkulIcon ikon={m.ikon} size={20} weight="bold" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/catatan/${c.id}`}
-                        className="line-clamp-1 font-semibold text-kertas hover:text-lampu"
-                      >
-                        {c.judul}
-                      </Link>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-kertas-soft/70">
-                        <span>{m.nama}</span>
-                        <span aria-hidden>·</span>
-                        <Link href={`/profil/${u.username}`} className="font-medium hover:text-kertas">
-                          {u.nama}
-                        </Link>
-                      </p>
-                    </div>
-                    <span className="hidden shrink-0 text-xs text-kertas-soft/60 sm:block">
-                      {formatTanggal(c.tanggal)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <Suspense fallback={<Kerangka jumlah={5} className="mt-3.5 h-[59px] bg-kertas/5" />}>
+              <BaruMasuk />
+            </Suspense>
           </div>
 
           {/* kontributor */}
-          <div className="panel-malam flex flex-col p-6 sm:p-7">
+          <div className="panel-malam flex min-w-0 flex-col p-6 sm:p-7">
             <div className="flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold">Kontributor teratas</h3>
               <Link href="/kontributor" className="text-sm font-semibold text-lampu hover:underline">
                 Semua
               </Link>
             </div>
-            <ol className="mt-3 mb-6 space-y-1">
-              {kontributor.map((k, i) => (
-                <li key={k.username}>
-                  <Link
-                    href={`/profil/${k.username}`}
-                    className="flex items-center gap-3 rounded-[4px] p-2 transition-colors hover:bg-kertas/5"
-                  >
-                    <span className="w-5 text-center font-serif text-base font-bold text-lampu">{i + 1}</span>
-                    <Avatar nama={k.nama} warna={k.warna} size="sm" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-kertas">{k.nama}</span>
-                      <span className="block text-xs text-kertas-soft/70">
-                        {k.stat.jumlah} catatan · {formatAngka(k.stat.disukai)} suka
-                      </span>
-                    </span>
-                    <ArrowRight aria-hidden className="text-kertas-soft/50" />
-                  </Link>
-                </li>
-              ))}
-            </ol>
+            <div className="mt-3 mb-6">
+              <Suspense fallback={<Kerangka jumlah={5} className="mb-1 h-[52px] bg-kertas/5" />}>
+                <KontributorTeratas />
+              </Suspense>
+            </div>
             <Link href="/kirim" className="tombol-lampu mt-auto flex h-11 items-center justify-center gap-2 text-sm font-bold">
               <NotePencil weight="bold" aria-hidden /> Jadi kontributor
             </Link>
@@ -195,6 +110,116 @@ function SeksiKomunitas() {
         </div>
       </div>
     </section>
+  );
+}
+
+async function CatatanUnggulan() {
+  await connection();
+  const unggulan = await catatanTerpopuler(3);
+  if (!unggulan.length) {
+    return (
+      <p className="text-center text-kertas-soft/80 md:col-span-3">
+        Belum ada catatan yang terbit. Kirim catatanmu, jadi yang pertama di papan ini.
+      </p>
+    );
+  }
+  return unggulan.map((c, i) => {
+    const { matkulDetail: m, penulisDetail: u } = c;
+    return (
+      <Link
+        key={c.id}
+        href={`/catatan/${c.id}`}
+        className="kertas-catatan flex h-[270px] flex-col py-6 pr-6 pl-[68px] text-ink"
+        style={miring(MIRING_UNGGULAN[i])}
+      >
+        <span aria-hidden className="selotip" />
+        <span className="flex items-center gap-2 text-[11px] font-bold tracking-[0.1em] text-ink-soft uppercase">
+          <span
+            aria-hidden
+            className="warna-hangat size-2.5 shrink-0 rounded-full"
+            style={{ background: palet(m.warna).base }}
+          />
+          <span className="truncate">{m.nama}</span>
+          <span aria-hidden>·</span>
+          <span className="shrink-0">P{c.pertemuan}</span>
+        </span>
+        <h3 className="mt-3 line-clamp-3 font-serif text-[22px] leading-[1.15] font-bold tracking-tight">{c.judul}</h3>
+        <p className="mt-2 line-clamp-2 text-sm leading-[28px] text-ink-soft">{c.ringkasan}</p>
+        <span className="mt-auto flex items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+            <Avatar nama={u.nama} warna={u.warna} size="xs" />
+            <span className="truncate">{u.nama}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#c2452f]">
+            <Heart weight="fill" aria-hidden /> {c.disukai}
+          </span>
+        </span>
+      </Link>
+    );
+  });
+}
+
+async function BaruMasuk() {
+  await connection();
+  const terbaru = await catatanTerbaru(5);
+  if (!terbaru.length) return <p className="mt-3 text-sm text-kertas-soft/80">Belum ada catatan yang terbit.</p>;
+  return (
+    <ul className="mt-3 divide-y divide-kertas/10">
+      {terbaru.map((c) => {
+        const { matkulDetail: m, penulisDetail: u } = c;
+        return (
+          <li key={c.id} className="flex items-center gap-4 py-3.5">
+            <span
+              className="warna-hangat grid size-11 shrink-0 place-items-center rounded-[4px] text-kertas shadow-[3px_3px_0_rgb(0_0_0/0.3)]"
+              style={{ background: palet(m.warna).base }}
+            >
+              <IkonMatkulIcon ikon={m.ikon} size={20} weight="bold" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Link href={`/catatan/${c.id}`} className="line-clamp-1 font-semibold text-kertas hover:text-lampu">
+                {c.judul}
+              </Link>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-kertas-soft/70">
+                <span>{m.nama}</span>
+                <span aria-hidden>·</span>
+                <Link href={`/profil/${u.username}`} className="font-medium hover:text-kertas">
+                  {u.nama}
+                </Link>
+              </p>
+            </div>
+            <span className="hidden shrink-0 text-xs text-kertas-soft/60 sm:block">{formatTanggal(c.tanggal)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+async function KontributorTeratas() {
+  await connection();
+  const kontributor = await kontributorTeratas(5);
+  if (!kontributor.length) return <p className="text-sm text-kertas-soft/80">Belum ada kontributor.</p>;
+  return (
+    <ol className="space-y-1">
+      {kontributor.map((k, i) => (
+        <li key={k.username}>
+          <Link
+            href={`/profil/${k.username}`}
+            className="flex items-center gap-3 rounded-[4px] p-2 transition-colors hover:bg-kertas/5"
+          >
+            <span className="w-5 text-center font-serif text-base font-bold text-lampu">{i + 1}</span>
+            <Avatar nama={k.nama} warna={k.warna} size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-kertas">{k.nama}</span>
+              <span className="block text-xs text-kertas-soft/70">
+                {k.stat.jumlah} catatan · {formatAngka(k.stat.disukai)} suka
+              </span>
+            </span>
+            <ArrowRight aria-hidden className="text-kertas-soft/50" />
+          </Link>
+        </li>
+      ))}
+    </ol>
   );
 }
 

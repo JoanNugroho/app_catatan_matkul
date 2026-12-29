@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import {
   ArrowRight,
   BookOpenText,
@@ -8,7 +10,6 @@ import {
   CheckFat,
   GraduationCap,
   Heart,
-  Star,
   Buildings,
 } from "@phosphor-icons/react/dist/ssr";
 import { Avatar } from "@/components/avatar";
@@ -21,38 +22,29 @@ import {
   SampulCatatan,
   SectionTitle,
 } from "@/components/ui";
-import {
-  PENGGUNA,
-  catatanByPenulis,
-  formatAngka,
-  formatTanggal,
-  getMatkul,
-  getPengguna,
-  statistikPengguna,
-} from "@/lib/data";
+import { formatAngka, formatTanggal } from "@/lib/format";
+import { catatanByPenulis, getPengguna, statistikPengguna } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
-export function generateStaticParams() {
-  return PENGGUNA.map((p) => ({ username: p.username }));
-}
+/** Dipakai metadata dan halamannya, tetapi hanya sekali ke database per permintaan. */
+const muatPengguna = cache(async (username: string) => {
+  await connection();
+  return getPengguna(username);
+});
 
 export async function generateMetadata({
   params,
 }: PageProps<"/profil/[username]">): Promise<Metadata> {
   const { username } = await params;
-  const u = getPengguna(username);
+  const u = await muatPengguna(username);
   return u
-    ? { title: `${u.nama} · Profil`, description: u.bio }
+    ? { title: `${u.nama} · Profil`, description: u.bio || `Catatan kuliah dari ${u.nama}.` }
     : {};
 }
 
-function Lencana({ pro }: { pro?: boolean }) {
-  return pro ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#f6b928] px-2.5 py-1 text-xs font-bold text-ink shadow-[0_4px_10px_-2px_rgba(246,185,40,.5)]">
-      <Star weight="fill" aria-hidden /> Kontributor Pro
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-ink">
+function Lencana() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-ink ring-1 ring-line">
       Kontributor
     </span>
   );
@@ -62,21 +54,20 @@ export default async function ProfilPage({
   params,
 }: PageProps<"/profil/[username]">) {
   const { username } = await params;
-  const u = getPengguna(username);
+  const u = await muatPengguna(username);
   if (!u) notFound();
 
-  const semua = catatanByPenulis(u.username);
-  const st = statistikPengguna(u.username);
+  const [semua, st] = await Promise.all([catatanByPenulis(username), statistikPengguna(username)]);
   const rak = [...semua].sort((a, b) => b.disukai - a.disukai).slice(0, 3);
-  const aktifDi = st.matkul
-    .map((slug) => {
-      const m = getMatkul(slug)!;
-      const n = semua.filter((c) => c.matkul === slug).length;
+  const aktifDi = [...new Map(semua.map((c) => [c.matkul, c.matkulDetail])).values()]
+    .map((m) => {
+      const n = semua.filter((c) => c.matkul === m.slug).length;
       return { m, n, persen: Math.round((n / semua.length) * 100) };
     })
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 4);
+    .sort((a, b) => b.n - a.n);
 
+  // akun lama bisa belum mengisi prodi atau angkatan
+  const prodi = [u.prodi, u.angkatan > 0 && `angkatan ${u.angkatan}`].filter(Boolean).join(", ");
   const statistik = [
     { n: String(st.jumlah), l: "catatan" },
     { n: formatAngka(st.dibaca), l: "dibaca" },
@@ -91,7 +82,7 @@ export default async function ProfilPage({
           <BauhausBanner className="absolute top-0 right-0 h-full w-[75%] max-w-[480px] sm:w-[55%]" />
           <div className="absolute bottom-6 left-[188px] hidden items-center gap-3 sm:flex">
             <h1 className="text-3xl font-bold text-white">{u.nama}</h1>
-            <Lencana pro={u.pro} />
+            {st.jumlah > 0 && <Lencana />}
           </div>
         </div>
 
@@ -106,22 +97,19 @@ export default async function ProfilPage({
           <div className="min-w-0 flex-1 sm:pt-4">
             <div className="flex flex-wrap items-center gap-2 sm:hidden">
               <h1 className="text-2xl font-bold">{u.nama}</h1>
-              <Lencana pro={u.pro} />
+              {st.jumlah > 0 && <Lencana />}
             </div>
             <ul className="mt-1 flex flex-wrap gap-2 sm:mt-0">
-              {st.matkul.map((slug) => {
-                const m = getMatkul(slug)!;
-                return (
-                  <li key={slug}>
-                    <Link
-                      href={`/matkul/${slug}`}
-                      className="inline-block rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink-soft hover:border-ink hover:text-ink"
-                    >
-                      #{m.nama.replace(/\s|&/g, "")}
-                    </Link>
-                  </li>
-                );
-              })}
+              {aktifDi.map(({ m }) => (
+                <li key={m.slug}>
+                  <Link
+                    href={`/matkul/${m.slug}`}
+                    className="inline-block rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink-soft hover:border-ink hover:text-ink"
+                  >
+                    #{m.nama.replace(/\s|&/g, "")}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
           <dl className="flex gap-6 sm:gap-8 sm:pt-3">
@@ -142,7 +130,7 @@ export default async function ProfilPage({
               {rak.length ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   {rak.map((c, i) => {
-                    const m = getMatkul(c.matkul)!;
+                    const m = c.matkulDetail;
                     const pertama = i === 0;
                     return pertama ? (
                       <div
@@ -150,7 +138,7 @@ export default async function ProfilPage({
                         className="flex flex-col rounded-2xl bg-[#e5483b] p-4 text-white"
                       >
                         <div className="flex h-28 justify-center">
-                          <SampulCatatan catatan={c} matkul={m} className="-mt-1 rotate-6" />
+                          <SampulCatatan catatan={c} className="-mt-1 rotate-6" />
                         </div>
                         <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold">
                           {c.judul}
@@ -175,7 +163,7 @@ export default async function ProfilPage({
                         className="flex flex-col rounded-2xl bg-canvas p-4 transition-transform hover:-translate-y-0.5"
                       >
                         <div className="flex h-28 justify-center">
-                          <SampulCatatan catatan={c} matkul={m} />
+                          <SampulCatatan catatan={c} />
                         </div>
                         <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold">
                           {c.judul}
@@ -205,10 +193,10 @@ export default async function ProfilPage({
           </div>
 
           <div className="min-w-0 space-y-10">
-            <section>
+            <section hidden={!aktifDi.length}>
               <SectionTitle title="Aktif di mata kuliah" />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {aktifDi.map(({ m, n, persen }) => (
+                {aktifDi.slice(0, 4).map(({ m, n, persen }) => (
                   <Link
                     key={m.slug}
                     href={`/matkul/${m.slug}`}
@@ -234,28 +222,34 @@ export default async function ProfilPage({
             <section>
               <SectionTitle title="Tentang" />
               <div className="rounded-2xl bg-canvas p-5">
-                <p className="text-sm leading-relaxed text-ink-soft">{u.bio}</p>
-                <ul className="mt-4 space-y-2 text-sm">
-                  <li className="flex items-center gap-2.5">
-                    <GraduationCap className="text-muted" size={18} aria-hidden />
-                    {u.prodi}, angkatan {u.angkatan}
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <Buildings className="text-muted" size={18} aria-hidden />
-                    {u.kampus}
-                  </li>
+                {u.bio && <p className="mb-4 text-sm leading-relaxed text-ink-soft">{u.bio}</p>}
+                <ul className="space-y-2 text-sm">
+                  {prodi && (
+                    <li className="flex items-center gap-2.5">
+                      <GraduationCap className="text-muted" size={18} aria-hidden />
+                      {prodi}
+                    </li>
+                  )}
+                  {u.kampus && (
+                    <li className="flex items-center gap-2.5">
+                      <Buildings className="text-muted" size={18} aria-hidden />
+                      {u.kampus}
+                    </li>
+                  )}
                   <li className="flex items-center gap-2.5">
                     <CalendarBlank className="text-muted" size={18} aria-hidden />
                     Bergabung {formatTanggal(u.bergabung)}
                   </li>
                 </ul>
-                <div className="mt-4 flex items-center justify-between rounded-xl bg-white p-3">
-                  <span className="text-sm">
-                    <span className="font-bold">{st.terverifikasi}</span>
-                    <span className="text-ink-soft"> dari {st.jumlah} catatan terverifikasi</span>
-                  </span>
-                  <Ring value={st.persenVerif} warna="teal" />
-                </div>
+                {st.jumlah > 0 && (
+                  <div className="mt-4 flex items-center justify-between rounded-xl bg-white p-3">
+                    <span className="text-sm">
+                      <span className="font-bold">{st.terverifikasi}</span>
+                      <span className="text-ink-soft"> dari {st.jumlah} catatan terverifikasi</span>
+                    </span>
+                    <Ring value={st.persenVerif} warna="teal" />
+                  </div>
+                )}
               </div>
             </section>
 
@@ -264,7 +258,7 @@ export default async function ProfilPage({
                 <SectionTitle title="Paling disukai" />
                 <ul className="space-y-2.5">
                   {rak.map((c, i) => {
-                    const m = getMatkul(c.matkul)!;
+                    const m = c.matkulDetail;
                     const p = palet(m.warna);
                     return (
                       <li key={c.id}>

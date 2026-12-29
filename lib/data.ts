@@ -3,8 +3,8 @@ import type { STATUS_CATATAN } from "./validasi";
 import type { Warna } from "./warna";
 
 /**
- * Data contoh. Struktur dibuat mirip tabel database supaya nanti
- * fungsi-fungsi get* di bawah tinggal diganti query Drizzle/Supabase.
+ * Tipe data bersama dan data awal (seed) untuk database yang masih kosong, lihat lib/db/index.ts.
+ * Halaman membaca database lewat lib/kueri.ts, bukan array di file ini.
  */
 
 export type IkonMatkul =
@@ -32,19 +32,18 @@ export interface MataKuliah {
   deskripsi: string;
   warna: Warna;
   ikon: IkonMatkul;
-  aktif?: boolean; // dari database; data contoh selalu aktif
+  aktif?: boolean; // dari database; data awal selalu aktif
 }
 
 export interface Pengguna {
   username: string;
   nama: string;
   prodi: string;
-  angkatan: number;
+  angkatan: number; // 0 = belum diisi
   kampus: string;
   bio: string;
   warna: Warna;
   bergabung: string; // ISO date
-  pro?: boolean;
   foto?: string; // URL foto profil, dari database
 }
 
@@ -83,7 +82,6 @@ export const PENGGUNA: Pengguna[] = [
     bio: "Suka merangkum materi jadi peta konsep. Fokus di struktur data dan basis data.",
     warna: "rose",
     bergabung: "2025-02-14",
-    pro: true,
   },
   {
     username: "rizky-pratama",
@@ -94,7 +92,6 @@ export const PENGGUNA: Pengguna[] = [
     bio: "Asisten praktikum Sistem Operasi. Catatanku banyak contoh kode.",
     warna: "teal",
     bergabung: "2024-09-03",
-    pro: true,
   },
   {
     username: "salsabila-azzahra",
@@ -548,129 +545,3 @@ export const CATATAN: Catatan[] = [
     ],
   },
 ];
-
-/* ---------- Query helper ---------- */
-
-/** Matkul dengan catatan terbanyak (untuk rak di hero dan footer). */
-export function matkulPopuler(n: number) {
-  const jumlah = new Map<string, number>();
-  for (const c of CATATAN) jumlah.set(c.matkul, (jumlah.get(c.matkul) ?? 0) + 1);
-  return MATKUL.map((m, i) => ({ m, i, j: jumlah.get(m.slug) ?? 0 }))
-    .sort((a, b) => b.j - a.j || a.m.semester - b.m.semester || a.i - b.i)
-    .slice(0, n)
-    .map((x) => x.m);
-}
-
-/** "3 SKS", atau "" kalau SKS belum diketahui. */
-export function labelSks(m: Pick<MataKuliah, "sks">) {
-  return m.sks > 0 ? `${m.sks} SKS` : "";
-}
-
-export function getMatkul(slug: string) {
-  return MATKUL.find((m) => m.slug === slug);
-}
-
-export function getPengguna(username: string) {
-  return PENGGUNA.find((p) => p.username === username);
-}
-
-export function getCatatan(id: string) {
-  return CATATAN.find((c) => c.id === id);
-}
-
-export function catatanByMatkul(slug: string) {
-  return CATATAN.filter((c) => c.matkul === slug).sort(
-    (a, b) => a.pertemuan - b.pertemuan,
-  );
-}
-
-export function catatanByPenulis(username: string) {
-  return CATATAN.filter((c) => c.penulis === username).sort((a, b) =>
-    b.tanggal.localeCompare(a.tanggal),
-  );
-}
-
-export function catatanTerbaru(n = 5) {
-  return [...CATATAN]
-    .sort((a, b) => b.tanggal.localeCompare(a.tanggal))
-    .slice(0, n);
-}
-
-export function catatanTerpopuler(n = 3) {
-  return [...CATATAN].sort((a, b) => b.disukai - a.disukai).slice(0, n);
-}
-
-export function statistikPengguna(username: string) {
-  const list = catatanByPenulis(username);
-  const terverifikasi = list.filter((c) => c.status === "Disetujui").length;
-  return {
-    jumlah: list.length,
-    terverifikasi,
-    persenVerif: list.length ? Math.round((terverifikasi / list.length) * 100) : 0,
-    dibaca: list.reduce((s, c) => s + c.dibaca, 0),
-    disukai: list.reduce((s, c) => s + c.disukai, 0),
-    matkul: Array.from(new Set(list.map((c) => c.matkul))),
-  };
-}
-
-export function kontributorTeratas(n = 4) {
-  return [...PENGGUNA]
-    .map((p) => ({ ...p, stat: statistikPengguna(p.username) }))
-    .sort((a, b) => b.stat.disukai - a.stat.disukai)
-    .slice(0, n);
-}
-
-export function kontributorMatkul(slug: string) {
-  const usernames = Array.from(
-    new Set(catatanByMatkul(slug).map((c) => c.penulis)),
-  );
-  return usernames
-    .map((u) => getPengguna(u))
-    .filter((p): p is Pengguna => Boolean(p));
-}
-
-export function ringkasanSitus() {
-  return {
-    catatan: CATATAN.length,
-    matkul: MATKUL.length,
-    kontributor: PENGGUNA.length,
-    dibaca: CATATAN.reduce((s, c) => s + c.dibaca, 0),
-  };
-}
-
-/* ---------- Format ---------- */
-
-const BULAN = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-
-export function formatTanggal(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${d} ${BULAN[m - 1]} ${y}`;
-}
-
-export function formatAngka(n: number) {
-  if (n < 1000) return String(n);
-  const v = (n / 1000).toFixed(1);
-  return `${v.endsWith(".0") ? v.slice(0, -2) : v.replace(".", ",")}rb`;
-}
-
-export function inisial(nama: string) {
-  return nama
-    .split(" ")
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
-}
