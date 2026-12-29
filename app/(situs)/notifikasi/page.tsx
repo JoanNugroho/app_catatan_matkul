@@ -27,5 +27,5 @@ export default function NotifikasiPage() {
 async function Isi() {
   await connection();
   const u = await penggunaSaatIni();
-  return u ? <DaftarNotifikasi key={u.id} username={u.username} /> : <MasukDulu teks="Masuk untuk melihat notifikasimu." />;
+  return u ? <DaftarNotifikasi key={u.id} username={u.username} /> : <MasukDulu lanjut="/notifikasi" teks="Masuk untuk melihat notifikasimu." />;
 }

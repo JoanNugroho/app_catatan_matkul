@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { jalurAman } from "@/lib/lanjut";
 
 const input =
   "mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
@@ -46,7 +47,8 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
     // halaman ini tetap tersimpan setelah ditinggalkan (cacheComponents): sandinya tidak boleh tertinggal
     form.reset();
     setGalat({});
-    router.push(daftar ? "/verifikasi" : body.peran === "admin" ? "/admin" : "/");
+    const lanjut = jalurAman(new URLSearchParams(location.search).get("lanjut"));
+    router.push(daftar ? "/verifikasi" : (lanjut ?? (body.peran === "admin" ? "/admin" : "/")));
     router.refresh();
   }
 

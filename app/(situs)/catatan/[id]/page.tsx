@@ -23,6 +23,7 @@ import { penggunaSaatIni } from "@/lib/auth";
 import { pratinjauTamuDiizinkan } from "@/lib/berkas";
 import { formatAngka, formatTanggal, formatUkuran } from "@/lib/format";
 import { catatanByMatkul, getCatatan, getPengguna, statistikPengguna, sudahMenilai } from "@/lib/kueri";
+import { urlMasuk } from "@/lib/lanjut";
 import { palet } from "@/lib/warna";
 
 /**
@@ -54,6 +55,7 @@ export default async function CatatanPage({
 
   const { berkas } = c;
   const masuk = Boolean(saya);
+  const keMasuk = urlMasuk(`/catatan/${c.id}`);
   const milikSaya = saya?.username === c.penulis;
   const bolehPratinjau = masuk || pratinjauTamuDiizinkan(); // aturan yang sama dengan API-nya (AB-06)
   // catatan berkas tanpa deskripsi memakai judulnya sebagai ringkasan: tidak perlu ditulis dua kali
@@ -162,7 +164,7 @@ export default async function CatatanPage({
                   {berkas && masuk && <TombolUnduh id={c.id} {...berkas} saran={SARAN} />}
                   {berkas && !masuk && bolehPratinjau && (
                     <Link
-                      href="/masuk"
+                      href={keMasuk}
                       className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-black"
                     >
                       Masuk untuk mengunduh
@@ -182,7 +184,7 @@ export default async function CatatanPage({
                       teks={`Pratinjau dan unduhan ${berkas.tipe.toUpperCase()} ini (${formatUkuran(berkas.ukuran)}) hanya untuk pengguna yang sudah masuk. Belum punya akun? Buat dulu, gratis.`}
                       aksi={
                         <div className="flex flex-wrap justify-center gap-3">
-                          <Link href="/masuk" className="rounded-full border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+                          <Link href={keMasuk} className="rounded-full border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
                             Masuk
                           </Link>
                           <Link
