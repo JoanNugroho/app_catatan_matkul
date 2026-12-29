@@ -1,11 +1,11 @@
 import { and, count, eq } from "drizzle-orm";
 import { after } from "next/server";
-import { konflik, tidakAda, UNIK } from "@/lib/api";
+import { balas, tidakAda } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
-import { evaluasiBadgePengguna } from "@/lib/badge";
 import { bolehLihat } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { emailkanNotifikasi } from "@/lib/notifikasi";
+import { batalRating, beriRating } from "@/lib/rating";
 
 const { catatan: c, rating: r } = schema;
 
@@ -46,47 +46,12 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/catatan/[id]/r
   const u = await wajibLogin();
   if (u instanceof Response) return u;
 
-  const { id } = await ctx.params;
-  const conn = await db();
-  const [row] = await conn
-    .select({ id: c.id, penulis: c.penulis, status: c.status })
-    .from(c)
-    .where(eq(c.id, id));
-
-  if (!row) return tidakAda();
-  if (row.status !== "Disetujui") {
-    return Response.json(
-      { pesan: "Hanya catatan yang sudah disetujui yang dapat diberi rating." },
-      { status: 400 },
-    );
-  }
-  if (row.penulis === u.id) {
-    return Response.json(
-      { pesan: "Kamu tidak dapat memberi rating pada catatanmu sendiri." },
-      { status: 403 },
-    );
-  }
-
-  try {
-    const jumlahRating = await conn.transaction(async (tx) => {
-      await tx.insert(r).values({ pengguna: u.id, catatan: id });
-      const [{ total }] = await tx.select({ total: count() }).from(r).where(eq(r.catatan, id));
-      await tx.update(c).set({ disukai: total }).where(eq(c.id, id));
-      return total;
-    });
-
-    await evaluasiBadgePengguna(conn, row.penulis).catch(() => {});
+  return balas(async () => {
+    const { id } = await ctx.params;
+    const jumlahRating = await beriRating(u.id, id);
     after(emailkanNotifikasi);
-
-    return Response.json(
-      { catatanId: id, sudahRating: true, jumlahRating },
-      { status: 201 },
-    );
-  } catch (e) {
-    return konflik(e, {
-      [UNIK]: "Kamu sudah memberi rating bermanfaat pada catatan ini.",
-    });
-  }
+    return Response.json({ catatanId: id, sudahRating: true, jumlahRating }, { status: 201 });
+  });
 }
 
 /** Batalkan rating "Bermanfaat" milik pengguna yang sedang login (SKPL-F-14). */
@@ -94,17 +59,8 @@ export async function DELETE(_req: Request, ctx: RouteContext<"/api/catatan/[id]
   const u = await wajibLogin();
   if (u instanceof Response) return u;
 
-  const { id } = await ctx.params;
-  const conn = await db();
-  const [row] = await conn.select({ id: c.id }).from(c).where(eq(c.id, id));
-  if (!row) return tidakAda();
-
-  const jumlahRating = await conn.transaction(async (tx) => {
-    await tx.delete(r).where(and(eq(r.catatan, id), eq(r.pengguna, u.id)));
-    const [{ total }] = await tx.select({ total: count() }).from(r).where(eq(r.catatan, id));
-    await tx.update(c).set({ disukai: total }).where(eq(c.id, id));
-    return total;
+  return balas(async () => {
+    const { id } = await ctx.params;
+    return Response.json({ catatanId: id, sudahRating: false, jumlahRating: await batalRating(u.id, id) });
   });
-
-  return Response.json({ catatanId: id, sudahRating: false, jumlahRating });
 }

@@ -1,8 +1,8 @@
 import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { hapusBerkas } from "./berkas";
 import { db, schema, type Db } from "./db";
-import { GalatAturan } from "./galat";
-import { type STATUS_CATATAN } from "./validasi";
+import { GalatAturan, tidakDitemukan } from "./galat";
+import type { STATUS_CATATAN } from "./validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
@@ -31,6 +31,21 @@ export function bolehLihat(
 ) {
   if (catatan.status === "Disetujui" || u?.peran === "admin") return true;
   return catatan.status !== "Dihapus" && u?.id === catatan.penulis;
+}
+
+/**
+ * Kunci baris catatan sampai transaksi selesai, supaya aksi yang datang bersamaan bergiliran.
+ * Yang tidak boleh melihatnya mendapat 404, sama seperti catatan yang tidak ada (AB-02).
+ */
+export async function kunciCatatanTerlihat(tx: Db, catatanId: string, penggunaId: number) {
+  const [akun] = await tx.select({ id: p.id, peran: p.peran }).from(p).where(eq(p.id, penggunaId));
+  const [row] = await tx
+    .select({ id: c.id, judul: c.judul, penulis: c.penulis, status: c.status })
+    .from(c)
+    .where(eq(c.id, catatanId))
+    .for("update");
+  if (!row || !bolehLihat(row, akun ?? null)) throw tidakDitemukan("Catatan");
+  return row;
 }
 
 /** Hapus permanen berkas catatan yang sudah 30 hari berstatus Dihapus (SKPL 7.3). */
