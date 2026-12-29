@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { potongHalaman } from "@/lib/cari";
 import type { CatatanRingkas } from "@/lib/kueri";
+import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { KartuCatatan } from "./kartu-catatan";
 import { EmptyState } from "./empty-state";
-import { Paginasi } from "./paginasi";
 
 const URUTAN = {
   pertemuan: "Urut pertemuan",
@@ -19,7 +19,6 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
   const [urut, setUrut] = useState<keyof typeof URUTAN>("pertemuan");
 
   const [halaman, setHalaman] = useState(1);
-  const atas = useRef<HTMLDivElement>(null);
 
   const hasil = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -41,7 +40,7 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
   const hal = potongHalaman(hasil, halaman);
 
   return (
-    <div ref={atas} className="scroll-mt-24">
+    <div>
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <label htmlFor="cari-catatan" className="sr-only">
@@ -83,21 +82,14 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
       </div>
 
       {hasil.length ? (
-        <>
-          <div className="mt-5 space-y-3">
+        // jarak gulirnya menyisakan tempat untuk isian cari dan urutan di atas daftar
+        <DaftarBerhalaman halaman={hal.halaman} total={hal.total} onPilih={setHalaman} className="mt-5 scroll-mt-40">
+          <div className="space-y-3">
             {hal.data.map((c) => (
               <KartuCatatan key={c.id} catatan={c} />
             ))}
           </div>
-          <Paginasi
-            halaman={hal.halaman}
-            total={hal.total}
-            onPilih={(n) => {
-              setHalaman(n);
-              atas.current?.scrollIntoView();
-            }}
-          />
-        </>
+        </DaftarBerhalaman>
       ) : (
         <EmptyState
           className="mt-5"

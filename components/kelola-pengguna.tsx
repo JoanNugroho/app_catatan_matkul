@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { labelProdi } from "@/lib/format";
+import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { api, GagalMuat, PesanMengambang, useData, type Aksi } from "./data-klien";
 import { EmptyState } from "./empty-state";
-import { Paginasi } from "./paginasi";
 import { Bagian } from "./panel-admin";
 
 type Pengguna = {
@@ -69,18 +69,18 @@ export function KelolaPengguna() {
           <span className="sr-only">Memuat pengguna…</span>
         </div>
       ) : q.data.daftar.length ? (
-        <>
+        <DaftarBerhalaman
+          halaman={cari.halaman}
+          total={Math.ceil(q.data.total / q.data.perHalaman)}
+          onPilih={(halaman) => setCari((c) => ({ ...c, halaman }))}
+          className="scroll-mt-4"
+        >
           <ul className="divide-y divide-line border-y border-line">
             {q.data.daftar.map((u) => (
               <Baris key={u.id} u={u} sendiri={u.username === saya?.username} aksi={q.aksi} />
             ))}
           </ul>
-          <Paginasi
-            halaman={cari.halaman}
-            total={Math.ceil(q.data.total / q.data.perHalaman)}
-            onPilih={(halaman) => setCari((c) => ({ ...c, halaman }))}
-          />
-        </>
+        </DaftarBerhalaman>
       ) : (
         <EmptyState
           judul="Tidak ada pengguna yang cocok"

@@ -26,10 +26,10 @@ import type { IkonMatkul, MataKuliah } from "@/lib/data";
 import { IKON, type AKSI_LAPORAN, type AKSI_MODERASI, STATUS_CATATAN, STATUS_LAPORAN, WARNA } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
 import { Avatar } from "./avatar";
+import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { Logo } from "./navbar";
-import { Paginasi } from "./paginasi";
 import {
   api,
   DITOLAK,
@@ -383,12 +383,11 @@ function Daftar<T>({
   if (!q.data.length) return <EmptyState judul={kosong.judul} teks={kosong.teks} />;
   const awal = batas ? 0 : (halaman - 1) * PER_HALAMAN;
   return (
-    <>
+    <DaftarBerhalaman halaman={halaman} total={batas ? 1 : total} onPilih={setHalaman} className="scroll-mt-4">
       <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {q.data.slice(awal, awal + (batas ?? PER_HALAMAN)).map(children)}
       </div>
-      {!batas && <Paginasi halaman={halaman} total={total} onPilih={setHalaman} />}
-    </>
+    </DaftarBerhalaman>
   );
 }
 
@@ -403,12 +402,12 @@ type ItemMenu = {
   /** minta alasan dulu; dikirim ke kontributor (AB-10) */
   butuhAlasan?: boolean;
 };
+
 /** onInput isian alasan: spasi saja ditahan di form, sama dengan aturan server (AB-10). */
 export function wajibBeralasan(e: React.InputEvent<HTMLTextAreaElement>) {
   const t = e.currentTarget;
   t.setCustomValidity(t.value.trim() ? "" : "Isi alasannya dulu. Alasan ini dikirim ke kontributor.");
 }
-
 
 function KartuPastel({
   warna,
@@ -512,8 +511,8 @@ function KartuPastel({
               required
               autoFocus
               rows={2}
-              onInput={wajibBeralasan}
               maxLength={300}
+              onInput={wajibBeralasan}
               className="mt-1.5 w-full rounded-xl border border-isian bg-white px-3 py-2 text-xs outline-none focus:border-ink"
             />
             <div className="mt-2 flex gap-1.5">
@@ -600,12 +599,6 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
   const bisaSembunyi = catatan.status === "Disetujui" || catatan.status === "Disembunyikan";
   const tangani = (a: (typeof AKSI_LAPORAN)[number], ok: string) => (alasan: string) =>
     aksi(() => api(`/api/catatan/${catatan.id}/laporan`, "POST", { aksi: a, alasan }), ok);
-  return (
-    <KartuPastel
-      warna={WARNA_KATEGORI[laporan[0].kategori]}
-      label={String(laporan.length)}
-      judul={`${laporan.length} laporan`}
-      sub={`Sejak ${tanggal(laporan[0].dibuat)}`}
   // sama dengan akibatnya di lib/laporan.ts
   const akibatTolak =
     catatan.status === "Disetujui"
@@ -613,6 +606,12 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
       : catatan.status === "Disembunyikan"
         ? "catatan ditampilkan lagi"
         : `catatan masih berstatus ${catatan.status}`;
+  return (
+    <KartuPastel
+      warna={WARNA_KATEGORI[laporan[0].kategori]}
+      label={String(laporan.length)}
+      judul={`${laporan.length} laporan`}
+      sub={`Sejak ${tanggal(laporan[0].dibuat)}`}
       ikon={<NoteBlank size={18} weight="bold" aria-hidden />}
       isiJudul={catatan.judul}
       isiSub={terbuka ? `${terbuka} belum ditangani` : "Sudah ditangani"}

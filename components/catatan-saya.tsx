@@ -6,10 +6,10 @@ import { DownloadSimple, Heart } from "@phosphor-icons/react/dist/ssr";
 import { formatAngka } from "@/lib/format";
 import { STATUS_CATATAN } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
+import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { api, GagalMuat, KotakPesan, useData, type Aksi } from "./data-klien";
 import { EmptyState } from "./empty-state";
 import { Kerangka } from "./kerangka";
-import { Paginasi } from "./paginasi";
 import { StatusPill } from "./ui";
 
 type Status = Exclude<(typeof STATUS_CATATAN)[number], "Dihapus">;
@@ -72,14 +72,13 @@ export function CatatanSaya() {
             <Kerangka jumlah={3} className="h-[132px] bg-white" />
           </div>
         ) : q.data.data.length ? (
-          <>
+          <DaftarBerhalaman halaman={halaman} total={q.data.totalHalaman} onPilih={setHalaman}>
             <ul className="space-y-3">
               {q.data.data.map((c) => (
                 <Kartu key={c.id} c={c} aksi={q.aksi} />
               ))}
             </ul>
-            <Paginasi halaman={halaman} total={q.data.totalHalaman} onPilih={setHalaman} />
-          </>
+          </DaftarBerhalaman>
         ) : (
           <EmptyState
             judul={status ? `Tidak ada catatan ${status.toLowerCase()}` : "Belum ada catatan"}
