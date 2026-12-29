@@ -44,6 +44,8 @@ export async function api(url: string, method = "GET", body?: unknown) {
 /** Keluar, lalu muat penuh "/" supaya halaman akun ini yang masih disimpan cacheComponents ikut hilang. */
 export async function keluarAkun() {
   await api("/api/auth/keluar", "POST");
+  // kalau unggahan yang berjalan membuat pengguna memilih tetap di halaman, navbar sudah menampilkan tamu
+  window.dispatchEvent(new Event(AKUN_UBAH));
   // sengaja bukan router.push: hanya muat penuh yang membuang halaman tersimpan
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   location.assign("/");
@@ -120,8 +122,6 @@ export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => v
     setDifokus(false);
   }
   const tahan = disorot || difokus;
-
-  // halaman yang disimpan cacheComponents tidak memunculkan lagi pesan lama saat dibuka kembali
   // yang difokus sebelum tombol tutup; dikembalikan supaya fokus tidak jatuh ke body
   const asal = useRef<HTMLElement | null>(null);
 
@@ -130,6 +130,8 @@ export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => v
     tujuan?.focus({ preventScroll: true });
     tutup();
   }
+
+  // halaman yang disimpan cacheComponents tidak memunculkan lagi pesan lama saat dibuka kembali
   useEffect(() => tutup, [tutup]);
 
   useEffect(() => {
