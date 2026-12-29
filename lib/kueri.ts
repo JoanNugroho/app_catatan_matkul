@@ -13,7 +13,7 @@ import type { TipeBerkas } from "./validasi";
  * build, dan Next menolak halamannya karena driver database membaca jam.
  */
 
-const { catatan: c, mataKuliah: m, pengguna: p } = schema;
+const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
 export type Penonton = { id: number; peran: "mahasiswa" | "admin" };
 export type MatkulDenganJumlah = MataKuliah & { jumlahCatatan: number };
@@ -34,7 +34,7 @@ export type CatatanLengkap = CatatanRingkas &
   };
 
 const TAMPIL = eq(c.status, "Disetujui");
-const tanggalJakarta = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+export const tanggalJakarta = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
 
 const kolomRingkas = {
   id: c.id,
@@ -145,6 +145,34 @@ export async function getCatatan(id: string, penonton?: Penonton | null): Promis
   if (!row) return;
   const { tipeBerkas, ukuranByte, adaBerkas, ...r } = denganTanggal(row);
   return { ...r, berkas: adaBerkas && tipeBerkas ? { tipe: tipeBerkas, ukuran: ukuranByte ?? 0 } : null };
+}
+
+/** Data untuk form ubah (SKPL-F-07). Hanya untuk penulisnya sendiri, dan yang sudah dihapus tidak bisa diubah. */
+export async function catatanUntukDiubah(id: string, penulisId: number) {
+  const [row] = await (await db())
+    .select({
+      id: c.id,
+      judul: c.judul,
+      deskripsi: c.deskripsi,
+      tahunAjaran: c.tahunAjaran,
+      pertemuan: c.pertemuan,
+      tag: c.tag,
+      status: c.status,
+      ukuranByte: c.ukuranByte,
+      namaBerkasAsli: c.namaBerkasAsli,
+      adaBerkas: sql<boolean>`${c.pathBerkas} is not null`,
+      diperbarui: c.diperbarui,
+      matkul: { slug: m.slug, kode: m.kode, nama: m.nama, semester: m.semester, prodi: m.prodi },
+    })
+    .from(c)
+    .innerJoin(m, eq(m.slug, c.matkul))
+    .where(and(eq(c.id, id), eq(c.penulis, penulisId), ne(c.status, "Dihapus")));
+  return row;
+}
+
+/** Apakah pengguna ini sudah menandai catatannya bermanfaat (SKPL-F-14). */
+export async function sudahMenilai(catatanId: string, penggunaId: number) {
+  return (await (await db()).$count(r, and(eq(r.catatan, catatanId), eq(r.pengguna, penggunaId)))) > 0;
 }
 
 export async function catatanByMatkul(slug: string) {

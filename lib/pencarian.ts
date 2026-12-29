@@ -128,9 +128,10 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
 
   const jumlahRatingSql = sql<number>`coalesce(count(${r.pengguna}), 0)::int`;
 
+  // `disukai` disamakan dengan jumlah rating setiap kali rating berubah, dan itu juga angka yang ditampilkan
   const urutan =
     filter.urut === "rating"
-      ? [desc(jumlahRatingSql), desc(c.dibuat)]
+      ? [desc(c.disukai), desc(c.dibuat)]
       : filter.urut === "unduhan"
         ? [desc(c.jumlahUnduhan), desc(c.dibuat)]
         : [desc(c.dibuat)];
@@ -153,6 +154,7 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
       adaBerkas: sql<boolean>`${c.pathBerkas} is not null`,
       jumlahUnduhan: c.jumlahUnduhan,
       jumlahRating: jumlahRatingSql,
+      disukai: c.disukai,
       dibaca: c.dibaca,
       dibuat: c.dibuat,
       diperbarui: c.diperbarui,

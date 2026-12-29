@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
+import { urlCari } from "@/lib/cari";
 import type { CatatanRingkas, MatkulDenganJumlah } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 import { MatkulCard } from "./matkul-card";
@@ -158,6 +159,14 @@ export function MatkulExplorer({ daftar }: { daftar: MatkulDenganJumlah[] }) {
               );
             })}
           </ul>
+          {catatan?.total ? (
+            <Link
+              href={urlCari({ q, semester: sem === null ? "" : String(sem) })}
+              className="mt-3 inline-block text-sm font-semibold underline underline-offset-4"
+            >
+              Buka semua hasil dan saringannya
+            </Link>
+          ) : null}
         </div>
       )}
 

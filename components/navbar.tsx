@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import Form from "next/form";
 import { usePathname, useRouter } from "next/navigation";
 import { sfx } from "@/lib/suara";
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  Bell,
   CaretDown,
+  GearSix,
   List,
+  MagnifyingGlass,
+  Notebook,
   NotePencil,
   SignOut,
   SquaresFour,
@@ -20,7 +25,7 @@ const LINKS = [
   { href: "/#cara-kerja", label: "Cara Kerja" },
 ];
 
-type Saya = { username: string; nama: string; peran: string } | null;
+type Saya = { username: string; nama: string; peran: string; emailTerverifikasi: boolean } | null;
 
 /** Logo teks, dipakai juga di footer & panel admin (latar terang). */
 export function Logo({ terang = false }: { terang?: boolean }) {
@@ -61,6 +66,43 @@ function LogoStiker({ beranda }: { beranda: boolean }) {
         }
       />
     </Link>
+  );
+}
+
+/**
+ * Selalu ada di header, supaya catatan bisa dicari dari halaman mana pun (SKPL-F-10, UI bagian 6.1).
+ * Di HP tempatnya tidak cukup, jadi menjadi tombol ke halaman pencarian.
+ */
+function KotakCari() {
+  return (
+    <>
+      <Form
+        role="search"
+        action="/cari"
+        className="label-adegan pointer-events-auto mt-1 hidden h-10 w-60 -rotate-1 items-center gap-2 pl-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#1597f0] sm:flex"
+      >
+        <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-lampu" />
+        <label htmlFor="cari-header" className="sr-only">
+          Cari catatan
+        </label>
+        <input
+          id="cari-header"
+          name="q"
+          type="search"
+          enterKeyHint="search"
+          maxLength={120}
+          placeholder="Cari catatan"
+          className="h-full min-w-0 flex-1 bg-transparent pr-3 text-sm text-kertas outline-none! placeholder:text-kertas-soft/80 [&::-webkit-search-cancel-button]:invert"
+        />
+      </Form>
+      <Link
+        href="/cari"
+        aria-label="Cari catatan"
+        className="label-adegan pointer-events-auto mt-1 grid size-10 shrink-0 place-items-center sm:hidden"
+      >
+        <MagnifyingGlass size={18} aria-hidden />
+      </Link>
+    </>
   );
 }
 
@@ -164,7 +206,11 @@ function IsiNavbar({ pathname }: { pathname: string }) {
         className={`${beranda ? "fixed" : "sticky"} pointer-events-none inset-x-0 top-0 z-50`}
       >
         <div className="relative z-10 flex items-start justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
-          <LogoStiker beranda={beranda} />
+          <div className="flex items-start gap-4 sm:gap-6">
+            <LogoStiker beranda={beranda} />
+            {/* halaman pencarian punya kotaknya sendiri */}
+            {!aktif("/cari") && <KotakCari />}
+          </div>
 
           {/* desktop: tiap menu = kertas yang ditancap paku payung ke dinding, ujung bawahnya terangkat saat disentuh */}
           {!beranda && (
