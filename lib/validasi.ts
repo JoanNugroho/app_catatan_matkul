@@ -114,9 +114,12 @@ const tahunAjaran: Aturan<string> = (v) => {
   if (!m) return "Format tahun ajaran harus YYYY/YYYY, misalnya 2025/2026.";
   const awal = Number(m[1]);
   const akhir = Number(m[2]);
-  if (awal < 2000 || awal > 2100 || akhir !== awal + 1) {
+  if (awal < 2000 || akhir !== awal + 1) {
     return "Tahun ajaran tidak valid, misalnya 2025/2026.";
   }
+  // dihitung saat dipakai, sama seperti angkatan
+  const maks = new Date().getFullYear() + 1;
+  if (awal > maks) return `Tahun ajaran paling jauh ${maks}/${maks + 1}. Pilih tahun ajaran catatanmu dibuat.`;
   return { v: s };
 };
 
