@@ -21,7 +21,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   );
 }
 
-/** Peran dicek di server (NF-12): selain admin, panelnya tidak dirender sama sekali. */
+/**
+ * Peran dicek di server (NF-12): selain admin, panelnya tidak dirender sama sekali. Karena itu tiap halaman
+ * di bawahnya memakai `instant = false`: `next dev` tidak bisa memvalidasi navigasi ke halaman yang tidak dirender.
+ */
 async function Penjaga({ children }: { children: React.ReactNode }) {
   await connection();
   const u = await penggunaSaatIni();
