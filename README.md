@@ -45,7 +45,7 @@ Urutan pengerjaan: semua **M** dulu sampai stabil, lalu **S**, lalu **C**. Kalau
 
 ## Status Pengerjaan
 
-Dicek ke kode pada 29 Desember 2026, termasuk halaman yang dikerjakan di branch `dev-rifki-fitur`. Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
+Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #10 dan #11 digabung. Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
 
 | Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
 | --- | --- | --- | --- | --- |
@@ -99,6 +99,8 @@ Dicek ke kode pada 29 Desember 2026, termasuk halaman yang dikerjakan di branch 
 
 - Belum ada API yang menambah kolom `dibaca`, jadi catatan baru selalu tampil "0 dibaca".
 - Berkas disimpan di disk server (`STORAGE_DIR`), jadi hosting tanpa disk tetap butuh penyimpanan objek. Vercel Functions juga hanya menerima 4,5 MB per permintaan, di bawah batas berkas 10 MB. Pertimbangkan keduanya saat memilih hosting.
+- Skor leaderboard (F-23) ikut menghitung unduhan, sedangkan SKPL hanya menyebut jumlah catatan disetujui dan rating.
+- Angka suka di data contoh hanya karangan, dan kembali ke jumlah sebenarnya saat catatannya pertama kali dinilai.
 - Hash sandi memakai scrypt, sedangkan SKPL NF-10 menyebut bcrypt atau Argon2.
 
 ### Perbaikan teknis
@@ -253,7 +255,7 @@ npm run dev                  # http://localhost:3000
    Tipe yang dipakai: `feat`, `fix`, `docs`, `build`, `refactor`, `test`, `chore`.
 4. **Sebelum PR:** `npm run lint`, `npm test`, dan `npm run build` harus lolos.
 5. **Buka Pull Request ke `main`.** Di deskripsi PR tulis kode SKPL yang dikerjakan dan cara mengujinya. Minimal satu anggota lain me-review sebelum merge (SKPL-NF-18).
-6. **Setelah merge,** perbarui branch masing-masing dari `main` sebelum lanjut kerja.
+6. **Setelah merge,** perbarui branch masing-masing dari `main` sebelum lanjut kerja, lalu jalankan `npm install` karena dependensinya bisa bertambah.
 
 **Perubahan kebutuhan** diajukan ke Project Manager dan dicatat di riwayat revisi SKPL, beserta dampaknya ke jadwal 12 minggu, beban tim, dan kuota hosting.
 
