@@ -75,7 +75,7 @@ Batas lain dari SKPL: kata sandi minimal 8 karakter berisi huruf dan angka; logi
 
 Hasil pengecekan Desember 2026. Cek ulang di kode sebelum mengandalkannya, dan perbarui daftar ini saat ada yang selesai.
 
-- **Catatan berkas di sisi backend sudah tersedia** (`POST /api/catatan` multipart + kompresi gambar `sharp`, `PATCH /api/catatan/[id]` edit & ganti berkas, `/api/catatan/[id]/berkas`, `/api/catatan/[id]/unduh`, `jumlah_unduhan`, dan `riwayat_unduhan`), dan form unggah di `/kirim` sudah memakainya (F-06). Edit dan ganti berkas (F-07), pratinjau (F-12), serta unduh (F-13) masih perlu disambungkan di sisi frontend (Rifki).
+- **Catatan berkas di sisi backend sudah tersedia** (`POST /api/catatan` multipart + kompresi gambar `sharp`, `PATCH /api/catatan/[id]` edit & ganti berkas, `/api/catatan/[id]/berkas`, `/api/catatan/[id]/unduh`, `jumlah_unduhan`, dan `riwayat_unduhan`), dan frontend sudah memakainya untuk unggah (F-06), pratinjau (F-12, juga di halaman tinjau admin `/admin/catatan/[id]`), serta unduh (F-13). Edit dan ganti berkas (F-07) masih perlu disambungkan di sisi frontend (Rifki).
 - **Rating** sudah memakai tabel `rating` (kunci gabungan `(pengguna, catatan)`) dan API `/api/catatan/[id]/rating` (AB-07); sisi frontend masih perlu tombol beri/batal rating.
 - **Hash sandi** memakai scrypt, sedangkan SKPL NF-10 menyebut bcrypt/Argon2.
 - **API sudah ada, halamannya belum:** S&K (F-21), hasil verifikasi email (F-02), lupa/reset sandi (F-04), edit profil (F-05), kelola pengguna (F-18), notifikasi (F-20), badge (F-22), leaderboard bulanan (F-23), statistik admin (F-24).
