@@ -26,18 +26,26 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setProses(true);
     const res = await fetch(`/api/auth/${mode}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
-    });
-    const body = await res.json().catch(() => ({}));
+      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) ?? {};
     setProses(false);
-    if (!res.ok) {
-      setGalat({ _: body.pesan ?? "Terjadi kesalahan.", ...body.galat });
+    if (!res?.ok) {
+      setGalat(
+        res
+          ? { _: body.pesan ?? "Terjadi kesalahan.", ...body.galat }
+          : { _: "Koneksi terputus. Periksa internetmu, lalu coba lagi." },
+      );
       return;
     }
+    // halaman ini tetap tersimpan setelah ditinggalkan (cacheComponents): sandinya tidak boleh tertinggal
+    form.reset();
+    setGalat({});
     router.push(daftar ? "/verifikasi" : body.peran === "admin" ? "/admin" : "/");
     router.refresh();
   }
