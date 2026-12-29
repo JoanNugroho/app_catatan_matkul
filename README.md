@@ -49,10 +49,10 @@ Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #6 dan #7 digabung. Pa
 
 | Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
 | --- | --- | --- | --- | --- |
-| M (wajib) | 7 | 8 | 0 | 15 |
+| M (wajib) | 9 | 6 | 0 | 15 |
 | S (sebaiknya) | 1 | 5 | 0 | 6 |
 | C (bila sempat) | 0 | 3 | 0 | 3 |
-| **Total** | **8** | **16** | **0** | **24** |
+| **Total** | **10** | **14** | **0** | **24** |
 
 > **Yang tersisa:** semua halaman publik sudah membaca database, jadi sisa pekerjaannya ada di tampilan: membuat halaman dan form untuk API yang sudah tersedia (kolom "Masih kurang").
 
@@ -67,11 +67,11 @@ Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #6 dan #7 digabung. Pa
 | F-09 | Jelajah per matkul/semester | ✅ | Daftar 200 matkul, saring per semester, jumlah catatan disetujui dihitung dari DB di halaman publik, API `/api/matkul`, dan `/api/semester` | - |
 | F-10 | Pencarian kata kunci | 🟡 | API pencarian DB (`GET /api/catatan/cari` & `/api/catatan?q=`) lintas judul, deskripsi, tag, dan matkul + saran saat kosong; kotak cari di `/matkul` menampilkan catatan terbaru yang cocok | Kotak pencarian di header dan halaman hasil lengkap di frontend |
 | F-11 | Filter dan urutan | 🟡 | API filter matkul, semester, tahun ajaran, tipe berkas; urut terbaru/rating/unduhan; paginasi 20 per halaman. Di halaman: saring semester di `/matkul`, urutan pertemuan/terbaru/suka di halaman matkul | Filter matkul, tahun ajaran, dan tipe berkas, urutan unduhan, navigasi halaman di frontend |
-| F-12 | Pratinjau | 🟡 | API akses berkas inline (`GET /api/catatan/[id]/berkas`) dan detail metadata di `/api/catatan/[id]` | Penampil PDF/gambar di halaman detail frontend |
-| F-13 | Unduh | 🟡 | API unduh berkas (`GET /api/catatan/[id]/unduh`), penghitung `jumlahUnduhan`, dan tabel `riwayat_unduhan` | Tombol unduh dan jumlah unduhan di frontend |
+| F-12 | Pratinjau | ✅ | Semua halaman PDF atau gambar tampil di halaman detail tanpa mengunduh, bisa diperbesar, beserta metadata, kontributor, jumlah suka, dan jumlah unduhan. Tamu mendapat ajakan masuk (mengikuti `IZINKAN_PRATINJAU_TAMU`). API `GET /api/catatan/[id]/berkas` | - |
+| F-13 | Unduh | ✅ | Tombol unduh dengan jenis dan ukuran berkas, jumlah unduhan di halaman langsung bertambah, API `GET /api/catatan/[id]/unduh`, penghitung `jumlahUnduhan`, dan tabel `riwayat_unduhan` | - |
 | F-14 | Rating "bermanfaat" | 🟡 | Tabel `rating` dan API `GET/POST/DELETE /api/catatan/[id]/rating` (satu per pengguna, tolak catatan sendiri) | Tombol "Bermanfaat" beri/batal di frontend |
 | F-15 | Lapor catatan | ✅ | Kategori SKPL, satu laporan per pengguna per catatan, keterangan wajib untuk "lainnya" | - |
-| F-16 | Antrean moderasi | 🟡 | Alasan penolakan wajib, log keputusan, urut dari yang terlama | Pratinjau berkas dan riwayat keputusan di panel |
+| F-16 | Antrean moderasi | 🟡 | Pratinjau berkas dan metadata satu layar dengan tombol Setujui dan Tolak (`/admin/catatan/[id]`), alasan penolakan wajib, log keputusan, urut dari yang terlama | Riwayat keputusan di panel |
 | F-17 | Penanganan laporan | ✅ | Kelompok per catatan, sembunyi otomatis saat ≥ 3 laporan, alasan wajib, notifikasi ke pelapor dan kontributor | - |
 | F-19 | Kelola matkul/semester | ✅ | Tambah, ubah, nonaktifkan; matkul yang punya catatan tidak bisa dihapus | - |
 | F-21 | Persetujuan S&K | 🟡 | Centang wajib saat daftar, versi yang disetujui dicatat | Halaman S&K dan tautannya di form daftar |
@@ -127,7 +127,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 | --- | --- | --- | --- |
 | Joan | 13 | 0 | 13 |
 | Sultan | 15 | 0 | 15 |
-| Rifki | 10 | 17 | 27 |
+| Rifki | 13 | 15 | 28 |
 
 ### Joan (backend)
 
@@ -173,12 +173,13 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 - [x] **F-09 (M):** tampilkan jumlah catatan dari database
 - [ ] **F-10 (M):** kotak pencarian di header, halaman hasil
 - [ ] **F-11 (M):** panel filter, pilihan urutan, navigasi halaman
-- [ ] **F-12 (M):** penampil PDF/gambar di halaman detail
-- [ ] **F-13 (M):** tombol unduh dan jumlah unduhan
+- [x] **F-12 (M):** penampil PDF/gambar di halaman detail
+- [x] **F-13 (M):** tombol unduh dan jumlah unduhan
 - [ ] **F-14 (M):** tombol "Bermanfaat" beri/batal
 - [x] **F-15 (M):** pilihan alasan baru, keterangan wajib untuk "lainnya"
 - [x] **F-16 (M):** isian alasan saat menolak
-- [ ] **F-16 (M):** pratinjau berkas dan riwayat keputusan di panel admin
+- [x] **F-16 (M):** pratinjau berkas dan metadata satu layar di panel admin
+- [ ] **F-16 (M):** riwayat keputusan di panel admin
 - [x] **F-17 (M):** laporan dikelompokkan per catatan, isian alasan
 - [x] **F-19 (M):** tombol nonaktifkan di panel admin
 - [x] **F-21 (M):** centang persetujuan S&K saat daftar
@@ -292,6 +293,7 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 
 - **Database**: Drizzle ORM + PostgreSQL. Isi `DATABASE_URL` (mis. Supabase) di `.env.local`; kalau kosong, otomatis pakai PGlite lokal di `.data/pglite`. Migrasi (`drizzle/`) dijalankan, data contoh di-seed otomatis, serta 200 matkul FKI UMS dan definisi badge disinkronkan saat DB dibuka.
 - **Penyimpanan berkas**: Berkas catatan PDF/JPG/PNG disimpan di folder `STORAGE_DIR` (bawaan `.data/berkas`). Gambar JPG/PNG otomatis dikompresi dengan `sharp` saat unggah/ganti berkas. Batas ukuran dan cek magic bytes ada di `lib/cek-berkas.ts`, dipakai form dan server sekaligus.
+- **Pratinjau berkas**: `components/penampil-berkas.tsx`, dipakai halaman detail dan panel admin. PDF digambar oleh PDF.js (`pdfjs-dist`), karena penampil PDF bawaan di dalam `<iframe>` iPhone hanya menampilkan halaman pertama. Pustakanya dimuat lewat `lib/pdf.ts` hanya saat catatannya PDF; font, peta karakter, dan dekoder pendukungnya diatur di `next.config.ts`.
 - **Ubah skema**: edit `lib/db/schema.ts` lalu `npm run db:generate`. Kamus data acuan ada di [SKPL bagian 7](docs/SKPL.md#7-kebutuhan-data).
 - **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`, lalu buka tautan verifikasinya; setelah itu akunnya berperan admin. Panel di `/admin`.
 - **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`.

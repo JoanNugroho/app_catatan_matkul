@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      // berkas pendukung pdf.js diminta sebagai URL oleh lib/pdf.ts
+      "*.{bcmap,pfb,ttf,wasm}": { condition: { query: "?url" }, type: "asset" },
     },
   },
 };
