@@ -91,7 +91,7 @@ export default async function MatkulDetailPage({
           <PastelDecor warna={m.warna} varian={1} />
         </header>
 
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_300px]">
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section aria-labelledby="judul-daftar">
             <h2 id="judul-daftar" className="mb-4 text-xl font-bold">
               Rak catatan

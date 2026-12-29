@@ -35,7 +35,7 @@ export function TabelCatatan({
                     <div className="min-w-0">
                       <Link
                         href={`/catatan/${c.id}`}
-                        className="line-clamp-2 leading-snug font-semibold hover:underline"
+                        className="line-clamp-2 leading-snug font-semibold hover:underline [overflow-wrap:anywhere]"
                       >
                         {c.judul}
                       </Link>

@@ -86,7 +86,7 @@ export default async function CatatanPage({
           <span className="text-ink">Pertemuan {c.pertemuan}</span>
         </nav>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <article className="min-w-0 overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)]">
             <header
               className="relative overflow-hidden px-6 pt-8 pb-7 sm:px-10"
@@ -102,7 +102,7 @@ export default async function CatatanPage({
                   </span>
                   <StatusPill status={c.status} />
                 </div>
-                <h1 className="mt-4 text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl">
+                <h1 className="mt-4 text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl [overflow-wrap:anywhere]">
                   {c.judul}
                 </h1>
                 {keterangan && (
@@ -111,7 +111,7 @@ export default async function CatatanPage({
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
                   <Link
                     href={`/profil/${u.username}`}
-                    className="flex items-center gap-2 font-semibold text-ink hover:underline"
+                    className="flex items-center gap-2 font-semibold text-ink hover:underline [overflow-wrap:anywhere]"
                   >
                     <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
                     {u.nama}
@@ -214,7 +214,7 @@ export default async function CatatanPage({
             </div>
           </article>
 
-          <aside className="space-y-5">
+          <aside className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
             {/* kartu penulis */}
             <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)]">
               <div className="h-16 bg-ink" />
@@ -242,7 +242,7 @@ export default async function CatatanPage({
                 </dl>
                 <Link
                   href={`/profil/${u.username}`}
-                  className="mt-4 flex h-10 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white hover:bg-black"
+                  className="mt-4 flex min-h-10 items-center justify-center rounded-full bg-ink px-4 py-2 text-center text-sm font-semibold text-white hover:bg-black"
                 >
                   Lihat profil {u.nama.split(" ")[0]}
                 </Link>
@@ -267,7 +267,7 @@ export default async function CatatanPage({
                         >
                           {x.pertemuan}
                         </span>
-                        <span className="text-sm leading-snug font-medium">
+                        <span className="min-w-0 text-sm leading-snug font-medium">
                           {x.judul}
                         </span>
                       </Link>

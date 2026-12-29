@@ -88,8 +88,9 @@ export default async function ProfilPage({
         {/* ---------- header ---------- */}
         <div className="relative h-36 overflow-hidden bg-ink sm:h-44">
           <BauhausBanner className="absolute top-0 right-0 h-full w-[75%] max-w-[480px] sm:w-[55%]" />
-          <div className="absolute bottom-6 left-[188px] hidden items-center gap-3 sm:flex">
-            <h1 className="text-3xl font-bold text-white">{u.nama}</h1>
+          {/* latar gelap milik nama sendiri, supaya tetap terbaca di atas hiasan banner */}
+          <div className="absolute right-6 bottom-3 left-[176px] hidden flex-wrap items-center gap-2 sm:flex">
+            <h1 className="max-w-full rounded-xl bg-ink px-3 py-1.5 text-2xl font-bold text-white md:text-3xl [overflow-wrap:anywhere]">{u.nama}</h1>
             {st.jumlah > 0 && <Lencana />}
           </div>
         </div>
@@ -105,7 +106,7 @@ export default async function ProfilPage({
           />
           <div className="min-w-0 flex-1 sm:pt-4">
             <div className="flex flex-wrap items-center gap-2 sm:hidden">
-              <h1 className="text-2xl font-bold">{u.nama}</h1>
+              <h1 className="max-w-full text-2xl font-bold [overflow-wrap:anywhere]">{u.nama}</h1>
               {st.jumlah > 0 && <Lencana />}
             </div>
             <ul className="mt-1 flex flex-wrap gap-2 sm:mt-0">
@@ -167,7 +168,7 @@ export default async function ProfilPage({
                         <div className="flex h-28 justify-center">
                           <SampulCatatan catatan={c} className="-mt-1 rotate-6" />
                         </div>
-                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold">
+                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
                           {c.judul}
                         </p>
                         <p className="text-xs text-white/90">{m.nama}</p>
@@ -192,7 +193,7 @@ export default async function ProfilPage({
                         <div className="flex h-28 justify-center">
                           <SampulCatatan catatan={c} />
                         </div>
-                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold">
+                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
                           {c.judul}
                         </p>
                         <p className="text-xs text-muted">{m.nama}</p>
@@ -250,7 +251,7 @@ export default async function ProfilPage({
             <section>
               <SectionTitle title="Tentang" />
               <div className="rounded-2xl bg-canvas p-5">
-                {u.bio && <p className="mb-4 text-sm leading-relaxed text-ink-soft">{u.bio}</p>}
+                {u.bio && <p className="mb-4 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{u.bio}</p>}
                 <ul className="space-y-2 text-sm">
                   {prodi && (
                     <li className="flex items-center gap-2.5">

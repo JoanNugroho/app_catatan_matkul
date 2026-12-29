@@ -22,7 +22,7 @@ export function EmptyState({
         <Sparkle className="absolute right-0 bottom-0 size-7" color="#f3b4bd" />
       </div>
       <Judul className="mt-5 font-bold">{judul}</Judul>
-      <p className="mt-1 max-w-sm text-sm text-ink-soft">{teks}</p>
+      <p className="mt-1 max-w-sm text-sm text-ink-soft [overflow-wrap:anywhere]">{teks}</p>
       {aksi && <div className="mt-5">{aksi}</div>}
     </div>
   );

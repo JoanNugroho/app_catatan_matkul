@@ -463,7 +463,7 @@ function KartuPastel({
           {ikon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-[13px] leading-snug font-semibold text-ink">{isiJudul}</p>
+          <p className="line-clamp-2 text-[13px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">{isiJudul}</p>
           <p className="mt-0.5 truncate text-xs text-ink-soft">{isiSub}</p>
           {children}
         </div>
@@ -639,7 +639,7 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
         aria-label={`Daftar laporan untuk ${catatan.judul}`}
         className="mt-2 max-h-48 overflow-y-auto border-t border-line pt-2 focus-visible:-outline-offset-2!"
       >
-        <ul className="space-y-2 text-xs leading-relaxed text-ink-soft">
+        <ul className="space-y-2 text-xs leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
           {laporan.map((l) => (
             <li key={l.id}>
               <span className="font-semibold text-ink">{LABEL_KATEGORI[l.kategori]}</span> · {l.pelapor.nama} · {l.status}

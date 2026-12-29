@@ -268,7 +268,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                       belumDibaca={belumDibaca}
                       className="kartu inline-flex items-center gap-1.5"
                     >
-                      <UserCircle size={16} aria-hidden /> {namaDepan}
+                      <UserCircle size={16} aria-hidden /> <span className="max-w-[14ch] truncate">{namaDepan}</span>
                       <Jumlah n={belumDibaca} />
                       <CaretDown size={11} weight="bold" aria-hidden />
                     </MenuAkun>
@@ -350,7 +350,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                 <Link
                   href={`/profil/${saya.username}`}
                   onClick={() => setOpen(false)}
-                  className="flex min-h-11 items-center text-lg text-kertas"
+                  className="flex min-h-11 items-center text-lg text-kertas [overflow-wrap:anywhere]"
                 >
                   Profil saya ({saya.nama})
                 </Link>
@@ -490,7 +490,7 @@ function DindingCatatan({ saya, belumDibaca }: { saya: Saya; belumDibaca: number
             <span aria-hidden className="paku-payung" />
             {saya ? (
               <MenuAkun saya={saya} belumDibaca={belumDibaca} className="tempel-kertas cursor-pointer">
-                Hai, {saya.nama.split(" ")[0]}
+                Hai,&nbsp;<span className="inline-block max-w-[14ch] truncate align-bottom">{saya.nama.split(" ")[0]}</span>
                 <Jumlah n={belumDibaca} />
               </MenuAkun>
             ) : (

@@ -78,7 +78,7 @@ function SeksiKomunitas() {
           </Suspense>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
           {/* baru masuk */}
           <div className="panel-malam min-w-0 p-6 sm:p-7">
             <div className="flex items-center justify-between">
@@ -131,7 +131,7 @@ async function CatatanUnggulan() {
       <Link
         key={c.id}
         href={`/catatan/${c.id}`}
-        className="kertas-catatan flex h-[270px] flex-col py-6 pr-6 pl-[68px] text-ink"
+        className="kertas-catatan flex h-[270px] flex-col py-6 pr-6 pl-[68px] text-ink [overflow-wrap:anywhere]"
         style={miring(MIRING_UNGGULAN[i])}
       >
         <span aria-hidden className="selotip" />
@@ -177,7 +177,7 @@ async function BaruMasuk() {
             >
               <IkonMatkulIcon ikon={m.ikon} size={20} weight="bold" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <Link href={`/catatan/${c.id}`} className="line-clamp-1 font-semibold text-kertas hover:text-lampu">
                 {c.judul}
               </Link>
