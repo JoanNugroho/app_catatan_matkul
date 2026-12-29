@@ -403,6 +403,12 @@ type ItemMenu = {
   /** minta alasan dulu; dikirim ke kontributor (AB-10) */
   butuhAlasan?: boolean;
 };
+/** onInput isian alasan: spasi saja ditahan di form, sama dengan aturan server (AB-10). */
+export function wajibBeralasan(e: React.InputEvent<HTMLTextAreaElement>) {
+  const t = e.currentTarget;
+  t.setCustomValidity(t.value.trim() ? "" : "Isi alasannya dulu. Alasan ini dikirim ke kontributor.");
+}
+
 
 function KartuPastel({
   warna,
@@ -492,9 +498,9 @@ function KartuPastel({
             className="mt-2 rounded-2xl bg-white p-3"
             onSubmit={(e) => {
               e.preventDefault();
-              const alasan = new FormData(e.currentTarget).get("alasan");
+              const alasan = String(new FormData(e.currentTarget).get("alasan")).trim();
               tutup();
-              minta.jalankan(String(alasan));
+              minta.jalankan(alasan);
             }}
           >
             <label htmlFor={`${menuId}-alasan`} className="text-xs font-semibold text-ink">
@@ -506,6 +512,7 @@ function KartuPastel({
               required
               autoFocus
               rows={2}
+              onInput={wajibBeralasan}
               maxLength={300}
               className="mt-1.5 w-full rounded-xl border border-isian bg-white px-3 py-2 text-xs outline-none focus:border-ink"
             />

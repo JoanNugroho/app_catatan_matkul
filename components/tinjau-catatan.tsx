@@ -9,7 +9,7 @@ import type { AKSI_MODERASI, TipeBerkas } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
 import { IsiCatatan } from "./isi-catatan";
 import { GagalMuat, KotakPesan, useData } from "./data-klien";
-import { moderasi, PilStatus, RemahAdmin, type StatusCatatan } from "./panel-admin";
+import { moderasi, PilStatus, RemahAdmin, wajibBeralasan, type StatusCatatan } from "./panel-admin";
 import { PenampilBerkas } from "./penampil-berkas";
 
 type CatatanTinjau = {
@@ -264,10 +264,7 @@ function Keputusan({
                 rows={3}
                 maxLength={300}
                 placeholder="Contoh: fotonya buram, halaman 2 tidak terbaca. Foto ulang lalu unggah lagi."
-                onInput={(e) => {
-                  const t = e.currentTarget;
-                  t.setCustomValidity(t.value.trim() ? "" : "Isi alasannya dulu. Alasan ini dikirim ke kontributor.");
-                }}
+                onInput={wajibBeralasan}
                 className="mt-1.5 block w-full rounded-xl border border-isian bg-white px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
               />
               <div className="mt-3 flex justify-end gap-3">
