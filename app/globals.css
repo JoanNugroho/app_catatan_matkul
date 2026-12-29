@@ -988,6 +988,122 @@ a.kertas-catatan:focus-visible {
   color: var(--color-kertas);
 }
 
+/* ---------- Kartu masuk dan daftar dengan panel cair ---------- */
+.cair {
+  position: relative;
+  display: grid;
+  max-width: 34rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-lembar);
+  color: var(--color-ink);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
+}
+.cair-form {
+  display: none;
+  min-width: 0;
+  padding: 216px 24px 32px;
+}
+@media (max-width: 1023.98px) {
+  /* `lama`: form yang masih terlihat sementara panelnya turun */
+  .cair:not([data-lama])[data-mode="masuk"] > [data-form="masuk"],
+  .cair:not([data-lama])[data-mode="daftar"] > [data-form="daftar"],
+  .cair[data-lama="masuk"] > [data-form="masuk"],
+  .cair[data-lama="daftar"] > [data-form="daftar"] {
+    display: block;
+  }
+}
+.cair-panel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-lampu);
+  color: var(--color-malam);
+  clip-path: var(--cair-atas);
+  pointer-events: none;
+}
+.cair-surya {
+  position: absolute;
+  top: 60px;
+  right: -40px;
+  width: 200px;
+}
+.cair-teks {
+  position: absolute;
+  top: 28px;
+  left: 24px;
+  right: 24px;
+  opacity: 0;
+  filter: blur(10px);
+  transition:
+    opacity 0.22s,
+    filter 0.22s;
+}
+.cair[data-mode="masuk"] [data-teks="masuk"],
+.cair[data-mode="daftar"] [data-teks="daftar"] {
+  opacity: 1;
+  filter: none;
+  transition:
+    opacity 0.5s 1s,
+    filter 0.5s 1s;
+}
+.cair-tetes {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-lampu);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .cair {
+    max-width: none;
+    grid-template-columns: 1fr 1fr;
+    min-height: 580px;
+  }
+  .cair > .cair-form[data-form] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 44px 64px 44px 48px;
+  }
+  .cair > .cair-form[data-form="masuk"] {
+    padding: 44px 56px 44px 72px;
+  }
+  /* form di balik panel baru hilang setelah tertutup, supaya tidak mengintip saat tepinya membal */
+  .cair-form[inert] {
+    opacity: 0;
+    transition: opacity 0s 0.65s;
+  }
+  .cair-panel {
+    clip-path: var(--cair-sisi);
+  }
+  .cair-surya {
+    top: auto;
+    right: auto;
+    bottom: -190px;
+    left: calc(25% - 210px);
+    width: 400px;
+    transition: left 1.4s cubic-bezier(0.5, 0, 0.15, 1);
+  }
+  .cair[data-mode="daftar"] .cair-surya {
+    left: calc(75% - 190px);
+  }
+  .cair-teks {
+    top: 56px;
+    left: 48px;
+    right: 56%;
+  }
+  .cair-teks[data-teks="daftar"] {
+    left: calc(50% + 64px);
+    right: 32px;
+  }
+}
+
 /* ---------- Poster mata kuliah ---------- */
 .poster {
   position: absolute;
@@ -1385,5 +1501,9 @@ a.kertas-catatan:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .cair .cair-teks,
+  .cair .cair-form {
+    transition-delay: 0s !important;
   }
 }

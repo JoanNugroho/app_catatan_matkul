@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { jalurAman, urlDaftar, urlMasuk } from "@/lib/lanjut";
 
 const input =
-  "mt-1.5 h-11 w-full rounded-xl border border-isian bg-lembar px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#c43a28]";
+  "mt-1.5 h-11 w-full rounded-[3px] border border-isian bg-lembar px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#c43a28]";
 
 const FIELD = {
   nama: { label: "Nama lengkap", type: "text", autoComplete: "name" },
@@ -20,7 +20,8 @@ const FIELD = {
 /** Tautan ke form satunya, membawa `?lanjut=` yang sedang dipakai. */
 function TautanLain({ daftar, lanjut }: { daftar: boolean; lanjut: string | null }) {
   return (
-    <Link href={daftar ? urlMasuk(lanjut) : urlDaftar(lanjut)} className="font-semibold text-ink hover:underline">
+    // tanpa gulir: panel cairnya yang membawa ke form satunya
+    <Link scroll={false} href={daftar ? urlMasuk(lanjut) : urlDaftar(lanjut)} className="font-semibold text-ink hover:underline">
       {daftar ? "Masuk" : "Daftar"}
     </Link>
   );
@@ -30,7 +31,10 @@ function TautanLainBerlanjut({ daftar }: { daftar: boolean }) {
   return <TautanLain daftar={daftar} lanjut={useSearchParams().get("lanjut")} />;
 }
 
-/** Form registrasi & login; keduanya memanggil /api/auth/<mode>. */
+/**
+ * Form registrasi & login; keduanya memanggil /api/auth/<mode>. Di `PanggungMasuk` keduanya ada
+ * di halaman yang sama, jadi id isiannya diberi awalan mode.
+ */
 export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
   const router = useRouter();
   const [galat, setGalat] = useState<Record<string, string>>({});
@@ -69,14 +73,15 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
     <form
       noValidate
       onSubmit={onSubmit}
-      className="space-y-5 rounded-2xl bg-lembar p-6 shadow-kertas sm:p-8"
+      className="grid gap-x-4 gap-y-4 sm:grid-cols-2"
     >
       {fields.map((name) => {
         const f = FIELD[name];
+        const id = `${mode}-${name}`;
         return (
-          <div key={name}>
+          <div key={name} className={daftar ? undefined : "sm:col-span-2"}>
             <div className="flex items-baseline justify-between gap-3">
-              <label htmlFor={name} className="text-sm font-semibold">
+              <label htmlFor={id} className="text-sm font-semibold">
                 {f.label}
               </label>
               {!daftar && name === "password" && (
@@ -86,18 +91,18 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
               )}
             </div>
             <input
-              id={name}
+              id={id}
               name={name}
               type={f.type}
               required
               placeholder={name === "angkatan" ? "mis. 2024" : undefined}
               autoComplete={daftar && name === "password" ? "new-password" : f.autoComplete}
               aria-invalid={Boolean(galat[name])}
-              aria-describedby={galat[name] ? `g-${name}` : undefined}
+              aria-describedby={galat[name] ? `g-${id}` : undefined}
               className={input}
             />
             {galat[name] && (
-              <p id={`g-${name}`} className="mt-1.5 text-xs text-[#c43a28]">
+              <p id={`g-${id}`} className="mt-1.5 text-xs text-[#c43a28]">
                 {galat[name]}
               </p>
             )}
@@ -106,7 +111,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
       })}
 
       {daftar && (
-        <div>
+        <div className="sm:col-span-2">
           <label htmlFor="setujuSk" className="flex items-start gap-2.5 text-sm text-ink-soft">
             <input
               id="setujuSk"
@@ -135,7 +140,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
       )}
 
       {galat._ && (
-        <p role="alert" className="rounded-xl bg-[#fde9e5] px-3.5 py-2.5 text-sm text-[#a6321f]">
+        <p role="alert" className="rounded-xl bg-[#fde9e5] sm:col-span-2 px-3.5 py-2.5 text-sm text-[#a6321f]">
           {galat._}
         </p>
       )}
@@ -143,12 +148,12 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
       <button
         type="submit"
         disabled={proses}
-        className="h-11 w-full rounded-[3px] bg-ink text-sm font-semibold text-white hover:bg-lampu hover:text-malam disabled:opacity-60"
+        className="mt-1 h-11 w-full rounded-[3px] bg-ink sm:col-span-2 text-sm font-semibold text-white hover:bg-lampu hover:text-malam disabled:opacity-60"
       >
         {proses ? "Memproses…" : daftar ? "Buat akun" : "Masuk"}
       </button>
 
-      <p className="text-center text-sm text-ink-soft">
+      <p className="text-center text-sm text-ink-soft sm:col-span-2">
         {daftar ? "Sudah punya akun? " : "Belum punya akun? "}
         <Suspense fallback={<TautanLain daftar={daftar} lanjut={null} />}>
           <TautanLainBerlanjut daftar={daftar} />
