@@ -235,12 +235,12 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
       </aside>
 
       {/* ruang tambahan selama ada pesan mengambang, supaya tombol terbawah tetap bisa digulir ke atasnya */}
-      <main className="min-w-0 has-[[data-pesan]]:pb-28 lg:py-3 lg:pr-3">
+      <main tabIndex={-1} className="min-w-0 outline-none! has-[[data-pesan]]:pb-28 lg:py-3 lg:pr-3">
         <div className="min-h-[calc(100vh-24px)] rounded-t-[28px] bg-white shadow-[0_18px_50px_-30px_rgba(48,36,84,.45)] lg:rounded-[28px]">
           {children}
         </div>
+        <PesanMengambang pesan={gagalKeluar} tutup={tutupGagalKeluar} />
       </main>
-      <PesanMengambang pesan={gagalKeluar} tutup={tutupGagalKeluar} />
     </div>
   );
 }

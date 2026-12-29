@@ -122,6 +122,14 @@ export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => v
   const tahan = disorot || difokus;
 
   // halaman yang disimpan cacheComponents tidak memunculkan lagi pesan lama saat dibuka kembali
+  // yang difokus sebelum tombol tutup; dikembalikan supaya fokus tidak jatuh ke body
+  const asal = useRef<HTMLElement | null>(null);
+
+  function tutupSendiri(e: React.MouseEvent) {
+    const tujuan = asal.current?.isConnected ? asal.current : e.currentTarget.closest("main");
+    tujuan?.focus({ preventScroll: true });
+    tutup();
+  }
   useEffect(() => tutup, [tutup]);
 
   useEffect(() => {
@@ -147,7 +155,10 @@ export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => v
         data-pesan={pesan ? "" : undefined}
         onPointerEnter={() => setDisorot(true)}
         onPointerLeave={() => setDisorot(false)}
-        onFocus={() => setDifokus(true)}
+        onFocus={(e) => {
+          asal.current = e.relatedTarget as HTMLElement | null;
+          setDifokus(true);
+        }}
         onBlur={() => setDifokus(false)}
         className={
           pesan
@@ -165,7 +176,7 @@ export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => v
         {pesan && (
           <button
             type="button"
-            onClick={tutup}
+            onClick={tutupSendiri}
             aria-label="Tutup pesan"
             className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/70"
           >
