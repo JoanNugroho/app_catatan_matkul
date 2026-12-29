@@ -28,7 +28,7 @@ import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { Logo } from "./navbar";
 import { Paginasi } from "./paginasi";
-import { api, GagalMuat, PesanMengambang, UBAH, useData, type Aksi, type Galat } from "./data-klien";
+import { api, DITOLAK, GagalMuat, PesanMengambang, UBAH, useData, type Aksi, type Galat } from "./data-klien";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
 type Semester = { nomor: number; nama: string; jumlahMatkul: number };
@@ -98,19 +98,19 @@ export function MemuatShell() {
 }
 
 /** Kerangka dashboard: sidebar lavender + panel putih, terpisah dari navbar/footer situs. */
-export function ShellAdmin({ children }: { children: React.ReactNode }) {
+export function ShellAdmin({ nama, children }: { nama: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [saya, setSaya] = useState<{ nama: string; peran: string } | null | undefined>(undefined);
   const [jumlah, setJumlah] = useState({ laporan: 0, catatan: 0 });
-  const admin = saya?.peran === "admin";
+
+  // peran bisa dicabut saat panel terbuka: layout mengeceknya lagi di server
+  useEffect(() => {
+    const cekUlang = () => router.refresh();
+    window.addEventListener(DITOLAK, cekUlang);
+    return () => window.removeEventListener(DITOLAK, cekUlang);
+  }, [router]);
 
   useEffect(() => {
-    api("/api/auth/saya").then(setSaya, () => setSaya(null));
-  }, []);
-
-  useEffect(() => {
-    if (!admin) return;
     const hitung = () =>
       Promise.all([api("/api/laporan?status=Terbuka"), api("/api/catatan?status=Menunggu")]).then(
         ([l, c]) => setJumlah({ laporan: l.length, catatan: c.length }),
@@ -119,34 +119,17 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
     hitung();
     window.addEventListener(UBAH, hitung);
     return () => window.removeEventListener(UBAH, hitung);
-  }, [admin]);
+  }, []);
 
   // di HP menu jadi strip geser; pastikan item aktif terlihat
   useEffect(() => {
     document.querySelector('nav[aria-label="Dashboard"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [pathname, admin]);
+  }, [pathname]);
 
   async function keluar() {
     await fetch("/api/auth/keluar", { method: "POST" });
     router.push("/");
     router.refresh();
-  }
-
-  if (saya === undefined) return <MemuatShell />;
-  if (!admin) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-mist p-5">
-        <EmptyState
-          judul="Khusus admin"
-          teks="Masuk dengan akun yang berperan admin untuk membuka dashboard."
-          aksi={
-            <Link href="/masuk" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">
-              Masuk
-            </Link>
-          }
-        />
-      </div>
-    );
   }
 
   return (
@@ -199,9 +182,9 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
           </Link>
           <p className="mt-7 px-3 text-xs font-medium text-ink-soft">Akun</p>
           <div className="mt-3 flex items-center gap-3 px-2">
-            <Avatar nama={saya.nama} warna="violet" size="sm" />
+            <Avatar nama={nama} warna="violet" size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{saya.nama}</p>
+              <p className="truncate text-sm font-semibold">{nama}</p>
               <p className="text-xs text-ink-soft">Admin</p>
             </div>
             <button type="button" onClick={keluar} aria-label="Keluar" title="Keluar" className={tombolIkon}>

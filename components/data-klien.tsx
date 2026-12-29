@@ -15,6 +15,9 @@ export const UBAH = "admin:ubah";
 /** Data akun sendiri berubah (nama, foto, notifikasi dibaca): navbar mengambil ulang. */
 export const AKUN_UBAH = "akun:ubah";
 
+/** API menjawab 401/403: panel admin mengecek ulang peran di server. */
+export const DITOLAK = "akses:ditolak";
+
 /** fetch JSON; Error membawa pesan API plus `galat` per field bila ada. */
 export async function api(url: string, method = "GET", body?: unknown) {
   const res = await fetch(url, {
@@ -26,6 +29,7 @@ export async function api(url: string, method = "GET", body?: unknown) {
   });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
+    if (res.status === 401 || res.status === 403) window.dispatchEvent(new Event(DITOLAK));
     const galat: Galat | undefined = data?.galat;
     const teks = galat
       ? "Periksa isian yang ditandai."

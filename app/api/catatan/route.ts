@@ -19,6 +19,11 @@ const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 export async function GET(req: NextRequest) {
   const u = await penggunaSaatIni();
   const sp = req.nextUrl.searchParams;
+  const minta = sp.get("status");
+  // ditolak terang-terangan supaya admin yang baru dicabut tidak melihat catatan Disetujui di bawah saringan lain
+  if (minta && minta !== "Disetujui" && u?.peran !== "admin") {
+    return Response.json({ pesan: "Khusus admin. Masuk dengan akun admin, atau hapus parameter status." }, { status: 403 });
+  }
   const conn = await db();
 
   if (adaParamPencarian(sp)) {
@@ -26,11 +31,7 @@ export async function GET(req: NextRequest) {
     return Response.json(await cariCatatan(conn, filter));
   }
 
-  const minta = sp.get("status");
-  const status =
-    u?.peran === "admin"
-      ? STATUS_CATATAN.find((s) => s === minta)
-      : "Disetujui";
+  const status = u?.peran === "admin" ? STATUS_CATATAN.find((s) => s === minta) : "Disetujui";
   const jumlahRatingSql = sql<number>`coalesce(count(${r.pengguna}), 0)::int`;
 
   const rows = await conn
