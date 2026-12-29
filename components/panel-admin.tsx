@@ -3,7 +3,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowSquareOut,
   Books,
@@ -30,7 +30,18 @@ import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { Logo } from "./navbar";
 import { Paginasi } from "./paginasi";
-import { api, DITOLAK, GagalMuat, PesanMengambang, UBAH, useData, type Aksi, type Galat } from "./data-klien";
+import {
+  api,
+  DITOLAK,
+  GagalMuat,
+  keluarAkun,
+  PesanMengambang,
+  UBAH,
+  useData,
+  type Aksi,
+  type Galat,
+  type Pesan,
+} from "./data-klien";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
 type Semester = { nomor: number; nama: string; jumlahMatkul: number };
@@ -104,6 +115,8 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
   const pathname = usePathname();
   const router = useRouter();
   const [jumlah, setJumlah] = useState({ laporan: 0, catatan: 0 });
+  const [gagalKeluar, setGagalKeluar] = useState<Pesan>(null);
+  const tutupGagalKeluar = useCallback(() => setGagalKeluar(null), []);
 
   // peran bisa dicabut saat panel terbuka: layout mengeceknya lagi di server
   useEffect(() => {
@@ -129,9 +142,12 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
   }, [pathname]);
 
   async function keluar() {
-    await fetch("/api/auth/keluar", { method: "POST" });
-    router.push("/");
-    router.refresh();
+    setGagalKeluar(null);
+    try {
+      await keluarAkun();
+    } catch (e) {
+      setGagalKeluar({ teks: (e as Error).message, galat: true });
+    }
   }
 
   return (
@@ -224,6 +240,7 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
           {children}
         </div>
       </main>
+      <PesanMengambang pesan={gagalKeluar} tutup={tutupGagalKeluar} />
     </div>
   );
 }
