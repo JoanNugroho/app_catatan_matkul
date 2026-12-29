@@ -28,7 +28,7 @@ type Hasil = { data: Baris[]; halaman: number; total: number; totalHalaman: numb
 
 const SARINGAN: ("" | Status)[] = ["", "Menunggu", "Disetujui", "Ditolak", "Disembunyikan"];
 const tombol =
-  "inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-ink";
+  "inline-flex h-9 items-center rounded-[3px] border border-line bg-lembar px-4 text-sm font-semibold hover:border-ink";
 
 /** Daftar catatan sendiri beserta status, ubah, dan hapus (SKPL-F-07, UI-07). */
 export function CatatanSaya() {
@@ -51,10 +51,10 @@ export function CatatanSaya() {
               setStatus(s);
               setHalaman(1);
             }}
-            className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium ${
+            className={`h-9 shrink-0 rounded-[3px] px-4 text-sm font-medium ${
               status === s
                 ? "bg-ink text-white"
-                : "bg-white text-ink-soft shadow-[0_1px_2px_rgba(0,0,0,.06)] hover:text-ink"
+                : "bg-lembar text-ink-soft shadow-kertas hover:text-ink"
             }`}
           >
             {s || "Semua"}
@@ -69,7 +69,7 @@ export function CatatanSaya() {
         ) : !q.data ? (
           <div role="status" className="space-y-3">
             <span className="sr-only">Memuat catatanmu…</span>
-            <Kerangka jumlah={3} className="h-[132px] bg-white" />
+            <Kerangka jumlah={3} className="h-[132px] bg-lembar" />
           </div>
         ) : q.data.data.length ? (
           <DaftarBerhalaman halaman={halaman} total={q.data.totalHalaman} onPilih={setHalaman}>
@@ -112,7 +112,7 @@ function Kartu({ c, aksi }: { c: Baris; aksi: Aksi }) {
   return (
     <li
       onKeyDown={(e) => e.key === "Escape" && hapus === "tanya" && tutupKonfirmasi()}
-      className="rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]"
+      className="rounded-2xl bg-lembar p-5 shadow-kertas"
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <StatusPill status={c.status} />
@@ -132,7 +132,7 @@ function Kartu({ c, aksi }: { c: Baris; aksi: Aksi }) {
           {new Date(c.diperbarui).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
         </span>
         <span className="flex items-center gap-1">
-          <Heart aria-hidden weight="fill" className="text-[#e5483b]" /> {formatAngka(c.jumlahRating)} bermanfaat
+          <Heart aria-hidden weight="fill" className="text-[#c43a28]" /> {formatAngka(c.jumlahRating)} bermanfaat
         </span>
         <span className="flex items-center gap-1">
           <DownloadSimple aria-hidden /> {formatAngka(c.jumlahUnduhan)} unduhan
@@ -159,7 +159,7 @@ function Kartu({ c, aksi }: { c: Baris; aksi: Aksi }) {
                 const ok = await aksi(() => api(`/api/catatan/${c.id}`, "DELETE"), `“${c.judul}” dihapus.`);
                 if (!ok) tutupKonfirmasi();
               }}
-              className="h-9 rounded-full bg-danger px-4 text-sm font-semibold text-white disabled:opacity-60"
+              className="h-9 rounded-[3px] bg-danger px-4 text-sm font-semibold text-white disabled:opacity-60"
             >
               {hapus === "proses" ? "Menghapus…" : "Ya, Hapus"}
             </button>

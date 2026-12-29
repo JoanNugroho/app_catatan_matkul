@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { HalamanKertas } from "@/components/halaman-kertas";
 import { Kerangka } from "@/components/kerangka";
 import { MasukDulu } from "@/components/masuk-dulu";
 import { PengaturanAkun } from "@/components/pengaturan-akun";
@@ -12,17 +13,11 @@ export const metadata: Metadata = { title: "Pengaturan Akun", robots: { index: f
 
 export default function AkunPage() {
   return (
-    <div className="min-h-[70vh] bg-canvas">
-      <div className="mx-auto max-w-2xl px-5 pt-12 pb-20">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Pengaturan akun</h1>
-        <p className="mt-2 text-ink-soft">Ubah data diri, foto profil, dan sandimu.</p>
-        <div className="mt-8">
-          <Suspense fallback={<Kerangka className="h-[640px] bg-white" />}>
+    <HalamanKertas judul="Pengaturan akun" sub="Ubah data diri, foto profil, dan sandimu.">
+          <Suspense fallback={<Kerangka className="h-[640px] bg-lembar" />}>
             <Isi />
           </Suspense>
-        </div>
-      </div>
-    </div>
+    </HalamanKertas>
   );
 }
 

@@ -182,7 +182,7 @@ export function MatkulExplorer({
                 <li key={c.id}>
                   <Link
                     href={`/catatan/${c.id}`}
-                    className="flex items-center gap-3 rounded-[4px] bg-kertas p-3 text-ink shadow-[3px_3px_0_rgb(0_0_0/.3)] transition-colors hover:bg-white"
+                    className="flex items-center gap-3 rounded-[4px] bg-kertas p-3 text-ink shadow-[3px_3px_0_rgb(0_0_0/.3)] transition-colors hover:bg-lembar"
                   >
                     <span
                       className="grid size-10 shrink-0 place-items-center rounded-[3px] text-white"

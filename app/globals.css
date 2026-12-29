@@ -17,25 +17,33 @@
   --color-kertas-soft: #d9ccb4;
 
   --color-ink: #1c1c1e;
-  --color-ink-soft: #55575e;
-  --color-muted: #666a73;
-  --color-line: #ececef;
+  --color-ink-soft: #5a5346;
+  --color-muted: #665d4d;
+  --color-line: #e2d4b9;
   /* batas input/select/textarea, minimal 3:1 di latar terang (NF-09); `line` tetap untuk garis hias */
-  --color-isian: #8a8d95;
-  --color-canvas: #f6f5f2;
-  --color-sand: #e9e3d9;
+  --color-isian: #857a66;
+  --color-canvas: #f6ecd9;
+  /* lembar kertas di atas latar krem: kartu, isian, tabel */
+  --color-lembar: #fffaf0;
   --color-sky-deep: #1597f0;
   --color-sky-bright: #38cbf3;
 
   /* dashboard admin */
-  --color-mist: #efecf4;
-  --color-mist-deep: #e5e0ef;
-  --color-chip: #f2f2f5;
+  --color-chip: #f3e7cf;
   --color-ok: #1f7a46;
   --color-ok-soft: #e2f5e9;
   --color-wait: #94600f;
   --color-danger: #b8321f;
   --color-danger-soft: #fde9e5;
+
+  /* sudut kertas: hampir siku di seluruh situs */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --shadow-kertas: 0 1px 0 rgb(120 90 40 / 0.18), 0 16px 28px -22px rgb(60 40 10 / 0.5);
 
   --animate-float: float 7s ease-in-out infinite;
 
@@ -52,6 +60,12 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+@layer base {
+  main :is(h1, h2) {
+    font-family: var(--font-serif);
+  }
 }
 
 /* selama pesan mengambang tampil, gulir ke fokus papan ketik berhenti di atasnya */

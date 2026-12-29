@@ -22,9 +22,9 @@ type Pengguna = {
 };
 type Hasil = { total: number; perHalaman: number; daftar: Pengguna[] };
 
-const pil = "inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold";
+const pil = "inline-flex h-6 items-center rounded-[3px] px-2.5 text-[11px] font-semibold";
 const tombol =
-  "h-9 rounded-full border border-line bg-white px-4 text-xs font-semibold transition-colors hover:border-ink disabled:pointer-events-none disabled:opacity-45";
+  "h-9 rounded-[3px] border border-line bg-lembar px-4 text-xs font-semibold transition-colors hover:border-ink disabled:pointer-events-none disabled:opacity-45";
 
 /** Cari, aktifkan atau nonaktifkan akun, dan atur peran admin (SKPL-F-18, UI-12). */
 export function KelolaPengguna() {
@@ -58,14 +58,14 @@ export function KelolaPengguna() {
           value={ketikan}
           onChange={(e) => setKetikan(e.target.value)}
           placeholder="Nama, username, atau email"
-          className="h-11 w-full rounded-full border border-isian bg-white pr-4 pl-11 text-base outline-none focus:border-ink sm:text-sm"
+          className="h-11 w-full rounded-[3px] border border-isian bg-lembar pr-4 pl-11 text-base outline-none focus:border-ink sm:text-sm"
         />
       </div>
       <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
       {q.gagal && !q.data ? (
         <GagalMuat pesan={q.gagal} muat={q.muat} />
       ) : !q.data ? (
-        <div role="status" className="h-64 animate-pulse rounded-[20px] bg-chip">
+        <div role="status" className="h-64 animate-pulse rounded-[4px] bg-chip">
           <span className="sr-only">Memuat pengguna…</span>
         </div>
       ) : q.data.daftar.length ? (

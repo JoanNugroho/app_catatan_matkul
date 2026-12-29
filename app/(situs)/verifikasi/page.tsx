@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { HalamanKertas } from "@/components/halaman-kertas";
 import { Kerangka } from "@/components/kerangka";
 import { VerifikasiDulu } from "@/components/verifikasi-dulu";
 import { penggunaSaatIni } from "@/lib/auth";
@@ -12,21 +13,16 @@ export const metadata: Metadata = { title: "Verifikasi Email", robots: { index: 
 
 export default function VerifikasiPage({ searchParams }: PageProps<"/verifikasi">) {
   return (
-    <div className="min-h-[70vh] bg-canvas">
-      <div className="mx-auto max-w-xl px-5 pt-12 pb-20">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Verifikasi email</h1>
-        <div className="mt-8">
-          <Suspense fallback={<Kerangka className="h-[300px] bg-white" />}>
+    <HalamanKertas judul="Verifikasi email" lebar="max-w-xl">
+          <Suspense fallback={<Kerangka className="h-[300px] bg-lembar" />}>
             <Isi searchParams={searchParams} />
           </Suspense>
-        </div>
-      </div>
-    </div>
+    </HalamanKertas>
   );
 }
 
 const tautan = (href: string, teks: string) => (
-  <Link href={href} className="rounded-full border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+  <Link href={href} className="rounded-[3px] border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
     {teks}
   </Link>
 );

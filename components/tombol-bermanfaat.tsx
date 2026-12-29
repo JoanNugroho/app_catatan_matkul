@@ -9,7 +9,7 @@ import { urlMasuk } from "@/lib/lanjut";
 import { api } from "./data-klien";
 
 const gaya =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold whitespace-nowrap transition-colors";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[3px] border px-5 text-sm font-semibold whitespace-nowrap transition-colors";
 
 /** Beri atau batalkan tanda "bermanfaat" (SKPL-F-14, AB-07). Tamu diarahkan masuk dulu (AB-06). */
 export function TombolBermanfaat({
@@ -37,7 +37,7 @@ export function TombolBermanfaat({
 
   if (!masuk) {
     return (
-      <Link href={urlMasuk(`/catatan/${id}`)} className={`${gaya} border-line bg-white hover:border-ink`}>
+      <Link href={urlMasuk(`/catatan/${id}`)} className={`${gaya} border-line bg-lembar hover:border-ink`}>
         <Heart size={18} aria-hidden /> Masuk untuk menilai
       </Link>
     );
@@ -67,10 +67,10 @@ export function TombolBermanfaat({
         aria-pressed={nilai.sudah}
         aria-disabled={proses}
         className={`${gaya} w-full ${
-          nilai.sudah ? "border-[#e5483b] bg-[#fde9e5] text-[#a6321f]" : "border-line bg-white hover:border-ink"
+          nilai.sudah ? "border-[#c43a28] bg-[#fde9e5] text-[#a6321f]" : "border-line bg-lembar hover:border-ink"
         }`}
       >
-        <Heart size={18} weight={nilai.sudah ? "fill" : "regular"} aria-hidden className="text-[#e5483b]" />
+        <Heart size={18} weight={nilai.sudah ? "fill" : "regular"} aria-hidden className="text-[#c43a28]" />
         Bermanfaat
         <span className="tabular-nums">{formatAngka(nilai.jumlah)}</span>
       </button>

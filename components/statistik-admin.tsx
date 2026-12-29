@@ -10,8 +10,8 @@ import { Bagian } from "./panel-admin";
 type Statistik = Awaited<ReturnType<typeof ambilStatistikAdmin>>;
 type Hari = Statistik["trenHarian"][number];
 
-const DATA = "#6f5bd0"; // satu warna untuk semua batang; identitasnya dari label
-const JALUR = "#e9e5f8";
+const DATA = "#b8701c"; // satu warna untuk semua batang; identitasnya dari label
+const JALUR = "#f1e3c6";
 const angka = (n: number) => n.toLocaleString("id-ID");
 const hariBulan = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -28,7 +28,7 @@ export function StatistikAdmin() {
         <div role="status" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <span className="sr-only">Memuat statistik…</span>
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[164px] animate-pulse rounded-[20px] bg-chip" />
+            <div key={i} className="h-[164px] animate-pulse rounded-[4px] bg-chip" />
           ))}
         </div>
       ) : (
@@ -160,7 +160,7 @@ function Kartu({
   const maks = Math.max(1, ...tren.map((h) => h[kolom]));
   const hari = pilih === null ? null : tren[pilih];
   return (
-    <div className="rounded-[20px] border border-line p-4">
+    <div className="rounded-[4px] border border-line p-4">
       <p className="text-xs font-medium text-ink-soft">{label}</p>
       <p className="mt-1 text-[28px] leading-tight font-bold tracking-tight">{angka(n)}</p>
       <div aria-hidden onPointerLeave={() => setPilih(null)} className="mt-3 flex h-12 items-end border-b border-line">

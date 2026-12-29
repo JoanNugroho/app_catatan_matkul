@@ -30,13 +30,13 @@ async function Penjaga({ children }: { children: React.ReactNode }) {
   const u = await penggunaSaatIni();
   if (u?.peran === "admin") return <ShellAdmin nama={u.nama}>{children}</ShellAdmin>;
   return (
-    <main className="grid min-h-screen place-items-center bg-mist p-5">
+    <main className="grid min-h-screen place-items-center bg-malam p-5">
       <EmptyState
         tingkat="h1"
         judul="Khusus admin"
         teks="Masuk dengan akun yang berperan admin untuk membuka dashboard."
         aksi={
-          <Link href={urlMasuk("/admin")} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+          <Link href={urlMasuk("/admin")} className="rounded-[3px] bg-ink px-5 py-2.5 text-sm font-semibold text-white">
             Masuk
           </Link>
         }

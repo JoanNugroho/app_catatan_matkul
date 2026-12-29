@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { CaretLeft } from "@phosphor-icons/react/dist/ssr";
 import { Suspense } from "react";
 import { FormUnggah } from "@/components/form-unggah";
+import { HalamanKertas } from "@/components/halaman-kertas";
 import { Kerangka } from "@/components/kerangka";
 import { MasukDulu } from "@/components/masuk-dulu";
 import { penggunaSaatIni } from "@/lib/auth";
@@ -16,22 +15,11 @@ export const metadata: Metadata = { title: "Ubah Catatan", robots: { index: fals
 
 export default function UbahCatatanPage({ params }: PageProps<"/catatan/[id]/ubah">) {
   return (
-    <div className="min-h-[70vh] bg-canvas">
-      <div className="mx-auto max-w-2xl px-5 pt-8 pb-20">
-        <Link href="/catatan-saya" className="inline-flex items-center gap-1 text-sm font-medium text-ink-soft hover:text-ink">
-          <CaretLeft aria-hidden /> Catatan saya
-        </Link>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Ubah catatan</h1>
-        <p className="mt-2 text-ink-soft">
-          Mengganti berkas membuat catatan ditinjau admin lagi. Mengubah keterangannya saja tidak.
-        </p>
-        <div className="mt-8">
-          <Suspense fallback={<Kerangka className="h-[560px] bg-white" />}>
+    <HalamanKertas judul="Ubah catatan" sub="Mengganti berkas membuat catatan ditinjau admin lagi. Mengubah keterangannya saja tidak." kembali={{ href: "/catatan-saya", label: "Catatan saya" }}>
+          <Suspense fallback={<Kerangka className="h-[560px] bg-lembar" />}>
             <Isi params={params} />
           </Suspense>
-        </div>
-      </div>
-    </div>
+    </HalamanKertas>
   );
 }
 

@@ -213,6 +213,9 @@ function SeksiBaruMasuk() {
   );
 }
 
+/** Gaya poster kartunya; yang krem dilewati karena latarnya juga krem. */
+const SAMPUL = [0, 2, 3, 0, 2];
+
 async function BaruMasuk() {
   await connection();
   const terbaru = await catatanTerbaru(5);
@@ -229,7 +232,7 @@ async function BaruMasuk() {
               className={`group gap-5 ${besar ? "block" : "grid grid-cols-[2fr_3fr] items-start lg:block"}`}
             >
               <span className="block overflow-hidden">
-                <SampulCatatan c={c} varian={i} className="transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+                <SampulCatatan c={c} varian={SAMPUL[i]} className="transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
               </span>
               <span className={`block ${besar ? "mt-5" : "lg:mt-4"}`}>
                 <span className="text-sm text-ink-soft">{formatTanggal(c.tanggal)}</span>

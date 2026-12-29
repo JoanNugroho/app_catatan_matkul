@@ -79,7 +79,7 @@ const URUTAN = [
 
 // 16px di HP: iOS memperbesar halaman kalau tulisan di isian lebih kecil dari itu
 const input =
-  "mt-1.5 w-full rounded-xl border border-isian bg-white px-3.5 text-base outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b] disabled:bg-canvas disabled:text-ink-soft disabled:opacity-100 sm:text-sm";
+  "mt-1.5 w-full rounded-xl border border-isian bg-lembar px-3.5 text-base outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#c43a28] disabled:bg-canvas disabled:text-ink-soft disabled:opacity-100 sm:text-sm";
 
 const denganMatkul = (isian: IsianUnggah, m: PilihanMatkul | undefined): IsianUnggah =>
   m ? { ...isian, matkul: m.slug, semester: String(m.semester) } : isian;
@@ -232,7 +232,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, ubah: lama, onSelesai }: Pr
       noValidate
       onSubmit={kirim}
       autoComplete="off"
-      className="rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)] sm:p-8"
+      className="rounded-2xl bg-lembar p-5 shadow-kertas sm:p-8"
     >
       <fieldset disabled={sibuk} className="min-w-0 space-y-5">
         <legend className="sr-only">Data catatan</legend>
@@ -373,7 +373,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, ubah: lama, onSelesai }: Pr
             ref={tombolKirim}
             type="submit"
             aria-disabled={sibuk}
-            className="h-11 shrink-0 rounded-full bg-ink px-6 text-sm font-semibold text-white hover:bg-black aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-ink"
+            className="h-11 shrink-0 rounded-[3px] bg-ink px-6 text-sm font-semibold text-white hover:bg-lampu hover:text-malam aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-ink"
           >
             {lama ? (sibuk ? "Menyimpan…" : "Simpan Perubahan") : sibuk ? "Mengunggah…" : "Unggah Catatan"}
           </button>
@@ -384,7 +384,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, ubah: lama, onSelesai }: Pr
                 tombolKirim.current?.focus(); // tombol ini segera hilang
                 batal.current?.abort();
               }}
-              className="h-11 shrink-0 rounded-full border border-line px-5 text-sm font-semibold hover:border-ink"
+              className="h-11 shrink-0 rounded-[3px] border border-line px-5 text-sm font-semibold hover:border-ink"
             >
               Batalkan
             </button>
@@ -486,7 +486,7 @@ function Konfirmasi({ terkirim, ubah, onLagi }: { terkirim: Terkirim; ubah: bool
     window.scrollTo({ top: 0 });
   }, []);
   return (
-    <div className="rounded-2xl bg-white p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,.05)]">
+    <div className="rounded-2xl bg-lembar p-8 text-center shadow-kertas">
       <StatusPill status={terkirim.status} />
       <h2 ref={judul} tabIndex={-1} className="mt-4 text-xl font-bold outline-none!">
         {ubah ? "Perubahan tersimpan" : "Catatanmu sudah terkirim"}
@@ -503,11 +503,11 @@ function Konfirmasi({ terkirim, ubah, onLagi }: { terkirim: Terkirim; ubah: bool
         <button
           type="button"
           onClick={onLagi}
-          className="h-10 rounded-full border border-line px-5 text-sm font-semibold hover:border-ink"
+          className="h-10 rounded-[3px] border border-line px-5 text-sm font-semibold hover:border-ink"
         >
           {ubah ? "Ubah lagi" : "Unggah catatan lain"}
         </button>
-        <Link href="/catatan-saya" className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white">
+        <Link href="/catatan-saya" className="inline-flex h-10 items-center rounded-[3px] bg-ink px-5 text-sm font-semibold text-white">
           Lihat Catatan Saya
         </Link>
       </div>

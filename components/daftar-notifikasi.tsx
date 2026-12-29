@@ -53,7 +53,7 @@ export function DaftarNotifikasi({ username }: { username: string }) {
     return (
       <div role="status" className="space-y-3">
         <span className="sr-only">Memuat notifikasi…</span>
-        <Kerangka jumlah={4} className="h-[84px] bg-white" />
+        <Kerangka jumlah={4} className="h-[84px] bg-lembar" />
       </div>
     );
   }
@@ -75,7 +75,7 @@ export function DaftarNotifikasi({ username }: { username: string }) {
           <button
             type="button"
             onClick={() => tandai()}
-            className="h-9 rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-ink"
+            className="h-9 rounded-[3px] border border-line bg-lembar px-4 text-sm font-semibold hover:border-ink"
           >
             Tandai Semua Dibaca
           </button>
@@ -88,7 +88,7 @@ export function DaftarNotifikasi({ username }: { username: string }) {
           return (
             <li
               key={n.id}
-              className={`flex gap-3.5 rounded-2xl p-4 shadow-[0_1px_2px_rgba(0,0,0,.05)] ${n.sudahDibaca ? "bg-white/60" : "bg-white"}`}
+              className={`flex gap-3.5 rounded-2xl p-4 shadow-kertas ${n.sudahDibaca ? "bg-lembar/60" : "bg-lembar"}`}
             >
               <span className={`grid size-10 shrink-0 place-items-center rounded-full ${warna}`}>
                 <Icon size={20} weight="fill" aria-hidden />
@@ -124,7 +124,7 @@ export function DaftarNotifikasi({ username }: { username: string }) {
                   )}
                 </p>
               </div>
-              {!n.sudahDibaca && <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-[#e5483b]" />}
+              {!n.sudahDibaca && <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-[#c43a28]" />}
             </li>
           );
         })}

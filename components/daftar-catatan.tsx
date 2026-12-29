@@ -59,7 +59,7 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
               setHalaman(1);
             }}
             placeholder="Cari judul atau topik"
-            className="h-11 w-full rounded-xl border border-isian bg-white pr-3 pl-10 text-sm outline-none placeholder:text-muted focus:border-ink"
+            className="h-11 w-full rounded-xl border border-isian bg-lembar pr-3 pl-10 text-sm outline-none placeholder:text-muted focus:border-ink"
           />
         </div>
         <label className="flex items-center gap-2 text-sm text-ink-soft">
@@ -70,7 +70,7 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
               setUrut(e.target.value as keyof typeof URUTAN);
               setHalaman(1);
             }}
-            className="h-11 rounded-xl border border-isian bg-white px-3 text-sm font-medium text-ink outline-none focus:border-ink"
+            className="h-11 rounded-xl border border-isian bg-lembar px-3 text-sm font-medium text-ink outline-none focus:border-ink"
           >
             {Object.entries(URUTAN).map(([k, v]) => (
               <option key={k} value={k}>
@@ -84,7 +84,7 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
       {hasil.length ? (
         // jarak gulirnya menyisakan tempat untuk isian cari dan urutan di atas daftar
         <DaftarBerhalaman halaman={hal.halaman} total={hal.total} onPilih={setHalaman} className="mt-5 scroll-mt-40">
-          <div className="space-y-3">
+          <div className="space-y-4">
             {hal.data.map((c) => (
               <KartuCatatan key={c.id} catatan={c} />
             ))}

@@ -180,7 +180,7 @@ export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => v
             type="button"
             onClick={tutupSendiri}
             aria-label="Tutup pesan"
-            className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/70"
+            className="grid size-8 shrink-0 place-items-center rounded-[3px] hover:bg-lembar/70"
           >
             <X size={16} weight="bold" aria-hidden />
           </button>
@@ -195,7 +195,7 @@ export function GagalMuat({ pesan, muat }: { pesan: string; muat: () => unknown 
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
       <WarningCircle size={18} weight="fill" aria-hidden />
       Gagal memuat: {pesan}
-      <button type="button" onClick={() => muat()} className="ml-auto h-8 rounded-full bg-white px-3 text-xs font-semibold text-ink">
+      <button type="button" onClick={() => muat()} className="ml-auto h-8 rounded-[3px] bg-lembar px-3 text-xs font-semibold text-ink">
         Coba lagi
       </button>
     </div>

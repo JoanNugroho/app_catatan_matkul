@@ -71,7 +71,7 @@ export function TumpukanLangkah({ langkah }: { langkah: Langkah[] }) {
       <div aria-hidden className="tumpukan-penanda">
         <div>
           {langkah.map((l, i) => (
-            <p key={l.judul} className={`relative flex gap-4 border-t border-kertas/15 py-3.5 text-sm font-semibold transition-colors ${i === aktif ? "text-kertas" : "text-kertas/45"}`}>
+            <p key={l.judul} className={`relative flex gap-4 border-t border-kertas/15 py-3.5 text-sm font-semibold transition-colors ${i === aktif ? "text-kertas" : "text-kertas/55"}`}>
               <span className="tabular-nums">0{i + 1}</span> {l.judul}
               <span data-garis className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-lampu" style={{ transform: "scaleX(0)" }} />
             </p>

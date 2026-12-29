@@ -45,7 +45,7 @@ export function TombolUnduh({ id, tipe, ukuran, saran }: { id: string; tipe: Tip
         download
         onClick={unduh}
         aria-disabled={sibuk}
-        className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold whitespace-nowrap text-white hover:bg-black aria-disabled:opacity-60"
+        className="flex h-11 items-center justify-center gap-2 rounded-[3px] bg-ink px-5 text-sm font-semibold whitespace-nowrap text-white hover:bg-lampu hover:text-malam aria-disabled:opacity-60"
       >
         <DownloadSimple size={18} weight="bold" aria-hidden />
         {sibuk ? `Mengunduh… ${ukuran ? Math.floor((diterima / ukuran) * 100) : 0}%` : `Unduh ${tipe.toUpperCase()} · ${formatUkuran(ukuran)}`}

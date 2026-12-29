@@ -45,7 +45,7 @@ export function VerifikasiDulu({
             type="button"
             onClick={kirimUlang}
             disabled={proses}
-            className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+            className="rounded-[3px] bg-ink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
           >
             {proses ? "Mengirim…" : "Kirim ulang tautan"}
           </button>

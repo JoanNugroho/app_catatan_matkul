@@ -1,26 +1,23 @@
 import Link from "next/link";
-import { Sparkle } from "./pastel";
 
 export const JUDUL_TIDAK_DITEMUKAN = "Halaman tidak ditemukan";
 
 /** Isi halaman 404, tanpa navbar dan footer supaya bisa dipakai di dalam layout situs. */
 export function TidakDitemukan() {
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center bg-canvas px-5 text-center">
-      <div className="relative h-24 w-32" aria-hidden>
-        <Sparkle className="absolute top-0 left-6 size-16" color="#38cbf3" />
-        <Sparkle className="absolute right-0 bottom-0 size-10" color="#f3b4bd" />
-        <Sparkle className="absolute bottom-2 left-0 size-6" color="#f6d27c" />
-      </div>
-      <h1 className="mt-8 text-3xl font-extrabold tracking-tight">
+    <div className="halaman-malam flex min-h-[calc(75vh+14rem)] flex-col items-center justify-center px-5 pb-20 text-center">
+      <p aria-hidden className="font-poster text-[42vw] leading-none text-lampu sm:text-[260px]">
+        404
+      </p>
+      <h1 className="mt-6 font-serif text-3xl font-bold tracking-tight text-balance sm:text-[44px]">
         Halaman ini belum ada catatannya
       </h1>
-      <p className="mt-2 max-w-md text-ink-soft">
+      <p className="mt-3 max-w-md text-kertas-soft">
         Mungkin tautannya salah ketik, atau catatannya sudah dipindah.
       </p>
       <Link
         href="/matkul"
-        className="mt-6 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-semibold text-white"
+        className="mt-6 inline-flex h-11 items-center rounded-[3px] bg-lampu px-6 text-sm font-semibold text-malam transition-colors hover:bg-kertas"
       >
         Lihat semua mata kuliah
       </Link>

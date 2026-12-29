@@ -97,7 +97,7 @@ function Percobaan({
         <button
           type="button"
           onClick={ulangi}
-          className="h-10 rounded-full border border-line bg-white px-5 text-sm font-semibold hover:border-ink"
+          className="h-10 rounded-[3px] border border-line bg-lembar px-5 text-sm font-semibold hover:border-ink"
         >
           Coba lagi
         </button>
@@ -108,7 +108,7 @@ function Percobaan({
   const siap = tipe === "pdf" ? rasio.length > 0 : Boolean(blob);
   return (
     <div className={`flex flex-col overflow-hidden rounded-2xl border border-line ${className}`}>
-      <div className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-line bg-white pr-1.5 pl-4 text-sm">
+      <div className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-line bg-lembar pr-1.5 pl-4 text-sm">
         <p className="tabular-nums text-ink-soft">
           {!siap ? "Pratinjau" : tipe === "pdf" ? `Halaman ${halaman} dari ${rasio.length}` : "Gambar"}
         </p>
@@ -170,7 +170,7 @@ function TombolZum({
       title={label}
       aria-disabled={mentok}
       onClick={onClick}
-      className="grid size-10 place-items-center rounded-full hover:bg-canvas aria-disabled:cursor-default aria-disabled:opacity-35 aria-disabled:hover:bg-transparent"
+      className="grid size-10 place-items-center rounded-[3px] hover:bg-canvas aria-disabled:cursor-default aria-disabled:opacity-35 aria-disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -217,7 +217,7 @@ function Gambar({ blob, judul, onGagal }: { blob: Blob; judul: string; onGagal: 
       ref={pasang}
       alt={`Foto catatan ${judul}`}
       onError={() => onGagal({ ok: false, alasan: "rusak", pesan: "Gambar ini rusak, jadi tidak bisa ditampilkan." })}
-      className="block w-full rounded-lg bg-white"
+      className="block w-full bg-white"
     />
   );
 }

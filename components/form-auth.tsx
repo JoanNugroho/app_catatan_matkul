@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { jalurAman, urlDaftar, urlMasuk } from "@/lib/lanjut";
 
 const input =
-  "mt-1.5 h-11 w-full rounded-xl border border-isian bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
+  "mt-1.5 h-11 w-full rounded-xl border border-isian bg-lembar px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#c43a28]";
 
 const FIELD = {
   nama: { label: "Nama lengkap", type: "text", autoComplete: "name" },
@@ -69,7 +69,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
     <form
       noValidate
       onSubmit={onSubmit}
-      className="space-y-5 rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.05)] sm:p-8"
+      className="space-y-5 rounded-2xl bg-lembar p-6 shadow-kertas sm:p-8"
     >
       {fields.map((name) => {
         const f = FIELD[name];
@@ -143,7 +143,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
       <button
         type="submit"
         disabled={proses}
-        className="h-11 w-full rounded-full bg-ink text-sm font-semibold text-white hover:bg-black disabled:opacity-60"
+        className="h-11 w-full rounded-[3px] bg-ink text-sm font-semibold text-white hover:bg-lampu hover:text-malam disabled:opacity-60"
       >
         {proses ? "Memproses…" : daftar ? "Buat akun" : "Masuk"}
       </button>
