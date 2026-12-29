@@ -81,7 +81,7 @@ Hasil pengecekan Desember 2026. Cek ulang di kode sebelum mengandalkannya, dan p
 - **API sudah ada, halamannya belum:** S&K (F-21), hasil verifikasi email (F-02), lupa/reset sandi (F-04), edit profil (F-05), kelola pengguna (F-18), notifikasi (F-20), badge (F-22), leaderboard bulanan (F-23), statistik admin (F-24).
 - **Foto profil** disimpan di database (`foto_profil`), bukan penyimpanan objek, sampai layanan penyimpanan diputuskan (SKPL 10.2).
 - **Berkas catatan** disimpan di folder `STORAGE_DIR` (bawaan `.data/berkas`), jadi hosting tanpa disk tetap butuh penyimpanan objek (SKPL 10.2). Berkas catatan Dihapus dibersihkan setelah 30 hari oleh `bersihkanBerkasTerhapus`, yang jalan saat ada catatan lain dihapus atau dimoderasi, bukan terjadwal.
-- **README menyebut Supabase Auth dan Typesense**, tetapi kode memakai auth sendiri (scrypt + tabel `sesi`) dan pencarian memakai query PostgreSQL/Drizzle (`lib/pencarian.ts`) tanpa Typesense. Konfirmasi ke tim sebelum menambah salah satunya.
+- **Supabase Auth dan Typesense** pernah tercantum di README, tetapi tidak dipakai: kode memakai auth sendiri (scrypt + tabel `sesi`) dan pencarian memakai query PostgreSQL/Drizzle (`lib/pencarian.ts`). Konfirmasi ke tim sebelum menambah salah satunya.
 
 Mengubah nama status, kategori, atau algoritma hash menyentuh data yang sudah ada. Buat migrasi yang memetakan nilai lama ke nilai baru, dan untuk hash pastikan akun lama tetap bisa login (verifikasi format lama, lalu hash ulang saat login berhasil).
 
