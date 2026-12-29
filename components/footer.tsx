@@ -45,6 +45,11 @@ export function Footer() {
                 Cara kerja
               </Link>
             </li>
+            <li>
+              <Link href="/syarat" className="hover:text-lampu">
+                Syarat dan ketentuan
+              </Link>
+            </li>
           </ul>
         </div>
       </div>

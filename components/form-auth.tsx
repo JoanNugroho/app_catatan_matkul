@@ -88,7 +88,11 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
               className="mt-0.5 size-4 shrink-0 accent-ink"
             />
             <span>
-              Aku setuju dengan syarat dan ketentuan: catatan yang kubagikan karya sendiri, bukan buatan AI, dan
+              Aku setuju dengan{" "}
+              <Link href="/syarat" target="_blank" className="font-semibold text-ink underline underline-offset-2">
+                syarat dan ketentuan
+              </Link>
+              : catatan yang kubagikan karya sendiri, bukan buatan AI, dan
               tidak diperjualbelikan.
             </span>
           </label>
