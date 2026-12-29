@@ -33,6 +33,18 @@ export function bolehLihat(
   return catatan.status !== "Dihapus" && u?.id === catatan.penulis;
 }
 
+/** Simpan unggahan baru; berstatus Menunggu sampai disetujui admin (AB-02). Pemanggil sudah memvalidasi pernyataannya (AB-01). */
+export async function simpanCatatanBaru(
+  conn: Db,
+  isi: Omit<typeof c.$inferInsert, "status" | "pernyataanKaryaSendiri">,
+) {
+  const [row] = await conn
+    .insert(c)
+    .values({ ...isi, status: "Menunggu", pernyataanKaryaSendiri: true })
+    .returning({ id: c.id, status: c.status, tipeBerkas: c.tipeBerkas, ukuranByte: c.ukuranByte });
+  return row;
+}
+
 /**
  * Kunci baris catatan sampai transaksi selesai, supaya aksi yang datang bersamaan bergiliran.
  * Yang tidak boleh melihatnya mendapat 404, sama seperti catatan yang tidak ada (AB-02).

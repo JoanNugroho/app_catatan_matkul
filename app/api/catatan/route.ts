@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { balas } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { buatKunciBerkas, hapusBerkas, simpanBerkas, validasiDanProsesBerkas } from "@/lib/berkas";
-import { pastikanMatkulAktif, pastikanTerverifikasi } from "@/lib/catatan";
+import { pastikanMatkulAktif, pastikanTerverifikasi, simpanCatatanBaru } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { adaParamPencarian, cariCatatan, parseFilterCatatan } from "@/lib/pencarian";
 import { periksa, SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
@@ -145,32 +145,22 @@ async function unggah(req: Request, penulisId: number) {
   await simpanBerkas(kunci, proses.buffer);
 
   try {
-    const [row] = await conn
-      .insert(c)
-      .values({
-        id,
-        judul: d.judul,
-        ringkasan: (d.deskripsi || d.judul).slice(0, 160),
-        deskripsi: d.deskripsi,
-        tahunAjaran: d.tahunAjaran,
-        matkul: d.matkul,
-        penulis: penulisId,
-        pertemuan: d.pertemuan,
-        tag: d.tag,
-        status: "Menunggu",
-        pathBerkas: kunci,
-        namaBerkasAsli: proses.namaAsli,
-        tipeBerkas: proses.tipe,
-        ukuranByte: proses.ukuranByte,
-        pernyataanKaryaSendiri: true,
-        isi: [],
-      })
-      .returning({
-        id: c.id,
-        status: c.status,
-        tipeBerkas: c.tipeBerkas,
-        ukuranByte: c.ukuranByte,
-      });
+    const row = await simpanCatatanBaru(conn, {
+      id,
+      judul: d.judul,
+      ringkasan: (d.deskripsi || d.judul).slice(0, 160),
+      deskripsi: d.deskripsi,
+      tahunAjaran: d.tahunAjaran,
+      matkul: d.matkul,
+      penulis: penulisId,
+      pertemuan: d.pertemuan,
+      tag: d.tag,
+      pathBerkas: kunci,
+      namaBerkasAsli: proses.namaAsli,
+      tipeBerkas: proses.tipe,
+      ukuranByte: proses.ukuranByte,
+      isi: [],
+    });
 
     return Response.json(
       {
