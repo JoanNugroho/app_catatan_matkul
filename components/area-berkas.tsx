@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { FileJpg, FilePdf, FilePng, File as FileUmum, UploadSimple } from "@phosphor-icons/react/dist/ssr";
 import { formatUkuran } from "@/lib/format";
 
@@ -33,9 +33,19 @@ export function AreaBerkas({
   onHapus: () => void;
 }) {
   const [seret, setSeret] = useState(false);
+  const isian = useRef<HTMLInputElement>(null);
   const pilih = useEffectEvent((daftar: File[]) => {
     if (!nonaktif) onPilih(daftar);
   });
+
+  // Di koneksi lambat, berkas bisa sudah dipilih sebelum React siap, dan onChange-nya tidak pernah terpanggil.
+  // Setelah diambil isiannya kosong, jadi efek yang berjalan lagi tidak memilihnya dua kali.
+  useEffect(() => {
+    const el = isian.current;
+    if (!el?.files?.length) return;
+    pilih([...el.files]);
+    el.value = "";
+  }, []);
 
   // Berkas boleh dilepas di mana saja di halaman. Tanpa ini, lepasan yang meleset dari area
   // membuat peramban membuka berkasnya dan semua isian hilang.
@@ -86,6 +96,7 @@ export function AreaBerkas({
         }`}
       >
         <input
+          ref={isian}
           id={id}
           type="file"
           accept={TERIMA}
