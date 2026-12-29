@@ -6,7 +6,7 @@ import { useState } from "react";
 import { jalurAman } from "@/lib/lanjut";
 
 const input =
-  "mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
+  "mt-1.5 h-11 w-full rounded-xl border border-isian bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
 
 const FIELD = {
   nama: { label: "Nama lengkap", type: "text", autoComplete: "name" },

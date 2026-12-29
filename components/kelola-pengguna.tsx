@@ -58,7 +58,7 @@ export function KelolaPengguna() {
           value={ketikan}
           onChange={(e) => setKetikan(e.target.value)}
           placeholder="Nama, username, atau email"
-          className="h-11 w-full rounded-full border border-line bg-white pr-4 pl-11 text-base outline-none focus:border-ink sm:text-sm"
+          className="h-11 w-full rounded-full border border-isian bg-white pr-4 pl-11 text-base outline-none focus:border-ink sm:text-sm"
         />
       </div>
       <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />

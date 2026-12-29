@@ -168,7 +168,7 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
         <Form
           role="search"
           action="/cari"
-          className="mt-6 hidden h-10 items-center gap-2 rounded-full bg-white px-3.5 focus-within:outline-2 focus-within:outline-ink lg:flex"
+          className="mt-6 hidden h-10 items-center gap-2 rounded-full border border-isian bg-white px-3.5 focus-within:outline-2 focus-within:outline-ink lg:flex"
         >
           <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-ink-soft" />
           <input
@@ -507,7 +507,7 @@ function KartuPastel({
               autoFocus
               rows={2}
               maxLength={300}
-              className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs outline-none focus:border-ink"
+              className="mt-1.5 w-full rounded-xl border border-isian bg-white px-3 py-2 text-xs outline-none focus:border-ink"
             />
             <div className="mt-2 flex gap-1.5">
               <button
@@ -789,7 +789,7 @@ export function ModerasiCatatan() {
 /* ---------------- Mata kuliah ---------------- */
 
 const masukan =
-  "mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger";
+  "mt-1.5 h-10 w-full rounded-xl border border-isian bg-white px-3 text-sm font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger";
 
 function Isian({ label, name, galat, children }: { label: string; name: string; galat?: string; children: React.ReactNode }) {
   return (
@@ -1120,7 +1120,7 @@ function BarisSemester({ s, aksi }: { s: Semester; aksi: Aksi }) {
           aria-label={`Nama semester ${s.nomor}`}
           aria-invalid={Boolean(galat.nama)}
           aria-describedby={galat.nama ? galatId : undefined}
-          className="h-9 w-full max-w-60 rounded-full border border-line bg-white px-4 text-sm outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-60"
+          className="h-9 w-full max-w-60 rounded-full border border-isian bg-white px-4 text-sm outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-60"
         />
         <span className="inline-flex h-7 items-center rounded-full bg-chip px-2.5 text-[11px] font-semibold text-ink-soft">
           {s.jumlahMatkul} mata kuliah

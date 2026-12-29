@@ -96,7 +96,7 @@ export default async function CatatanPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className="rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider text-white"
-                    style={{ background: p.base }}
+                    style={{ background: p.dark }}
                   >
                     {m.kode} · P{c.pertemuan}
                   </span>

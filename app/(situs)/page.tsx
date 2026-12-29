@@ -152,7 +152,7 @@ async function CatatanUnggulan() {
             <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
             <span className="truncate">{u.nama}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#c2452f]">
+          <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#a6321f]">
             <Heart weight="fill" aria-hidden /> {c.disukai}
           </span>
         </span>

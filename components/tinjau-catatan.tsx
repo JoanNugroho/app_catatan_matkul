@@ -268,7 +268,7 @@ function Keputusan({
                   const t = e.currentTarget;
                   t.setCustomValidity(t.value.trim() ? "" : "Isi alasannya dulu. Alasan ini dikirim ke kontributor.");
                 }}
-                className="mt-1.5 block w-full rounded-xl border border-line bg-white px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
+                className="mt-1.5 block w-full rounded-xl border border-isian bg-white px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
               />
               <div className="mt-3 flex justify-end gap-3">
                 <button

@@ -51,7 +51,7 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Cari judul atau topik"
-            className="h-11 w-full rounded-xl border border-line bg-white pr-3 pl-10 text-sm outline-none placeholder:text-muted focus:border-ink"
+            className="h-11 w-full rounded-xl border border-isian bg-white pr-3 pl-10 text-sm outline-none placeholder:text-muted focus:border-ink"
           />
         </div>
         <label className="flex items-center gap-2 text-sm text-ink-soft">
@@ -59,7 +59,7 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
           <select
             value={urut}
             onChange={(e) => setUrut(e.target.value as keyof typeof URUTAN)}
-            className="h-11 rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-ink"
+            className="h-11 rounded-xl border border-isian bg-white px-3 text-sm font-medium text-ink outline-none focus:border-ink"
           >
             {Object.entries(URUTAN).map(([k, v]) => (
               <option key={k} value={k}>

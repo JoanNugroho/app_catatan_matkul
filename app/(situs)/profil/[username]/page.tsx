@@ -162,7 +162,7 @@ export default async function ProfilPage({
                     return pertama ? (
                       <div
                         key={c.id}
-                        className="flex flex-col rounded-2xl bg-[#e5483b] p-4 text-white"
+                        className="flex flex-col rounded-2xl bg-[#c43a28] p-4 text-white"
                       >
                         <div className="flex h-28 justify-center">
                           <SampulCatatan catatan={c} className="-mt-1 rotate-6" />
@@ -170,7 +170,7 @@ export default async function ProfilPage({
                         <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold">
                           {c.judul}
                         </p>
-                        <p className="text-xs text-white/80">{m.nama}</p>
+                        <p className="text-xs text-white/90">{m.nama}</p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           <Link
                             href={`/catatan/${c.id}`}
@@ -196,7 +196,7 @@ export default async function ProfilPage({
                           {c.judul}
                         </p>
                         <p className="text-xs text-muted">{m.nama}</p>
-                        <span className="mt-3 w-fit rounded-full bg-[#e5483b] px-3 py-1.5 text-xs font-semibold text-white">
+                        <span className="mt-3 w-fit rounded-full bg-[#c43a28] px-3 py-1.5 text-xs font-semibold text-white">
                           Baca catatan
                         </span>
                       </Link>

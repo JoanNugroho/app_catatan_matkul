@@ -19,7 +19,7 @@ export const PALET: Record<Warna, Palet> = {
   amber: {
     base: "#e9ac2c",
     light: "#f6d27c",
-    dark: "#a9761a",
+    dark: "#8c6112",
     soft: "#fdf3dc",
     glow: "rgba(233,172,44,.35)",
   },

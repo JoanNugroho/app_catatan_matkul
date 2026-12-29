@@ -14,7 +14,7 @@ type Props = {
 };
 
 const pilihan =
-  "mt-1 h-11 w-full min-w-0 rounded-xl border border-line bg-white px-3 text-base text-ink outline-none focus:border-ink sm:text-sm";
+  "mt-1 h-11 w-full min-w-0 rounded-xl border border-isian bg-white px-3 text-base text-ink outline-none focus:border-ink sm:text-sm";
 
 /** Kotak pencarian, saringan, dan urutan. Mengubah saringan langsung memuat hasil baru dari halaman pertama. */
 export function PanelCari({ awal, matkul, semester, tahunAjaran }: Props) {
@@ -84,7 +84,7 @@ export function PanelCari({ awal, matkul, semester, tahunAjaran }: Props) {
             value={isian.q ?? ""}
             onChange={(e) => setIsian({ ...isian, q: e.target.value })}
             placeholder="mis. normalisasi basis data"
-            className="h-12 w-full rounded-xl border border-line bg-white pr-3 pl-11 text-base outline-none placeholder:text-muted focus:border-ink sm:text-sm"
+            className="h-12 w-full rounded-xl border border-isian bg-white pr-3 pl-11 text-base outline-none placeholder:text-muted focus:border-ink sm:text-sm"
           />
         </div>
         <button

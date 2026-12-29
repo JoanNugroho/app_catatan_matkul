@@ -82,7 +82,7 @@ export function AreaBerkas({
       </label>
       <div
         className={`relative mt-1.5 rounded-xl border-2 border-dashed transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#1597f0] ${
-          seret && !nonaktif ? "border-ink bg-canvas" : galat ? "border-[#e5483b]" : "border-[#d8d6d0]"
+          seret && !nonaktif ? "border-ink bg-canvas" : galat ? "border-[#e5483b]" : "border-isian"
         }`}
       >
         <input

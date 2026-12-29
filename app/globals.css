@@ -16,8 +16,10 @@
 
   --color-ink: #1c1c1e;
   --color-ink-soft: #55575e;
-  --color-muted: #8a8d95;
+  --color-muted: #666a73;
   --color-line: #ececef;
+  /* batas input/select/textarea, minimal 3:1 di latar terang (NF-09); `line` tetap untuk garis hias */
+  --color-isian: #8a8d95;
   --color-canvas: #f6f5f2;
   --color-sand: #e9e3d9;
   --color-sky-deep: #1597f0;
@@ -233,7 +235,7 @@ button.kartu {
   gap: 6px;
 }
 .kartu[aria-current="page"] {
-  color: var(--color-lampu-tua);
+  color: #8a5312;
   text-decoration: underline wavy rgb(184 112 28 / 0.7);
   text-underline-offset: 4px;
 }
