@@ -68,19 +68,23 @@ export async function catatKeputusan(
 }
 
 /** Tutup semua laporan yang masih terbuka dan beri tahu pelapornya (SKPL-F-17). */
-export async function tutupLaporan(tx: Db, catatan: { id: string; judul: string }, status: "Ditindaklanjuti" | "Ditolak") {
+export async function tutupLaporan(
+  tx: Db,
+  catatan: { id: string; judul: string },
+  status: "Ditindaklanjuti" | "Ditolak",
+  hasil = status === "Ditolak" ? "Admin tidak menemukan pelanggaran." : "Admin sudah menindaklanjutinya.",
+) {
   const rows = await tx
     .update(lap)
     .set({ status })
     .where(and(eq(lap.catatan, catatan.id), eq(lap.status, "Terbuka")))
     .returning({ pelapor: lap.pelapor });
-  const hasil = status === "Ditolak" ? "tidak menemukan pelanggaran" : "sudah menindaklanjutinya";
   await kirimNotifikasi(
     tx,
     rows.map((r) => ({
       pengguna: r.pelapor,
       jenis: "laporan_selesai" as const,
-      pesan: `Laporanmu untuk catatan "${catatan.judul}" selesai ditinjau. Admin ${hasil}.`,
+      pesan: `Laporanmu untuk catatan "${catatan.judul}" selesai ditinjau. ${hasil}`,
       catatan: catatan.id,
     })),
   );
@@ -147,7 +151,7 @@ export async function hapusSendiri(penggunaId: number, catatanId: string) {
     if (row.status === "Dihapus") throw tidakDitemukan("Catatan");
     if (row.penulis !== penggunaId) throw new GalatAturan(403, "Kamu hanya bisa menghapus catatanmu sendiri.");
     await tx.update(c).set({ status: "Dihapus", diperbarui: new Date() }).where(eq(c.id, catatanId));
-    await tutupLaporan(tx, row, "Ditindaklanjuti");
+    await tutupLaporan(tx, row, "Ditindaklanjuti", "Catatannya sudah dihapus oleh penulisnya.");
   });
 }
 

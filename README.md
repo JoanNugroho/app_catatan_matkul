@@ -70,7 +70,7 @@ Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #10 dan #11 digabung. 
 | F-12 | Pratinjau | ✅ | Semua halaman PDF atau gambar tampil di halaman detail tanpa mengunduh, bisa diperbesar, beserta metadata, kontributor, jumlah suka, dan jumlah unduhan. Tamu mendapat ajakan masuk (mengikuti `IZINKAN_PRATINJAU_TAMU`). API `GET /api/catatan/[id]/berkas` | - |
 | F-13 | Unduh | ✅ | Tombol unduh dengan jenis dan ukuran berkas, jumlah unduhan di halaman langsung bertambah, API `GET /api/catatan/[id]/unduh`, penghitung `jumlahUnduhan`, dan tabel `riwayat_unduhan` | - |
 | F-14 | Rating "bermanfaat" | ✅ | Tombol beri/batal di halaman detail, satu per pengguna per catatan, tidak tersedia untuk catatan sendiri | - |
-| F-15 | Lapor catatan | ✅ | Kategori SKPL, satu laporan per pengguna per catatan, keterangan wajib untuk "lainnya" | - |
+| F-15 | Lapor catatan | ✅ | Kategori SKPL, satu laporan per pengguna per catatan, tidak untuk catatan sendiri, keterangan wajib untuk "lainnya" | - |
 | F-16 | Antrean moderasi | ✅ | Pratinjau berkas, metadata, dan riwayat keputusan satu layar dengan tombol Setujui dan Tolak (`/admin/catatan/[id]`), alasan penolakan wajib, log keputusan, urut dari yang terlama | - |
 | F-17 | Penanganan laporan | ✅ | Kelompok per catatan, sembunyi otomatis saat ≥ 3 laporan, alasan wajib, notifikasi ke pelapor dan kontributor | - |
 | F-19 | Kelola matkul/semester | ✅ | Tambah, ubah, nonaktifkan; matkul yang punya catatan tidak bisa dihapus | - |
@@ -201,7 +201,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 - Berkas maksimal **10 MB**, format **PDF, JPG, JPEG, PNG**; tipe diperiksa dari isi berkas, bukan hanya ekstensi.
 - Hanya catatan buatan sendiri; konten buatan chatbot AI dan materi berhak cipta pihak lain dilarang.
 - Catatan baru dan catatan yang berkasnya diganti wajib lewat moderasi sebelum tampil publik. Kalau penulis mengubah catatan saat admin meninjau, keputusan admin ditolak (409) sampai versi terbarunya dilihat.
-- Satu rating dan satu laporan per pengguna per catatan; kontributor tidak bisa menilai catatannya sendiri.
+- Satu rating dan satu laporan per pengguna per catatan; kontributor tidak bisa menilai atau melaporkan catatannya sendiri.
 - Catatan dengan **≥ 3 laporan terbuka** otomatis disembunyikan sampai ditinjau admin.
 - Penolakan, penyembunyian, dan penghapusan oleh admin wajib disertai alasan.
 - Mata kuliah yang masih punya catatan hanya bisa dinonaktifkan, tidak dihapus.
@@ -335,6 +335,6 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | `/api/pengguna/[username]/badge` | GET | publik (badge & progres, tanpa email) |
 | `/api/leaderboard` (`?bulan=YYYY-MM&periode=semua&batas=10`) | GET | publik (10 besar bulanan, hanya catatan disetujui) |
 | `/api/admin/statistik` (`?hari=30`) | GET | admin |
-| `/api/laporan` (`?status=`) | GET per catatan / POST | admin / login |
+| `/api/laporan` (`?status=`) | GET per catatan / POST | admin / login (bukan untuk catatan sendiri) |
 
 \* catatan yang belum disetujui hanya bisa dibaca admin dan penulisnya; yang dihapus hanya admin.
