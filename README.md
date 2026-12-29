@@ -45,7 +45,7 @@ Urutan pengerjaan: semua **M** dulu sampai stabil, lalu **S**, lalu **C**. Kalau
 
 ## Status Pengerjaan
 
-Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
+Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #6 dan #7 digabung. Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
 
 | Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
 | --- | --- | --- | --- | --- |
@@ -65,8 +65,8 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 | F-06 | Unggah catatan | ✅ | Form unggah di `/kirim`: area seret-lepas, berkas PDF/JPG/PNG ≤ 10 MB dicek magic bytes-nya di klien dan server, metadata, pernyataan karya sendiri, progres unggah, dan bisa diulang tanpa isi ulang kalau koneksi putus | - |
 | F-07 | Edit/hapus milik sendiri | 🟡 | API `GET /api/catatan/saya`, edit metadata, ganti berkas atau isi (kembali ke antrean moderasi), hapus catatan; berkasnya dibersihkan setelah 30 hari | Halaman Catatan Saya, form edit, tombol hapus di frontend |
 | F-09 | Jelajah per matkul/semester | ✅ | Daftar 200 matkul, saring per semester, jumlah catatan disetujui dihitung dari DB di halaman publik, API `/api/matkul`, dan `/api/semester` | - |
-| F-10 | Pencarian kata kunci | 🟡 | API pencarian DB (`GET /api/catatan/cari` & `/api/catatan?q=`) lintas judul, deskripsi, tag, dan matkul + saran saat kosong | Kotak pencarian di header dan halaman hasil di frontend |
-| F-11 | Filter dan urutan | 🟡 | API filter matkul, semester, tahun ajaran, tipe berkas; urut terbaru/rating/unduhan; paginasi 20 per halaman | Panel filter, pilihan urutan, navigasi halaman di frontend |
+| F-10 | Pencarian kata kunci | 🟡 | API pencarian DB (`GET /api/catatan/cari` & `/api/catatan?q=`) lintas judul, deskripsi, tag, dan matkul + saran saat kosong; kotak cari di `/matkul` menampilkan catatan terbaru yang cocok | Kotak pencarian di header dan halaman hasil lengkap di frontend |
+| F-11 | Filter dan urutan | 🟡 | API filter matkul, semester, tahun ajaran, tipe berkas; urut terbaru/rating/unduhan; paginasi 20 per halaman. Di halaman: saring semester di `/matkul`, urutan pertemuan/terbaru/suka di halaman matkul | Filter matkul, tahun ajaran, dan tipe berkas, urutan unduhan, navigasi halaman di frontend |
 | F-12 | Pratinjau | 🟡 | API akses berkas inline (`GET /api/catatan/[id]/berkas`) dan detail metadata di `/api/catatan/[id]` | Penampil PDF/gambar di halaman detail frontend |
 | F-13 | Unduh | 🟡 | API unduh berkas (`GET /api/catatan/[id]/unduh`), penghitung `jumlahUnduhan`, dan tabel `riwayat_unduhan` | Tombol unduh dan jumlah unduhan di frontend |
 | F-14 | Rating "bermanfaat" | 🟡 | Tabel `rating` dan API `GET/POST/DELETE /api/catatan/[id]/rating` (satu per pengguna, tolak catatan sendiri) | Tombol "Bermanfaat" beri/batal di frontend |
@@ -94,6 +94,12 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 | F-22 | Badge | 🟡 | Tabel `badge`/`pengguna_badge`, evaluasi otomatis (hanya catatan disetujui), API `/api/badge` & `/api/pengguna/[username]/badge` | Tampilan badge di halaman profil |
 | F-23 | Leaderboard | 🟡 | API `GET /api/leaderboard` peringkat 10 besar per bulan dari database (hanya catatan disetujui) | Tampilan leaderboard dari API di halaman Kontributor |
 | F-24 | Dasbor statistik admin | 🟡 | API `GET /api/admin/statistik` 30 hari terakhir (pengguna, catatan per status & matkul, unduhan, laporan, target v1.0, tren harian) | Kartu statistik di dasbor admin |
+
+### Keterbatasan yang diketahui
+
+- Belum ada API yang menambah kolom `dibaca`, jadi catatan baru selalu tampil "0 dibaca".
+- Berkas disimpan di disk server (`STORAGE_DIR`), jadi hosting tanpa disk tetap butuh penyimpanan objek. Vercel Functions juga hanya menerima 4,5 MB per permintaan, di bawah batas berkas 10 MB. Pertimbangkan keduanya saat memilih hosting.
+- Hash sandi memakai scrypt, sedangkan SKPL NF-10 menyebut bcrypt atau Argon2.
 
 ### Perbaikan teknis
 
@@ -221,7 +227,7 @@ stateDiagram-v2
 
 ```bash
 npm install
-cp .env.example .env.local   # isi DATABASE_URL, ADMIN_EMAILS, dan SMTP_URL bila perlu
+cp .env.example .env.local   # semua boleh kosong saat pengembangan, penjelasannya ada di berkas itu
 npm run dev                  # http://localhost:3000
 ```
 
@@ -273,18 +279,14 @@ Belum diputuskan; jangan diasumsikan di kode sebelum ada keputusan PM:
 ![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 
 ### Frontend & Styling
-![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000000?style=for-the-badge&logo=shadcnui&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Phosphor Icons](https://img.shields.io/badge/Phosphor_Icons-000000?style=for-the-badge&logo=react&logoColor=61DAFB)
 
-### Database, ORM & Auth
+### Database & ORM
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase_Auth-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black)
 
-### Search & Deployment
-![Typesense](https://img.shields.io/badge/Typesense-D63031?style=for-the-badge&logo=typesense&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
+Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memakai query PostgreSQL (`lib/pencarian.ts`). Layanan hosting belum diputuskan (lihat Pertanyaan Terbuka).
 
 ## Database, Auth & Admin
 
