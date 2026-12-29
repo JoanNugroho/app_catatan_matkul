@@ -28,6 +28,7 @@ export function daftarTahunAjaran(sekarang: Date, jumlah = 8) {
 export function periksaIsian(isian: IsianUnggah, perluPernyataan = true): GalatUnggah {
   const r = periksa(SKEMA.catatanBerkas, isian);
   const galat: GalatUnggah = r.ok ? {} : { ...r.galat };
+  if (!isian.matkul) galat.matkul = "Pilih mata kuliahnya dulu.";
   if (!isian.semester) galat.semester = "Pilih semesternya dulu.";
   if (!isian.tahunAjaran) galat.tahunAjaran = "Pilih tahun ajarannya dulu.";
   if (!perluPernyataan) delete galat.pernyataanKaryaSendiri;

@@ -39,5 +39,5 @@ export default function CatatanSayaPage() {
 async function Isi() {
   await connection();
   const u = await penggunaSaatIni();
-  return u ? <CatatanSaya key={u.id} /> : <MasukDulu teks="Masuk untuk melihat catatan yang kamu unggah." />;
+  return u ? <CatatanSaya key={u.id} /> : <MasukDulu lanjut="/catatan-saya" teks="Masuk untuk melihat catatan yang kamu unggah." />;
 }

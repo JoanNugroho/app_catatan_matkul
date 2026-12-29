@@ -1,6 +1,7 @@
 import { and, asc, count, eq } from "drizzle-orm";
 import { db, schema } from "./db";
 import { GalatAturan, galatDb, tidakDitemukan } from "./galat";
+import { kirimNotifikasi } from "./notifikasi";
 import { catatKeputusan, periksaAlasan, tutupLaporan, ubahStatus } from "./moderasi";
 import type { AKSI_LAPORAN, DataLaporan, STATUS_LAPORAN } from "./validasi";
 
@@ -21,19 +22,31 @@ export async function buatLaporan(pelaporId: number, d: DataLaporan) {
     return await (await db()).transaction(async (tx) => {
       // baris catatan dikunci supaya laporan yang datang bersamaan dihitung bergiliran
       const [ada] = await tx
-        .select({ id: c.id })
+        .select({ penulis: c.penulis })
         .from(c)
         .where(and(eq(c.id, d.catatan), eq(c.status, "Disetujui")))
         .for("update");
       if (!ada) throw new GalatAturan(404, "Catatan ini tidak ada atau sedang tidak ditampilkan, jadi tidak bisa dilaporkan.");
+      if (ada.penulis === pelaporId) {
+        throw new GalatAturan(403, "Kamu tidak bisa melaporkan catatanmu sendiri. Kalau ada yang salah, ubah atau hapus lewat Catatan Saya.");
+      }
       const [row] = await tx.insert(l).values({ ...d, pelapor: pelaporId }).returning({ id: l.id, status: l.status });
       const [{ n }] = await tx.select({ n: count() }).from(l).where(terbuka(d.catatan));
       if (n >= BATAS_SEMBUNYI) await ubahStatus(tx, null, d.catatan, "sembunyikan", `Ada ${n} laporan yang menunggu ditinjau admin.`);
       return row;
     });
   } catch (e) {
-    if (galatDb(e).kode === "23505") throw new GalatAturan(409, "Kamu sudah melaporkan catatan ini. Laporanmu sedang ditinjau admin.");
-    throw e;
+    if (galatDb(e).kode !== "23505") throw e;
+    const [lama] = await (await db())
+      .select({ status: l.status })
+      .from(l)
+      .where(and(eq(l.catatan, d.catatan), eq(l.pelapor, pelaporId)));
+    throw new GalatAturan(
+      409,
+      lama?.status === "Terbuka"
+        ? "Kamu sudah melaporkan catatan ini. Laporanmu sedang ditinjau admin."
+        : "Kamu sudah pernah melaporkan catatan ini, dan laporanmu sudah ditinjau admin.",
+    );
   }
 }
 
@@ -85,6 +98,17 @@ export async function tanganiLaporan(
     if (aksi === "tolak") {
       if (cat.status === "Disembunyikan") return ubahStatus(tx, adminId, catatanId, "pulihkan", alasan);
       await tutupLaporan(tx, cat, "Ditolak");
+      // tanpa menyebut pelapornya
+      const akibat =
+        cat.status === "Disetujui" ? "jadi catatannya tetap tampil" : `dan catatannya masih berstatus ${cat.status}`;
+      await kirimNotifikasi(tx, [
+        {
+          pengguna: cat.penulis,
+          jenis: "laporan_selesai",
+          pesan: `Laporan atas catatanmu "${cat.judul}" sudah ditinjau admin. Tidak ditemukan pelanggaran, ${akibat}.`,
+          catatan: cat.id,
+        },
+      ]);
     } else if (aksi === "sembunyikan" && cat.status === "Disembunyikan") {
       // sudah tersembunyi otomatis: admin menetapkannya dengan alasan
       await catatKeputusan(tx, adminId, cat, "sembunyikan", alasan);

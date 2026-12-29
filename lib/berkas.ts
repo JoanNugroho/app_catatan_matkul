@@ -35,7 +35,7 @@ export type HasilProsesBerkas =
 export function bersihkanNamaBerkas(nama: string | null | undefined, tipe: TipeBerkas) {
   const dasar = path
     .basename(nama || "catatan")
-    .replace(/[\r\n"\\/:*?<>|]+/g, " ")
+    .replace(/[\p{Cc}"\\/:*?<>|]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 120);

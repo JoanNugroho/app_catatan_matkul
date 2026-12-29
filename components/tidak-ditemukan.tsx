@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Sparkle } from "./pastel";
 
+export const JUDUL_TIDAK_DITEMUKAN = "Halaman tidak ditemukan";
+
 /** Isi halaman 404, tanpa navbar dan footer supaya bisa dipakai di dalam layout situs. */
 export function TidakDitemukan() {
   return (

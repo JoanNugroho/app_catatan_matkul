@@ -1,6 +1,6 @@
 import { and, count, eq } from "drizzle-orm";
 import { after } from "next/server";
-import { balas, tidakAda } from "@/lib/api";
+import { balas, tidakAda, tolakLintasSitus } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import {
   buatKunciBerkas,
@@ -9,12 +9,12 @@ import {
   simpanBerkas,
   validasiDanProsesBerkas,
 } from "@/lib/berkas";
-import { bersihkanBerkasTerhapus, bolehLihat, pastikanMatkulAktif } from "@/lib/catatan";
+import { bersihkanBerkasTerhapus, bolehLihat, pastikanBelumDihapus, pastikanMatkulAktif } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { GalatAturan } from "@/lib/galat";
 import { hapusSendiri } from "@/lib/moderasi";
 import { emailkanNotifikasi } from "@/lib/notifikasi";
-import { periksa, SKEMA, type STATUS_CATATAN } from "@/lib/validasi";
+import { PESAN_ISIAN, periksa, SKEMA, type STATUS_CATATAN } from "@/lib/validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
@@ -87,6 +87,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]">)
  * Keputusan moderasi lewat /api/catatan/[id]/moderasi.
  */
 export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const u = await wajibLogin();
   if (u instanceof Response) return u;
   const { id } = await ctx.params;
@@ -100,6 +102,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
   if (u.peran !== "admin" && ada.penulis !== u.id) {
     return Response.json({ pesan: "Bukan catatanmu." }, { status: 403 });
   }
+  pastikanBelumDihapus(ada.status);
 
   const tipeKonten = req.headers.get("content-type") ?? "";
 
@@ -110,7 +113,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
     }
 
     const rawFile = fd.get("berkas") ?? fd.get("file");
-    const berkasBaru = rawFile instanceof File && rawFile.size > 0 ? rawFile : null;
+    const berkasBaru = rawFile instanceof File ? rawFile : null;
 
     const metaInput: Record<string, unknown> = {};
     for (const [k, alias] of [
@@ -131,7 +134,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
     const adaMeta = Object.keys(metaInput).length > 0;
     if (!adaMeta && !berkasBaru) {
       return Response.json(
-        { pesan: "Data tidak valid.", galat: { _: "Tidak ada perubahan yang dikirim." } },
+        { pesan: PESAN_ISIAN, galat: { _: "Tidak ada perubahan yang dikirim." } },
         { status: 400 },
       );
     }
@@ -149,9 +152,20 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
     if (adaMeta) {
       const cek = periksa(SKEMA.editCatatan, metaInput, true);
       if (!cek.ok) {
-        return Response.json({ pesan: "Data tidak valid.", galat: cek.galat }, { status: 400 });
+        return Response.json({ pesan: PESAN_ISIAN, galat: cek.galat }, { status: 400 });
       }
       metaValid = cek.data;
+    }
+
+    // AB-01: berkas pengganti butuh pernyataan yang sama dengan unggahan baru
+    if (berkasBaru) {
+      const cek = periksa(
+        { pernyataanKaryaSendiri: SKEMA.catatanBerkas.pernyataanKaryaSendiri },
+        { pernyataanKaryaSendiri: fd.get("pernyataanKaryaSendiri") ?? fd.get("pernyataan_karya_sendiri") },
+      );
+      if (!cek.ok) {
+        return Response.json({ pesan: PESAN_ISIAN, galat: cek.galat }, { status: 400 });
+      }
     }
 
     if (metaValid.matkul && metaValid.matkul !== ada.matkul) await pastikanMatkulAktif(conn, metaValid.matkul);
@@ -189,6 +203,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
       kunciBaru = buatKunciBerkas(id, proses.tipe);
       await simpanBerkas(kunciBaru, proses.buffer);
       pembaruan.pathBerkas = kunciBaru;
+      pembaruan.pernyataanKaryaSendiri = true;
       pembaruan.namaBerkasAsli = proses.namaAsli;
       pembaruan.tipeBerkas = proses.tipe;
       pembaruan.ukuranByte = proses.ukuranByte;
@@ -233,7 +248,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return Response.json({ pesan: "Data tidak valid.", galat: { _: "Body harus objek JSON." } }, { status: 400 });
+    return Response.json({ pesan: PESAN_ISIAN, galat: { _: "Body harus objek JSON." } }, { status: 400 });
   }
 
   const obj = body as Record<string, unknown>;
@@ -245,7 +260,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
 
   const cek = periksa(SKEMA.editCatatan, inputNormal, true);
   if (!cek.ok) {
-    return Response.json({ pesan: "Data tidak valid.", galat: cek.galat }, { status: 400 });
+    return Response.json({ pesan: PESAN_ISIAN, galat: cek.galat }, { status: 400 });
   }
 
   const d = cek.data;
@@ -302,7 +317,9 @@ function statusSetelahDiganti(status: (typeof STATUS_CATATAN)[number]) {
 const statusBerubah = () => new GalatAturan(409, "Status catatan baru saja berubah. Muat ulang lalu coba lagi.");
 
 /** Penulis menghapus catatannya sendiri. Admin memakai /api/catatan/[id]/moderasi karena wajib beralasan. */
-export async function DELETE(_req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
+export async function DELETE(req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const u = await wajibLogin();
   if (u instanceof Response) return u;
   after(emailkanNotifikasi);

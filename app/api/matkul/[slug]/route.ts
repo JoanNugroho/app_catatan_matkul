@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { bacaBodyParsial, FK, konflik, masihDipakai, tidakAda, UNIK } from "@/lib/api";
+import { bacaBodyParsial, FK, konflik, masihDipakai, tidakAda, tolakLintasSitus, UNIK } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { SKEMA_UBAH_MATKUL } from "@/lib/validasi";
@@ -45,7 +45,9 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/matkul/[slug]"
   }
 }
 
-export async function DELETE(_req: Request, ctx: RouteContext<"/api/matkul/[slug]">) {
+export async function DELETE(req: Request, ctx: RouteContext<"/api/matkul/[slug]">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const admin = await wajibAdmin();
   if (admin instanceof Response) return admin;
   const { slug } = await ctx.params;

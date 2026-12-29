@@ -1,8 +1,9 @@
 "use client";
 
+import Form from "next/form";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowSquareOut,
   Books,
@@ -12,6 +13,7 @@ import {
   Clock,
   DotsThree,
   Flag,
+  MagnifyingGlass,
   Notebook,
   NoteBlank,
   Plus,
@@ -24,10 +26,22 @@ import type { IkonMatkul, MataKuliah } from "@/lib/data";
 import { IKON, type AKSI_LAPORAN, type AKSI_MODERASI, STATUS_CATATAN, STATUS_LAPORAN, WARNA } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
 import { Avatar } from "./avatar";
+import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { Logo } from "./navbar";
-import { api, GagalMuat, KotakPesan, UBAH, useData, type Aksi, type Galat } from "./data-klien";
+import {
+  api,
+  DITOLAK,
+  GagalMuat,
+  keluarAkun,
+  PesanMengambang,
+  UBAH,
+  useData,
+  type Aksi,
+  type Galat,
+  type Pesan,
+} from "./data-klien";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
 type Semester = { nomor: number; nama: string; jumlahMatkul: number };
@@ -97,19 +111,21 @@ export function MemuatShell() {
 }
 
 /** Kerangka dashboard: sidebar lavender + panel putih, terpisah dari navbar/footer situs. */
-export function ShellAdmin({ children }: { children: React.ReactNode }) {
+export function ShellAdmin({ nama, children }: { nama: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [saya, setSaya] = useState<{ nama: string; peran: string } | null | undefined>(undefined);
   const [jumlah, setJumlah] = useState({ laporan: 0, catatan: 0 });
-  const admin = saya?.peran === "admin";
+  const [gagalKeluar, setGagalKeluar] = useState<Pesan>(null);
+  const tutupGagalKeluar = useCallback(() => setGagalKeluar(null), []);
+
+  // peran bisa dicabut saat panel terbuka: layout mengeceknya lagi di server
+  useEffect(() => {
+    const cekUlang = () => router.refresh();
+    window.addEventListener(DITOLAK, cekUlang);
+    return () => window.removeEventListener(DITOLAK, cekUlang);
+  }, [router]);
 
   useEffect(() => {
-    api("/api/auth/saya").then(setSaya, () => setSaya(null));
-  }, []);
-
-  useEffect(() => {
-    if (!admin) return;
     const hitung = () =>
       Promise.all([api("/api/laporan?status=Terbuka"), api("/api/catatan?status=Menunggu")]).then(
         ([l, c]) => setJumlah({ laporan: l.length, catatan: c.length }),
@@ -118,34 +134,20 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
     hitung();
     window.addEventListener(UBAH, hitung);
     return () => window.removeEventListener(UBAH, hitung);
-  }, [admin]);
+  }, []);
 
   // di HP menu jadi strip geser; pastikan item aktif terlihat
   useEffect(() => {
     document.querySelector('nav[aria-label="Dashboard"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [pathname, admin]);
+  }, [pathname]);
 
   async function keluar() {
-    await fetch("/api/auth/keluar", { method: "POST" });
-    router.push("/");
-    router.refresh();
-  }
-
-  if (saya === undefined) return <MemuatShell />;
-  if (!admin) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-mist p-5">
-        <EmptyState
-          judul="Khusus admin"
-          teks="Masuk dengan akun yang berperan admin untuk membuka dashboard."
-          aksi={
-            <Link href="/masuk" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">
-              Masuk
-            </Link>
-          }
-        />
-      </div>
-    );
+    setGagalKeluar(null);
+    try {
+      await keluarAkun();
+    } catch (e) {
+      setGagalKeluar({ teks: (e as Error).message, galat: true });
+    }
   }
 
   return (
@@ -153,12 +155,34 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
       <aside className="flex flex-col px-4 pt-4 pb-3 lg:sticky lg:top-0 lg:h-screen lg:px-5 lg:pt-7 lg:pb-6">
         <div className="flex items-center justify-between px-1">
           <Logo />
-          <button type="button" onClick={keluar} aria-label="Keluar" title="Keluar" className={`${tombolIkon} lg:hidden`}>
-            <SignOut size={18} aria-hidden />
-          </button>
+          <div className="flex gap-1 lg:hidden">
+            <Link href="/cari" aria-label="Cari catatan" title="Cari catatan" className={tombolIkon}>
+              <MagnifyingGlass size={18} aria-hidden />
+            </Link>
+            <button type="button" onClick={keluar} aria-label="Keluar" title="Keluar" className={tombolIkon}>
+              <SignOut size={18} aria-hidden />
+            </button>
+          </div>
         </div>
 
-        <p className="mt-9 hidden px-3 text-xs font-medium text-ink-soft lg:block">Menu utama</p>
+        <Form
+          role="search"
+          action="/cari"
+          className="mt-6 hidden h-10 items-center gap-2 rounded-full border border-isian bg-white px-3.5 focus-within:outline-2 focus-within:outline-ink lg:flex"
+        >
+          <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-ink-soft" />
+          <input
+            name="q"
+            type="search"
+            enterKeyHint="search"
+            maxLength={120}
+            aria-label="Cari catatan"
+            placeholder="Cari catatan"
+            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none!"
+          />
+        </Form>
+
+        <p className="mt-7 hidden px-3 text-xs font-medium text-ink-soft lg:block">Menu utama</p>
         <nav aria-label="Dashboard" className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-3 lg:px-0">
           <ul className="flex gap-1 lg:flex-col">
             {MENU.map((m) => {
@@ -198,9 +222,9 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
           </Link>
           <p className="mt-7 px-3 text-xs font-medium text-ink-soft">Akun</p>
           <div className="mt-3 flex items-center gap-3 px-2">
-            <Avatar nama={saya.nama} warna="violet" size="sm" />
+            <Avatar nama={nama} warna="violet" size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{saya.nama}</p>
+              <p className="truncate text-sm font-semibold">{nama}</p>
               <p className="text-xs text-ink-soft">Admin</p>
             </div>
             <button type="button" onClick={keluar} aria-label="Keluar" title="Keluar" className={tombolIkon}>
@@ -210,10 +234,12 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="min-w-0 lg:py-3 lg:pr-3">
+      {/* ruang tambahan selama ada pesan mengambang, supaya tombol terbawah tetap bisa digulir ke atasnya */}
+      <main tabIndex={-1} className="min-w-0 outline-none! has-[[data-pesan]]:pb-28 lg:py-3 lg:pr-3">
         <div className="min-h-[calc(100vh-24px)] rounded-t-[28px] bg-white shadow-[0_18px_50px_-30px_rgba(48,36,84,.45)] lg:rounded-[28px]">
           {children}
         </div>
+        <PesanMengambang pesan={gagalKeluar} tutup={tutupGagalKeluar} />
       </main>
     </div>
   );
@@ -333,7 +359,9 @@ function Memuat() {
   );
 }
 
-/** Memuat / gagal / kosong / isi untuk daftar kartu. */
+const PER_HALAMAN = 20;
+
+/** Memuat / gagal / kosong / isi untuk daftar kartu. `batas` = cuplikan tanpa paginasi. */
 function Daftar<T>({
   q,
   kosong,
@@ -345,10 +373,22 @@ function Daftar<T>({
   batas?: number;
   children: (item: T) => React.ReactNode;
 }) {
-  if (q.gagal && !q.data) return <GagalMuat pesan={q.gagal} muat={q.muat} />;
+  const [halaman, setHalaman] = useState(1);
+  const total = Math.max(1, Math.ceil((q.data?.length ?? 0) / PER_HALAMAN));
+  // isi halaman terakhir baru saja habis
+  if (q.data && halaman > total) setHalaman(total);
+
+  if (q.gagal) return <GagalMuat pesan={q.gagal} muat={q.muat} />;
   if (!q.data) return <Memuat />;
   if (!q.data.length) return <EmptyState judul={kosong.judul} teks={kosong.teks} />;
-  return <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{q.data.slice(0, batas).map(children)}</div>;
+  const awal = batas ? 0 : (halaman - 1) * PER_HALAMAN;
+  return (
+    <DaftarBerhalaman halaman={halaman} total={batas ? 1 : total} onPilih={setHalaman} className="scroll-mt-4">
+      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {q.data.slice(awal, awal + (batas ?? PER_HALAMAN)).map(children)}
+      </div>
+    </DaftarBerhalaman>
+  );
 }
 
 /* ---------------- kartu pastel ---------------- */
@@ -362,6 +402,12 @@ type ItemMenu = {
   /** minta alasan dulu; dikirim ke kontributor (AB-10) */
   butuhAlasan?: boolean;
 };
+
+/** onInput isian alasan: spasi saja ditahan di form, sama dengan aturan server (AB-10). */
+export function wajibBeralasan(e: React.InputEvent<HTMLTextAreaElement>) {
+  const t = e.currentTarget;
+  t.setCustomValidity(t.value.trim() ? "" : "Isi alasannya dulu. Alasan ini dikirim ke kontributor.");
+}
 
 function KartuPastel({
   warna,
@@ -389,8 +435,20 @@ function KartuPastel({
   const [buka, setBuka] = useState(false);
   const [minta, setMinta] = useState<ItemMenu | null>(null);
   const menuId = useId();
+  const pemicu = useRef<HTMLButtonElement>(null);
+
+  function tutup() {
+    setBuka(false);
+    setMinta(null);
+    pemicu.current?.focus();
+  }
+
   return (
-    <article className="flex flex-col overflow-hidden rounded-[20px]" style={{ background: tint(warna, 30) }}>
+    <article
+      onKeyDown={(e) => e.key === "Escape" && buka && tutup()}
+      className="flex flex-col overflow-hidden rounded-[20px]"
+      style={{ background: tint(warna, 30) }}
+    >
       <header className="flex items-center gap-3 px-3 pt-3 pb-2.5">
         <span className="grid h-10 min-w-10 shrink-0 place-items-center rounded-xl bg-white px-2 text-xs font-bold text-ink tabular-nums shadow-[0_1px_2px_rgba(0,0,0,.06)]">
           {label}
@@ -410,7 +468,7 @@ function KartuPastel({
           {ikon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-[13px] leading-snug font-semibold text-ink">{isiJudul}</p>
+          <p className="line-clamp-2 text-[13px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">{isiJudul}</p>
           <p className="mt-0.5 truncate text-xs text-ink-soft">{isiSub}</p>
           {children}
         </div>
@@ -419,6 +477,7 @@ function KartuPastel({
         <div className="flex items-center gap-1.5">
           {kaki}
           <button
+            ref={pemicu}
             type="button"
             aria-label={`Aksi untuk ${isiJudul}`}
             aria-expanded={buka}
@@ -438,9 +497,9 @@ function KartuPastel({
             className="mt-2 rounded-2xl bg-white p-3"
             onSubmit={(e) => {
               e.preventDefault();
-              setBuka(false);
-              setMinta(null);
-              minta.jalankan(String(new FormData(e.currentTarget).get("alasan")));
+              const alasan = String(new FormData(e.currentTarget).get("alasan")).trim();
+              tutup();
+              minta.jalankan(alasan);
             }}
           >
             <label htmlFor={`${menuId}-alasan`} className="text-xs font-semibold text-ink">
@@ -453,7 +512,8 @@ function KartuPastel({
               autoFocus
               rows={2}
               maxLength={300}
-              className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs outline-none focus:border-ink"
+              onInput={wajibBeralasan}
+              className="mt-1.5 w-full rounded-xl border border-isian bg-white px-3 py-2 text-xs outline-none focus:border-ink"
             />
             <div className="mt-2 flex gap-1.5">
               <button
@@ -464,7 +524,7 @@ function KartuPastel({
               </button>
               <button
                 type="button"
-                onClick={() => setMinta(null)}
+                onClick={tutup}
                 className="h-8 rounded-full border border-line px-3 text-xs font-semibold text-ink"
               >
                 Batal
@@ -482,7 +542,7 @@ function KartuPastel({
                 onClick={() => {
                   if (m.konfirmasi && !confirm(m.konfirmasi)) return;
                   if (m.butuhAlasan) return setMinta(m);
-                  setBuka(false);
+                  tutup();
                   m.jalankan("");
                 }}
                 className={`h-8 rounded-full bg-white px-3 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45 ${
@@ -521,10 +581,31 @@ export function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; 
   );
 }
 
+function TautanCatatan({ id, judul, label }: { id: string; judul: string; label: string }) {
+  return (
+    <Link
+      href={`/admin/catatan/${id}`}
+      aria-label={`${label} ${judul}`}
+      className="grid h-7 place-items-center rounded-full bg-ink px-3 text-[11px] font-semibold text-white transition-colors hover:bg-black"
+    >
+      {label}
+    </Link>
+  );
+}
+
 function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
   const { catatan, laporan, terbuka } = g;
+  // sama dengan aturan moderasi: hanya catatan yang tampil (atau sudah disembunyikan) yang bisa disembunyikan
+  const bisaSembunyi = catatan.status === "Disetujui" || catatan.status === "Disembunyikan";
   const tangani = (a: (typeof AKSI_LAPORAN)[number], ok: string) => (alasan: string) =>
     aksi(() => api(`/api/catatan/${catatan.id}/laporan`, "POST", { aksi: a, alasan }), ok);
+  // sama dengan akibatnya di lib/laporan.ts
+  const akibatTolak =
+    catatan.status === "Disetujui"
+      ? "catatan tetap tampil"
+      : catatan.status === "Disembunyikan"
+        ? "catatan ditampilkan lagi"
+        : `catatan masih berstatus ${catatan.status}`;
   return (
     <KartuPastel
       warna={WARNA_KATEGORI[laporan[0].kategori]}
@@ -534,12 +615,17 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
       ikon={<NoteBlank size={18} weight="bold" aria-hidden />}
       isiJudul={catatan.judul}
       isiSub={terbuka ? `${terbuka} belum ditangani` : "Sudah ditangani"}
-      kaki={<PilStatus status={catatan.status} awalan="Catatan " />}
+      kaki={
+        <>
+          <PilStatus status={catatan.status} awalan="Catatan " />
+          <TautanCatatan id={catatan.id} judul={catatan.judul} label="Lihat" />
+        </>
+      }
       menu={[
-        { label: "Tolak laporan", nonaktif: !terbuka, jalankan: tangani("tolak", "Laporan ditolak, catatan tetap tampil.") },
+        { label: "Tolak laporan", nonaktif: !terbuka, jalankan: tangani("tolak", `Laporan ditolak, ${akibatTolak}.`) },
         {
           label: catatan.status === "Disembunyikan" ? "Tetap sembunyikan" : "Sembunyikan catatan",
-          nonaktif: !terbuka,
+          nonaktif: !terbuka || !bisaSembunyi,
           butuhAlasan: true,
           jalankan: tangani("sembunyikan", "Catatan disembunyikan dan laporan ditindaklanjuti."),
         },
@@ -552,14 +638,29 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
         },
       ]}
     >
-      <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto border-t border-line pt-2 text-xs leading-relaxed text-ink-soft">
-        {laporan.map((l) => (
-          <li key={l.id}>
-            <span className="font-semibold text-ink">{LABEL_KATEGORI[l.kategori]}</span> · {l.pelapor.nama} · {l.status}
-            {l.keterangan && <span className="block">“{l.keterangan}”</span>}
-          </li>
-        ))}
-      </ul>
+      {terbuka > 0 && (catatan.status === "Menunggu" || catatan.status === "Ditolak") && (
+        <p className="mt-2 text-xs leading-relaxed text-ink">
+          Catatan ini sedang tidak tampil, jadi tidak perlu disembunyikan.{" "}
+          <Link href={`/admin/catatan/${catatan.id}`} className="font-semibold underline underline-offset-2">
+            {catatan.status === "Menunggu" ? "Tinjau catatannya" : "Lihat tinjauannya"}
+          </Link>
+        </p>
+      )}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={`Daftar laporan untuk ${catatan.judul}`}
+        className="mt-2 max-h-48 overflow-y-auto border-t border-line pt-2 focus-visible:-outline-offset-2!"
+      >
+        <ul className="space-y-2 text-xs leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
+          {laporan.map((l) => (
+            <li key={l.id}>
+              <span className="font-semibold text-ink">{LABEL_KATEGORI[l.kategori]}</span> · {l.pelapor.nama} · {l.status}
+              {l.keterangan && <span className="block">“{l.keterangan}”</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
     </KartuPastel>
   );
 }
@@ -585,13 +686,7 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
       kaki={
         <>
           <PilStatus status={c.status} />
-          <Link
-            href={`/admin/catatan/${c.id}`}
-            aria-label={`${c.status === "Menunggu" ? "Tinjau" : "Lihat"} ${c.judul}`}
-            className="grid h-7 place-items-center rounded-full bg-ink px-3 text-[11px] font-semibold text-white transition-colors hover:bg-black"
-          >
-            {c.status === "Menunggu" ? "Tinjau" : "Lihat"}
-          </Link>
+          <TautanCatatan id={c.id} judul={c.judul} label={c.status === "Menunggu" ? "Tinjau" : "Lihat"} />
         </>
       }
       menu={[
@@ -633,7 +728,6 @@ export function Ringkasan() {
           </Link>
         }
       >
-        <KotakPesan pesan={lap.pesan} />
         <Daftar q={lap} batas={3} kosong={{ judul: "Tidak ada laporan terbuka", teks: "Laporan dari tombol “Laporkan catatan” di halaman catatan muncul di sini." }}>
           {(g) => <KartuLaporan key={g.catatan.id} g={g} aksi={lap.aksi} />}
         </Daftar>
@@ -646,11 +740,11 @@ export function Ringkasan() {
           </Link>
         }
       >
-        <KotakPesan pesan={cat.pesan} />
         <Daftar q={cat} batas={3} kosong={{ judul: "Semua catatan sudah ditinjau", teks: "Catatan baru dari halaman Kirim Catatan akan menunggu di sini." }}>
-          {(c) => <KartuCatatan key={c.id} c={c} aksi={cat.aksi} />}
+          {(c) => <KartuCatatan key={c.id} c={c} aksi={lap.aksi} />}
         </Daftar>
       </Bagian>
+      <PesanMengambang pesan={lap.pesan} tutup={lap.tutupPesan} />
     </>
   );
 }
@@ -672,8 +766,8 @@ export function ModerasiLaporan() {
         />
       }
     >
-      <KotakPesan pesan={q.pesan} />
-      <Daftar q={q} kosong={{ judul: "Tidak ada laporan di sini", teks: "Pilih status lain untuk melihat laporan yang sudah ditangani." }}>
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
+      <Daftar key={status} q={q} kosong={{ judul: "Tidak ada laporan di sini", teks: "Pilih status lain untuk melihat laporan yang sudah ditangani." }}>
         {(g) => <KartuLaporan key={g.catatan.id} g={g} aksi={q.aksi} />}
       </Daftar>
     </Bagian>
@@ -697,18 +791,47 @@ export function ModerasiCatatan() {
         />
       }
     >
-      <KotakPesan pesan={q.pesan} />
-      <Daftar q={q} kosong={{ judul: "Tidak ada catatan di sini", teks: "Pilih status lain, atau tunggu kiriman catatan baru." }}>
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
+      <Daftar key={status} q={q} kosong={{ judul: "Tidak ada catatan di sini", teks: "Pilih status lain, atau tunggu kiriman catatan baru." }}>
         {(c) => <KartuCatatan key={c.id} c={c} aksi={q.aksi} />}
       </Daftar>
     </Bagian>
   );
 }
 
+/** Simpan form: galat per isian tinggal di form, galat lain dan keberhasilan lewat pesan mengambang. */
+async function simpanForm(
+  q: { aksi: Aksi; tutupPesan: () => void },
+  setGalat: (g: Galat) => void,
+  kirim: () => Promise<unknown>,
+  ok: string,
+) {
+  setGalat({});
+  q.tutupPesan();
+  try {
+    await kirim();
+  } catch (e) {
+    const { galat } = e as { galat?: Galat };
+    if (!galat) return q.aksi(() => Promise.reject(e), ok);
+    setGalat(galat);
+    return false;
+  }
+  return q.aksi(async () => {}, ok);
+}
+
+function PesanForm({ galat }: { galat: Galat }) {
+  if (!Object.keys(galat).length) return null;
+  return (
+    <p role="alert" className="w-full text-xs font-semibold text-danger">
+      Periksa isian yang ditandai.
+    </p>
+  );
+}
+
 /* ---------------- Mata kuliah ---------------- */
 
 const masukan =
-  "mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger";
+  "mt-1.5 h-10 w-full rounded-xl border border-isian bg-white px-3 text-sm font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger";
 
 function Isian({ label, name, galat, children }: { label: string; name: string; galat?: string; children: React.ReactNode }) {
   return (
@@ -761,15 +884,12 @@ export function KelolaMatkul() {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(e.currentTarget));
     setProses(true);
-    setGalat({});
-    const ok = await q.aksi(async () => {
-      try {
-        await (edit ? api(`/api/matkul/${edit.slug}`, "PATCH", d) : api("/api/matkul", "POST", d));
-      } catch (err) {
-        setGalat((err as { galat?: Galat }).galat ?? {});
-        throw err;
-      }
-    }, edit ? `${edit.nama} diperbarui.` : "Mata kuliah ditambahkan.");
+    const ok = await simpanForm(
+      q,
+      setGalat,
+      () => (edit ? api(`/api/matkul/${edit.slug}`, "PATCH", d) : api("/api/matkul", "POST", d)),
+      edit ? `${edit.nama} diperbarui.` : "Mata kuliah ditambahkan.",
+    );
     setProses(false);
     if (ok) setForm(null);
   }
@@ -833,7 +953,7 @@ export function KelolaMatkul() {
         />
       }
     >
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
 
       {form && (
         <form
@@ -868,7 +988,8 @@ export function KelolaMatkul() {
               />
             </Isian>
           </div>
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
+          <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+            <PesanForm galat={galat} />
             <button type="submit" disabled={proses} className="h-10 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-black disabled:opacity-60">
               {proses ? "Menyimpan…" : edit ? "Simpan perubahan" : "Tambah mata kuliah"}
             </button>
@@ -938,43 +1059,62 @@ export function KelolaMatkul() {
 
 /* ---------------- Semester ---------------- */
 
+const kecil = "h-9 rounded-full px-4 text-xs font-semibold transition-colors";
+
 export function KelolaSemester() {
   const q = useData<Semester[]>("/api/semester");
   const [tambah, setTambah] = useState(false);
-  const kecil = "h-9 rounded-full px-4 text-xs font-semibold transition-colors";
+  const [galat, setGalat] = useState<Galat>({});
+
+  const isian = (name: "nomor" | "nama", label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <Isian label={label} name={`s-${name}`} galat={galat[name]}>
+      <input
+        id={`f-s-${name}`}
+        name={name}
+        required
+        aria-invalid={Boolean(galat[name])}
+        aria-describedby={galat[name] ? `g-s-${name}` : undefined}
+        className={masukan}
+        {...props}
+      />
+    </Isian>
+  );
 
   return (
     <Bagian
       judul="Daftar semester"
       aksi={
-        <button type="button" onClick={() => setTambah((v) => !v)} aria-expanded={tambah} className={tombolKepala}>
+        <button
+          type="button"
+          onClick={() => {
+            setGalat({});
+            setTambah((v) => !v);
+          }}
+          aria-expanded={tambah}
+          className={tombolKepala}
+        >
           <Plus size={14} weight="bold" aria-hidden /> Tambah
         </button>
       }
     >
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
 
       {tambah && (
         <form
-          className="mb-5 flex flex-wrap items-end gap-3 rounded-[20px] border border-line bg-[#fafafb] p-4"
+          className="mb-5 flex flex-wrap items-start gap-3 rounded-[20px] border border-line bg-[#fafafb] p-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const f = e.currentTarget;
-            const ok = await q.aksi(() => api("/api/semester", "POST", Object.fromEntries(new FormData(f))), "Semester ditambahkan.");
+            const d = Object.fromEntries(new FormData(e.currentTarget));
+            const ok = await simpanForm(q, setGalat, () => api("/api/semester", "POST", d), "Semester ditambahkan.");
             if (ok) setTambah(false);
           }}
         >
-          <div className="w-24 text-sm font-semibold">
-            <label htmlFor="s-nomor">Nomor</label>
-            <input id="s-nomor" name="nomor" type="number" min={1} max={14} required inputMode="numeric" className={masukan} />
-          </div>
-          <div className="min-w-44 flex-1 text-sm font-semibold">
-            <label htmlFor="s-nama">Nama</label>
-            <input id="s-nama" name="nama" required placeholder="mis. Semester 9" className={masukan} />
-          </div>
-          <button type="submit" className={`${kecil} h-10 bg-ink px-5 text-white hover:bg-black`}>
+          <div className="w-24">{isian("nomor", "Nomor", { type: "number", min: 1, max: 14, inputMode: "numeric" })}</div>
+          <div className="min-w-44 flex-1">{isian("nama", "Nama", { placeholder: "mis. Semester 9" })}</div>
+          <button type="submit" className={`${kecil} mt-[26px] h-10 bg-ink px-5 text-white hover:bg-black`}>
             Simpan
           </button>
+          <PesanForm galat={galat} />
         </form>
       )}
 
@@ -983,45 +1123,57 @@ export function KelolaSemester() {
       ) : !q.data ? (
         <Memuat />
       ) : (
-        q.data.map((s) => (
-          <Baris key={s.nomor} nomor={s.nomor} label={s.nama}>
-            <form
-              className="flex flex-wrap items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const nama = new FormData(e.currentTarget).get("nama");
-                q.aksi(() => api(`/api/semester/${s.nomor}`, "PATCH", { nama }), `Nama semester ${s.nomor} disimpan.`);
-              }}
-            >
-              <input
-                name="nama"
-                defaultValue={s.nama}
-                aria-label={`Nama semester ${s.nomor}`}
-                className="h-9 w-full max-w-60 rounded-full border border-line bg-white px-4 text-sm outline-none transition-colors focus:border-ink sm:w-60"
-              />
-              <span className="inline-flex h-7 items-center rounded-full bg-chip px-2.5 text-[11px] font-semibold text-ink-soft">
-                {s.jumlahMatkul} mata kuliah
-              </span>
-              <span className="ml-auto flex gap-1">
-                <button type="submit" className={`${kecil} border border-line hover:border-ink`}>
-                  Simpan
-                </button>
-                <button
-                  type="button"
-                  disabled={s.jumlahMatkul > 0}
-                  title={s.jumlahMatkul > 0 ? "Pindahkan atau hapus mata kuliahnya dulu" : undefined}
-                  onClick={() =>
-                    confirm(`Hapus ${s.nama}?`) && q.aksi(() => api(`/api/semester/${s.nomor}`, "DELETE"), `${s.nama} dihapus.`)
-                  }
-                  className={`${kecil} text-danger hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-40`}
-                >
-                  Hapus
-                </button>
-              </span>
-            </form>
-          </Baris>
-        ))
+        q.data.map((s) => <BarisSemester key={s.nomor} s={s} q={q} />)
       )}
     </Bagian>
+  );
+}
+
+function BarisSemester({ s, q }: { s: Semester; q: { aksi: Aksi; tutupPesan: () => void } }) {
+  const [galat, setGalat] = useState<Galat>({});
+  const galatId = useId();
+  return (
+    <Baris nomor={s.nomor} label={s.nama}>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const nama = new FormData(e.currentTarget).get("nama");
+          simpanForm(q, setGalat, () => api(`/api/semester/${s.nomor}`, "PATCH", { nama }), `Nama semester ${s.nomor} disimpan.`);
+        }}
+      >
+        <input
+          name="nama"
+          defaultValue={s.nama}
+          aria-label={`Nama semester ${s.nomor}`}
+          aria-invalid={Boolean(galat.nama)}
+          aria-describedby={galat.nama ? galatId : undefined}
+          className="h-9 w-full max-w-60 rounded-full border border-isian bg-white px-4 text-sm outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-60"
+        />
+        <span className="inline-flex h-7 items-center rounded-full bg-chip px-2.5 text-[11px] font-semibold text-ink-soft">
+          {s.jumlahMatkul} mata kuliah
+        </span>
+        <span className="ml-auto flex gap-1">
+          <button type="submit" className={`${kecil} border border-line hover:border-ink`}>
+            Simpan
+          </button>
+          <button
+            type="button"
+            disabled={s.jumlahMatkul > 0}
+            title={s.jumlahMatkul > 0 ? "Pindahkan atau hapus mata kuliahnya dulu" : undefined}
+            onClick={() => confirm(`Hapus ${s.nama}?`) && q.aksi(() => api(`/api/semester/${s.nomor}`, "DELETE"), `${s.nama} dihapus.`)}
+            className={`${kecil} text-danger hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-40`}
+          >
+            Hapus
+          </button>
+        </span>
+        <PesanForm galat={galat} />
+        {galat.nama && (
+          <p id={galatId} className="w-full text-xs text-danger">
+            {galat.nama}
+          </p>
+        )}
+      </form>
+    </Baris>
   );
 }

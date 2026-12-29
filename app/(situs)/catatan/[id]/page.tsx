@@ -19,10 +19,12 @@ import { TombolBermanfaat } from "@/components/tombol-bermanfaat";
 import { TombolLapor } from "@/components/tombol-lapor";
 import { TombolUnduh } from "@/components/tombol-unduh";
 import { StatusPill } from "@/components/ui";
+import { JUDUL_TIDAK_DITEMUKAN } from "@/components/tidak-ditemukan";
 import { penggunaSaatIni } from "@/lib/auth";
 import { pratinjauTamuDiizinkan } from "@/lib/berkas";
 import { formatAngka, formatTanggal, formatUkuran } from "@/lib/format";
 import { catatanByMatkul, getCatatan, getPengguna, statistikPengguna, sudahMenilai } from "@/lib/kueri";
+import { urlMasuk } from "@/lib/lanjut";
 import { palet } from "@/lib/warna";
 
 /**
@@ -40,7 +42,7 @@ export async function generateMetadata({
 }: PageProps<"/catatan/[id]">): Promise<Metadata> {
   const { id } = await params;
   const { c } = await muatCatatan(id);
-  return c ? { title: c.judul, description: c.ringkasan } : {};
+  return c ? { title: c.judul, description: c.ringkasan } : { title: JUDUL_TIDAK_DITEMUKAN };
 }
 
 const SARAN = "laporkan catatan ini supaya admin bisa memeriksanya";
@@ -54,6 +56,7 @@ export default async function CatatanPage({
 
   const { berkas } = c;
   const masuk = Boolean(saya);
+  const keMasuk = urlMasuk(`/catatan/${c.id}`);
   const milikSaya = saya?.username === c.penulis;
   const bolehPratinjau = masuk || pratinjauTamuDiizinkan(); // aturan yang sama dengan API-nya (AB-06)
   // catatan berkas tanpa deskripsi memakai judulnya sebagai ringkasan: tidak perlu ditulis dua kali
@@ -84,7 +87,7 @@ export default async function CatatanPage({
           <span className="text-ink">Pertemuan {c.pertemuan}</span>
         </nav>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <article className="min-w-0 overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)]">
             <header
               className="relative overflow-hidden px-6 pt-8 pb-7 sm:px-10"
@@ -94,13 +97,13 @@ export default async function CatatanPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className="rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider text-white"
-                    style={{ background: p.base }}
+                    style={{ background: p.dark }}
                   >
                     {m.kode} · P{c.pertemuan}
                   </span>
                   <StatusPill status={c.status} />
                 </div>
-                <h1 className="mt-4 text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl">
+                <h1 className="mt-4 text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl [overflow-wrap:anywhere]">
                   {c.judul}
                 </h1>
                 {keterangan && (
@@ -109,7 +112,7 @@ export default async function CatatanPage({
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
                   <Link
                     href={`/profil/${u.username}`}
-                    className="flex items-center gap-2 font-semibold text-ink hover:underline"
+                    className="flex items-center gap-2 font-semibold text-ink hover:underline [overflow-wrap:anywhere]"
                   >
                     <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
                     {u.nama}
@@ -162,7 +165,7 @@ export default async function CatatanPage({
                   {berkas && masuk && <TombolUnduh id={c.id} {...berkas} saran={SARAN} />}
                   {berkas && !masuk && bolehPratinjau && (
                     <Link
-                      href="/masuk"
+                      href={keMasuk}
                       className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-black"
                     >
                       Masuk untuk mengunduh
@@ -182,7 +185,7 @@ export default async function CatatanPage({
                       teks={`Pratinjau dan unduhan ${berkas.tipe.toUpperCase()} ini (${formatUkuran(berkas.ukuran)}) hanya untuk pengguna yang sudah masuk. Belum punya akun? Buat dulu, gratis.`}
                       aksi={
                         <div className="flex flex-wrap justify-center gap-3">
-                          <Link href="/masuk" className="rounded-full border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+                          <Link href={keMasuk} className="rounded-full border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
                             Masuk
                           </Link>
                           <Link
@@ -212,7 +215,7 @@ export default async function CatatanPage({
             </div>
           </article>
 
-          <aside className="space-y-5">
+          <aside className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
             {/* kartu penulis */}
             <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)]">
               <div className="h-16 bg-ink" />
@@ -240,14 +243,14 @@ export default async function CatatanPage({
                 </dl>
                 <Link
                   href={`/profil/${u.username}`}
-                  className="mt-4 flex h-10 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white hover:bg-black"
+                  className="mt-4 flex min-h-10 items-center justify-center rounded-full bg-ink px-4 py-2 text-center text-sm font-semibold text-white hover:bg-black"
                 >
                   Lihat profil {u.nama.split(" ")[0]}
                 </Link>
               </div>
             </div>
 
-            {!milikSaya && <TombolLapor catatan={c.id} />}
+            {!milikSaya && <TombolLapor catatan={c.id} masuk={masuk} />}
 
             {lain.length > 0 && (
               <div className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
@@ -265,7 +268,7 @@ export default async function CatatanPage({
                         >
                           {x.pertemuan}
                         </span>
-                        <span className="text-sm leading-snug font-medium">
+                        <span className="min-w-0 text-sm leading-snug font-medium">
                           {x.judul}
                         </span>
                       </Link>

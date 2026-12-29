@@ -14,6 +14,8 @@ const {
 
 export const TARGET_CATATAN_V1 = 100;
 export const TARGET_MATKUL_V1 = 5;
+const HARI = 24 * 60 * 60 * 1000;
+const WIB = 7 * 60 * 60 * 1000;
 
 function initPetaStatus<T extends readonly string[]>(daftar: T) {
   const hasil: Record<string, number> = {};
@@ -28,7 +30,9 @@ function initPetaStatus<T extends readonly string[]>(daftar: T) {
  */
 export async function ambilStatistikAdmin(conn: Db, hari = 30, sekarang = new Date()) {
   const jendelaHari = Math.min(365, Math.max(1, Math.trunc(hari) || 30));
-  const sejak = new Date(sekarang.getTime() - jendelaHari * 24 * 60 * 60 * 1000);
+  // pukul 00.00 WIB di hari pertama deret harian, supaya angka utama sama dengan jumlah batangnya
+  const hariIni = Math.floor((sekarang.getTime() + WIB) / HARI);
+  const sejak = new Date((hariIni - (jendelaHari - 1)) * HARI - WIB);
 
   const [
     [penggunaTotal],
@@ -149,7 +153,7 @@ export async function ambilStatistikAdmin(conn: Db, hari = 30, sekarang = new Da
   }[] = [];
 
   for (let i = jendelaHari - 1; i >= 0; i--) {
-    const t = new Date(sekarang.getTime() - i * 24 * 60 * 60 * 1000 + 7 * 60 * 60 * 1000);
+    const t = new Date(sekarang.getTime() - i * HARI + WIB);
     const key = t.toISOString().slice(0, 10);
     trenHarian.push({
       tanggal: key,

@@ -16,6 +16,8 @@ export function MatkulCard({
   varian?: number;
 }) {
   const p = palet(matkul.warna);
+  // teks di sampul selalu di atas pil lembut: gradiennya terlalu terang untuk teks putih (NF-09)
+  const pil = { background: p.soft, color: p.dark };
   return (
     <Link
       href={`/matkul/${matkul.slug}`}
@@ -28,10 +30,10 @@ export function MatkulCard({
       >
         <PastelDecor warna={matkul.warna} varian={varian} />
         <div className="relative flex items-center justify-between">
-          <span className="rounded-full bg-white/25 px-2.5 py-1 text-[11px] font-semibold tracking-wide ring-1 ring-white/40">
+          <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide" style={pil}>
             {matkul.kode}
           </span>
-          <span className="text-xs font-medium text-white/90">
+          <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold" style={pil}>
             Semester {matkul.semester}
           </span>
         </div>

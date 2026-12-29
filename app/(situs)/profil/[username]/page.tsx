@@ -15,8 +15,10 @@ import {
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { IkonMatkulIcon } from "@/components/ikon-matkul";
+import { Paginasi } from "@/components/paginasi";
 import { RakBadge } from "@/components/rak-badge";
 import { TabelCatatan } from "@/components/tabel-catatan";
+import { JUDUL_TIDAK_DITEMUKAN } from "@/components/tidak-ditemukan";
 import {
   BauhausBanner,
   Ring,
@@ -25,6 +27,7 @@ import {
 } from "@/components/ui";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import { penggunaSaatIni } from "@/lib/auth";
+import { potongHalaman } from "@/lib/cari";
 import { badgeProfil, catatanByPenulis, getPengguna, statistikPengguna } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
@@ -41,7 +44,7 @@ export async function generateMetadata({
   const u = await muatPengguna(username);
   return u
     ? { title: `${u.nama} · Profil`, description: u.bio || `Catatan kuliah dari ${u.nama}.` }
-    : {};
+    : { title: JUDUL_TIDAK_DITEMUKAN };
 }
 
 function Lencana() {
@@ -54,6 +57,7 @@ function Lencana() {
 
 export default async function ProfilPage({
   params,
+  searchParams,
 }: PageProps<"/profil/[username]">) {
   const { username } = await params;
   const u = await muatPengguna(username);
@@ -66,6 +70,7 @@ export default async function ProfilPage({
     penggunaSaatIni(),
   ]);
   const milikSaya = saya?.username === username;
+  const hal = potongHalaman(semua, (await searchParams).halaman);
   const rak = [...semua].sort((a, b) => b.disukai - a.disukai).slice(0, 3);
   const aktifDi = [...new Map(semua.map((c) => [c.matkul, c.matkulDetail])).values()]
     .map((m) => {
@@ -88,8 +93,9 @@ export default async function ProfilPage({
         {/* ---------- header ---------- */}
         <div className="relative h-36 overflow-hidden bg-ink sm:h-44">
           <BauhausBanner className="absolute top-0 right-0 h-full w-[75%] max-w-[480px] sm:w-[55%]" />
-          <div className="absolute bottom-6 left-[188px] hidden items-center gap-3 sm:flex">
-            <h1 className="text-3xl font-bold text-white">{u.nama}</h1>
+          {/* latar gelap milik nama sendiri, supaya tetap terbaca di atas hiasan banner */}
+          <div className="absolute right-6 bottom-3 left-[176px] hidden flex-wrap items-center gap-2 sm:flex">
+            <h1 className="max-w-full rounded-xl bg-ink px-3 py-1.5 text-2xl font-bold text-white md:text-3xl [overflow-wrap:anywhere]">{u.nama}</h1>
             {st.jumlah > 0 && <Lencana />}
           </div>
         </div>
@@ -105,7 +111,7 @@ export default async function ProfilPage({
           />
           <div className="min-w-0 flex-1 sm:pt-4">
             <div className="flex flex-wrap items-center gap-2 sm:hidden">
-              <h1 className="text-2xl font-bold">{u.nama}</h1>
+              <h1 className="max-w-full text-2xl font-bold [overflow-wrap:anywhere]">{u.nama}</h1>
               {st.jumlah > 0 && <Lencana />}
             </div>
             <ul className="mt-1 flex flex-wrap gap-2 sm:mt-0">
@@ -162,15 +168,15 @@ export default async function ProfilPage({
                     return pertama ? (
                       <div
                         key={c.id}
-                        className="flex flex-col rounded-2xl bg-[#e5483b] p-4 text-white"
+                        className="flex flex-col rounded-2xl bg-[#c43a28] p-4 text-white"
                       >
                         <div className="flex h-28 justify-center">
                           <SampulCatatan catatan={c} className="-mt-1 rotate-6" />
                         </div>
-                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold">
+                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
                           {c.judul}
                         </p>
-                        <p className="text-xs text-white/80">{m.nama}</p>
+                        <p className="text-xs text-white/90">{m.nama}</p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           <Link
                             href={`/catatan/${c.id}`}
@@ -192,11 +198,11 @@ export default async function ProfilPage({
                         <div className="flex h-28 justify-center">
                           <SampulCatatan catatan={c} />
                         </div>
-                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold">
+                        <p className="mt-3 line-clamp-2 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
                           {c.judul}
                         </p>
                         <p className="text-xs text-muted">{m.nama}</p>
-                        <span className="mt-3 w-fit rounded-full bg-[#e5483b] px-3 py-1.5 text-xs font-semibold text-white">
+                        <span className="mt-3 w-fit rounded-full bg-[#c43a28] px-3 py-1.5 text-xs font-semibold text-white">
                           Baca catatan
                         </span>
                       </Link>
@@ -212,9 +218,14 @@ export default async function ProfilPage({
             </section>
 
             {semua.length > 0 && (
-              <section>
+              <section id="semua-catatan" className="scroll-mt-24">
                 <SectionTitle title={`Semua catatan (${semua.length})`} />
-                <TabelCatatan daftar={semua} tampilkanPenulis={false} />
+                <TabelCatatan daftar={hal.data} nomorAwal={semua.length - hal.mulai} tampilkanPenulis={false} />
+                <Paginasi
+                  halaman={hal.halaman}
+                  total={hal.total}
+                  href={(n) => `/profil/${u.username}${n > 1 ? `?halaman=${n}` : ""}#semua-catatan`}
+                />
               </section>
             )}
           </div>
@@ -250,7 +261,7 @@ export default async function ProfilPage({
             <section>
               <SectionTitle title="Tentang" />
               <div className="rounded-2xl bg-canvas p-5">
-                {u.bio && <p className="mb-4 text-sm leading-relaxed text-ink-soft">{u.bio}</p>}
+                {u.bio && <p className="mb-4 text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{u.bio}</p>}
                 <ul className="space-y-2 text-sm">
                   {prodi && (
                     <li className="flex items-center gap-2.5">

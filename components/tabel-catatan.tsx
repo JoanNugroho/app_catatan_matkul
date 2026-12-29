@@ -6,8 +6,11 @@ import { StatusPill } from "./ui";
 export function TabelCatatan({
   daftar,
   tampilkanPenulis = true,
+  nomorAwal = daftar.length,
 }: {
   daftar: CatatanRingkas[];
+  /** Nomor baris pertama; diisi kalau `daftar` hanya satu halaman dari daftar yang lebih panjang. */
+  nomorAwal?: number;
   tampilkanPenulis?: boolean;
 }) {
   return (
@@ -30,12 +33,12 @@ export function TabelCatatan({
                 <td className="py-3 pr-3">
                   <div className="flex items-center gap-3">
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-canvas text-xs font-semibold text-ink-soft">
-                      {String(daftar.length - i).padStart(2, "0")}
+                      {String(nomorAwal - i).padStart(2, "0")}
                     </span>
                     <div className="min-w-0">
                       <Link
                         href={`/catatan/${c.id}`}
-                        className="line-clamp-2 leading-snug font-semibold hover:underline"
+                        className="line-clamp-2 leading-snug font-semibold hover:underline [overflow-wrap:anywhere]"
                       >
                         {c.judul}
                       </Link>

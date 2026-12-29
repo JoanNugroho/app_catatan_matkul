@@ -1,15 +1,35 @@
 import { GalatAturan, galatDb } from "./galat";
-import { periksa, type Skema } from "./validasi";
+import { PESAN_ISIAN, periksa, type Skema } from "./validasi";
 
-/** Baca body JSON lalu validasi; kembalikan data atau Response 400. */
+/**
+ * CSRF (NF-13): peramban yang menyebut asal permintaannya harus berasal dari situs ini; tanpa keterangan
+ * itu pengirimnya bukan peramban. Bukan di proxy.ts, karena body lewat proxy dipotong di 10 MB (AB-03).
+ */
+export function tolakLintasSitus(req: Request): Response | null {
+  const jenis = req.headers.get("sec-fetch-site");
+  const asal = req.headers.get("origin");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const sah = jenis ? jenis === "same-origin" || jenis === "none" : !asal || URL.parse(asal)?.host === host;
+  if (sah) return null;
+  return Response.json(
+    { pesan: "Permintaan ditolak karena dikirim dari situs lain. Buka situs ini langsung, lalu ulangi dari halamannya." },
+    { status: 403 },
+  );
+}
+
+/** Tolak lintas situs, baca body JSON, lalu validasi; kembalikan data atau Response 403/400. */
 export async function bacaBody<S extends Skema>(req: Request, skema: S) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const r = periksa(skema, await req.json().catch(() => null));
-  return r.ok ? r.data : Response.json({ pesan: "Data tidak valid.", galat: r.galat }, { status: 400 });
+  return r.ok ? r.data : Response.json({ pesan: PESAN_ISIAN, galat: r.galat }, { status: 400 });
 }
 
 export async function bacaBodyParsial<S extends Skema>(req: Request, skema: S) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const r = periksa(skema, await req.json().catch(() => null), true);
-  return r.ok ? r.data : Response.json({ pesan: "Data tidak valid.", galat: r.galat }, { status: 400 });
+  return r.ok ? r.data : Response.json({ pesan: PESAN_ISIAN, galat: r.galat }, { status: 400 });
 }
 
 /** Ubah pelanggaran constraint Postgres jadi 409 yang bisa dibaca; selain itu lempar lagi. */

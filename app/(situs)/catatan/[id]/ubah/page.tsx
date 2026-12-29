@@ -38,7 +38,7 @@ export default function UbahCatatanPage({ params }: PageProps<"/catatan/[id]/uba
 async function Isi({ params }: Pick<PageProps<"/catatan/[id]/ubah">, "params">) {
   await connection();
   const [{ id }, u] = await Promise.all([params, penggunaSaatIni()]);
-  if (!u) return <MasukDulu teks="Masuk dengan akun yang mengunggah catatan ini untuk mengubahnya." />;
+  if (!u) return <MasukDulu lanjut={`/catatan/${id}/ubah`} teks="Masuk dengan akun yang mengunggah catatan ini untuk mengubahnya." />;
   const [c, daftar] = await Promise.all([catatanUntukDiubah(id, u.id), semuaMatkul()]);
   if (!c) notFound();
 

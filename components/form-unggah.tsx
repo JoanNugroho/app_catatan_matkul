@@ -79,7 +79,7 @@ const URUTAN = [
 
 // 16px di HP: iOS memperbesar halaman kalau tulisan di isian lebih kecil dari itu
 const input =
-  "mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 text-base outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b] disabled:bg-canvas disabled:text-ink-soft disabled:opacity-100 sm:text-sm";
+  "mt-1.5 w-full rounded-xl border border-isian bg-white px-3.5 text-base outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b] disabled:bg-canvas disabled:text-ink-soft disabled:opacity-100 sm:text-sm";
 
 const denganMatkul = (isian: IsianUnggah, m: PilihanMatkul | undefined): IsianUnggah =>
   m ? { ...isian, matkul: m.slug, semester: String(m.semester) } : isian;

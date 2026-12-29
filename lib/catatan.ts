@@ -1,9 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { hapusBerkas } from "./berkas";
 import { db, schema, type Db } from "./db";
-import { GalatAturan } from "./galat";
-import { slugify, type DataCatatan, type STATUS_CATATAN } from "./validasi";
+import { GalatAturan, tidakDitemukan } from "./galat";
+import { PESAN_ISIAN, type STATUS_CATATAN } from "./validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
@@ -22,7 +21,7 @@ export async function pastikanMatkulAktif(conn: Db, slug: string) {
   const pesan = mk
     ? "Mata kuliah ini sudah tidak aktif. Pilih mata kuliah lain."
     : "Mata kuliah tidak ditemukan. Pilih dari daftar.";
-  throw new GalatAturan(400, "Data tidak valid.", { matkul: pesan });
+  throw new GalatAturan(400, PESAN_ISIAN, { matkul: pesan });
 }
 
 /** Yang belum disetujui hanya untuk admin dan penulisnya; yang dihapus hanya untuk admin. */
@@ -34,26 +33,37 @@ export function bolehLihat(
   return catatan.status !== "Dihapus" && u?.id === catatan.penulis;
 }
 
-/** Kirim catatan baru; berstatus Menunggu sampai disetujui admin (AB-02). */
-export async function buatCatatan(penulisId: number, d: DataCatatan) {
-  const conn = await db();
-  await pastikanTerverifikasi(conn, penulisId);
-  await pastikanMatkulAktif(conn, d.matkul);
-  const paragraf = d.isi.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+/** Simpan unggahan baru; berstatus Menunggu sampai disetujui admin (AB-02). Pemanggil sudah memvalidasi pernyataannya (AB-01). */
+export async function simpanCatatanBaru(
+  conn: Db,
+  isi: Omit<typeof c.$inferInsert, "status" | "pernyataanKaryaSendiri">,
+) {
   const [row] = await conn
     .insert(c)
-    .values({
-      id: `${slugify(d.judul) || "catatan"}-${randomBytes(3).toString("hex")}`,
-      judul: d.judul,
-      ringkasan: paragraf[0].slice(0, 160),
-      matkul: d.matkul,
-      penulis: penulisId,
-      pertemuan: d.pertemuan,
-      tag: d.tag,
-      isi: paragraf.map((teks) => ({ t: "p" as const, teks })),
-    })
-    .returning({ id: c.id, status: c.status });
+    .values({ ...isi, status: "Menunggu", pernyataanKaryaSendiri: true })
+    .returning({ id: c.id, status: c.status, tipeBerkas: c.tipeBerkas, ukuranByte: c.ukuranByte });
   return row;
+}
+
+/**
+ * Kunci baris catatan sampai transaksi selesai, supaya aksi yang datang bersamaan bergiliran.
+ * Yang tidak boleh melihatnya mendapat 404, sama seperti catatan yang tidak ada (AB-02).
+ */
+export async function kunciCatatanTerlihat(tx: Db, catatanId: string, penggunaId: number) {
+  const [akun] = await tx.select({ id: p.id, peran: p.peran }).from(p).where(eq(p.id, penggunaId));
+  const [row] = await tx
+    .select({ id: c.id, judul: c.judul, penulis: c.penulis, status: c.status })
+    .from(c)
+    .where(eq(c.id, catatanId))
+    .for("update");
+  if (!row || !bolehLihat(row, akun ?? null)) throw tidakDitemukan("Catatan");
+  return row;
+}
+
+/** SKPL 8.1: Dihapus adalah status akhir, juga untuk admin. */
+export function pastikanBelumDihapus(status: (typeof STATUS_CATATAN)[number]) {
+  if (status !== "Dihapus") return;
+  throw new GalatAturan(409, "Catatan ini sudah dihapus, jadi tidak bisa diubah lagi. Kalau masih diperlukan, unggah sebagai catatan baru.");
 }
 
 /** Hapus permanen berkas catatan yang sudah 30 hari berstatus Dihapus (SKPL 7.3). */

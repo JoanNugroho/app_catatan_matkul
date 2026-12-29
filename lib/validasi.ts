@@ -52,6 +52,14 @@ export const VERSI_SK = "1.0";
 export const TIPE_BERKAS = ["pdf", "jpg", "png"] as const;
 export const URUTAN_CATATAN = ["terbaru", "rating", "unduhan"] as const;
 
+/** Pesan umum untuk jawaban 400 yang membawa galat per kolom (SKPL 6.1). */
+export const PESAN_ISIAN = "Periksa lagi isian yang belum benar.";
+const WAJIB = "Wajib diisi.";
+
+// PostgreSQL menolak karakter NUL di kolom teks, jadi harus disaring sebelum sampai ke query
+const adaNul = (v: unknown) => [v].flat().some((t) => typeof t === "string" && t.includes("\0"));
+export const tanpaNul = (s: string) => s.replaceAll("\0", "");
+
 export type TipeBerkas = (typeof TIPE_BERKAS)[number];
 export type UrutanCatatan = (typeof URUTAN_CATATAN)[number];
 
@@ -65,14 +73,16 @@ export type Hasil<T> = { ok: true; data: T } | { ok: false; galat: Galat };
 const teks = (min: number, max: number): Aturan<string> => (v) => {
   const s = typeof v === "string" ? v.replace(/\r\n?/g, "\n").trim() : v == null ? "" : null;
   if (s === null) return "Harus berupa teks.";
-  return s.length >= min && s.length <= max ? { v: s } : `Panjang ${min}–${max} karakter.`;
+  if (s.length >= min && s.length <= max) return { v: s };
+  return s ? `Panjang ${min}–${max} karakter, sekarang ${s.length}.` : WAJIB;
 };
 
 // sandi tidak di-trim: spasi di awal/akhir tetap bagian dari sandi
-const sandi = (min: number): Aturan<string> => (v) =>
-  typeof v === "string" && v.length >= min && v.length <= 128
-    ? { v }
-    : `Sandi ${min}–128 karakter.`;
+const sandi = (min: number): Aturan<string> => (v) => {
+  const s = typeof v === "string" ? v : "";
+  if (!s) return WAJIB;
+  return s.length >= min && s.length <= 128 ? { v: s } : `Sandi ${min}–128 karakter, sekarang ${s.length}.`;
+};
 
 /** Sandi baru (daftar, reset, ganti): SKPL-F-01. */
 const sandiBaru: Aturan<string> = (v) => {
@@ -81,9 +91,12 @@ const sandiBaru: Aturan<string> = (v) => {
   return /\p{L}/u.test(r.v) && /\d/.test(r.v) ? r : "Sandi harus berisi huruf dan angka.";
 };
 
+const kosong = (v: unknown) => v == null || (typeof v === "string" && !v.trim());
+
 const bulat = (min: number, max: number): Aturan<number> => (v) => {
-  const n = typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN;
-  return Number.isInteger(n) && n >= min && n <= max ? { v: n } : `Bilangan bulat ${min}–${max}.`;
+  if (kosong(v)) return WAJIB;
+  const n = typeof v === "number" || typeof v === "string" ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= min && n <= max ? { v: n } : `Isi dengan angka ${min}–${max}.`;
 };
 
 const bulatOpsional = (min: number, max: number, bawaan: number): Aturan<number> => (v) => {
@@ -92,12 +105,13 @@ const bulatOpsional = (min: number, max: number, bawaan: number): Aturan<number>
 };
 
 const pola = (re: RegExp, pesan: string, ubah = (s: string) => s): Aturan<string> => (v) => {
+  if (kosong(v)) return WAJIB;
   const s = typeof v === "string" ? ubah(v.trim()) : "";
   return re.test(s) ? { v: s } : pesan;
 };
 
 const salahSatu = <T extends string>(daftar: readonly T[]): Aturan<T> => (v) =>
-  daftar.includes(v as T) ? { v: v as T } : `Pilih salah satu: ${daftar.join(", ")}.`;
+  daftar.includes(v as T) ? { v: v as T } : kosong(v) ? WAJIB : `Pilih salah satu: ${daftar.join(", ")}.`;
 
 // dihitung saat dipakai supaya ikut berganti tahun
 const angkatan: Aturan<number> = (v) => bulat(2000, new Date().getFullYear() + 1)(v);
@@ -109,14 +123,18 @@ const wajibCentang = (pesan: string): Aturan<true> => (v) =>
 const benarSalah: Aturan<boolean> = (v) => (typeof v === "boolean" ? { v } : "Harus true atau false.");
 
 const tahunAjaran: Aturan<string> = (v) => {
+  if (kosong(v)) return WAJIB;
   const s = typeof v === "string" ? v.trim() : "";
   const m = /^(\d{4})\/(\d{4})$/.exec(s);
   if (!m) return "Format tahun ajaran harus YYYY/YYYY, misalnya 2025/2026.";
   const awal = Number(m[1]);
   const akhir = Number(m[2]);
-  if (awal < 2000 || awal > 2100 || akhir !== awal + 1) {
+  if (awal < 2000 || akhir !== awal + 1) {
     return "Tahun ajaran tidak valid, misalnya 2025/2026.";
   }
+  // dihitung saat dipakai, sama seperti angkatan
+  const maks = new Date().getFullYear() + 1;
+  if (awal > maks) return `Tahun ajaran paling jauh ${maks}/${maks + 1}. Pilih tahun ajaran catatanmu dibuat.`;
   return { v: s };
 };
 
@@ -139,7 +157,7 @@ export function periksa(skema: Record<string, Aturan<unknown>>, input: unknown, 
   const galat: Galat = {};
   for (const [k, aturan] of Object.entries(skema)) {
     if (parsial && obj[k] === undefined) continue;
-    const r = aturan(obj[k]);
+    const r = adaNul(obj[k]) ? "Ada karakter yang tidak bisa disimpan (NUL). Hapus lalu ketik ulang." : aturan(obj[k]);
     if (typeof r === "string") galat[k] = r;
     else data[k] = r.v;
   }
@@ -165,7 +183,7 @@ export const SKEMA = {
   daftar: {
     username: pola(/^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$/, "3–30 huruf kecil, angka, atau tanda hubung.", (s) => s.toLowerCase()),
     nama: teks(3, 60),
-    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
+    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Tulis email seperti nama@contoh.com.", (s) => s.toLowerCase()),
     password: sandiBaru,
     prodi: teks(2, 100),
     angkatan,
@@ -175,19 +193,12 @@ export const SKEMA = {
   profil: { nama: teks(3, 60), prodi: teks(2, 100), angkatan },
   gantiSandi: { sandiLama: sandi(1), password: sandiBaru },
   lupaSandi: {
-    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
+    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Tulis email seperti nama@contoh.com.", (s) => s.toLowerCase()),
   },
   resetSandi: { token: teks(1, 200), password: sandiBaru },
   masuk: {
-    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
+    email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Tulis email seperti nama@contoh.com.", (s) => s.toLowerCase()),
     password: sandi(1),
-  },
-  catatan: {
-    matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
-    judul: teks(5, 120),
-    pertemuan: bulat(1, 16),
-    isi: teks(30, 20000),
-    tag,
   },
   catatanBerkas: {
     matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
@@ -220,7 +231,6 @@ export const SKEMA = {
 /** PATCH mata kuliah: `aktif` hanya bisa diubah, tidak diisi saat menambah (SKPL-F-19). */
 export const SKEMA_UBAH_MATKUL = { ...SKEMA.matkul, aktif: benarSalah };
 
-export type DataCatatan = Data<typeof SKEMA.catatan>;
 export type DataLaporan = Data<typeof SKEMA.laporan>;
 export type DataAturPengguna = Data<typeof SKEMA.aturPengguna>;
 export type DataProfil = Data<typeof SKEMA.profil>;

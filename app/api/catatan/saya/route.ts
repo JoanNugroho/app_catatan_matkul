@@ -2,6 +2,7 @@ import { and, count, desc, eq, ne, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { wajibLogin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
+import { MAKS_HALAMAN } from "@/lib/pencarian";
 import { STATUS_CATATAN } from "@/lib/validasi";
 
 const { catatan: c, mataKuliah: m, rating: r, logModerasi: l } = schema;
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   const sp = req.nextUrl.searchParams;
   const status = STATUS_CATATAN.find((s) => s === sp.get("status"));
-  const halaman = Math.max(1, Number.parseInt(sp.get("halaman") ?? "1", 10) || 1);
+  const halaman = Math.min(MAKS_HALAMAN, Math.max(1, Number.parseInt(sp.get("halaman") ?? "1", 10) || 1));
   const batas = Math.min(50, Math.max(1, Number.parseInt(sp.get("batas") ?? "20", 10) || 20));
   const offset = (halaman - 1) * batas;
 
