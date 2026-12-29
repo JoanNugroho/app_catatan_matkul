@@ -938,16 +938,53 @@ export function KelolaMatkul() {
 
 /* ---------------- Semester ---------------- */
 
+const kecil = "h-9 rounded-full px-4 text-xs font-semibold transition-colors";
+
+/** `aksi` untuk simpan semester; pesan per isian dari server ditaruh di `setGalat`. */
+const simpanSemester = (aksi: Aksi, setGalat: (g: Galat) => void, kirim: () => Promise<unknown>, ok: string) => {
+  setGalat({});
+  return aksi(async () => {
+    try {
+      await kirim();
+    } catch (e) {
+      setGalat((e as { galat?: Galat }).galat ?? {});
+      throw e;
+    }
+  }, ok);
+};
+
 export function KelolaSemester() {
   const q = useData<Semester[]>("/api/semester");
   const [tambah, setTambah] = useState(false);
-  const kecil = "h-9 rounded-full px-4 text-xs font-semibold transition-colors";
+  const [galat, setGalat] = useState<Galat>({});
+
+  const isian = (name: "nomor" | "nama", label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <Isian label={label} name={`s-${name}`} galat={galat[name]}>
+      <input
+        id={`f-s-${name}`}
+        name={name}
+        required
+        aria-invalid={Boolean(galat[name])}
+        aria-describedby={galat[name] ? `g-s-${name}` : undefined}
+        className={masukan}
+        {...props}
+      />
+    </Isian>
+  );
 
   return (
     <Bagian
       judul="Daftar semester"
       aksi={
-        <button type="button" onClick={() => setTambah((v) => !v)} aria-expanded={tambah} className={tombolKepala}>
+        <button
+          type="button"
+          onClick={() => {
+            setGalat({});
+            setTambah((v) => !v);
+          }}
+          aria-expanded={tambah}
+          className={tombolKepala}
+        >
           <Plus size={14} weight="bold" aria-hidden /> Tambah
         </button>
       }
@@ -956,23 +993,17 @@ export function KelolaSemester() {
 
       {tambah && (
         <form
-          className="mb-5 flex flex-wrap items-end gap-3 rounded-[20px] border border-line bg-[#fafafb] p-4"
+          className="mb-5 flex flex-wrap items-start gap-3 rounded-[20px] border border-line bg-[#fafafb] p-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const f = e.currentTarget;
-            const ok = await q.aksi(() => api("/api/semester", "POST", Object.fromEntries(new FormData(f))), "Semester ditambahkan.");
+            const d = Object.fromEntries(new FormData(e.currentTarget));
+            const ok = await simpanSemester(q.aksi, setGalat, () => api("/api/semester", "POST", d), "Semester ditambahkan.");
             if (ok) setTambah(false);
           }}
         >
-          <div className="w-24 text-sm font-semibold">
-            <label htmlFor="s-nomor">Nomor</label>
-            <input id="s-nomor" name="nomor" type="number" min={1} max={14} required inputMode="numeric" className={masukan} />
-          </div>
-          <div className="min-w-44 flex-1 text-sm font-semibold">
-            <label htmlFor="s-nama">Nama</label>
-            <input id="s-nama" name="nama" required placeholder="mis. Semester 9" className={masukan} />
-          </div>
-          <button type="submit" className={`${kecil} h-10 bg-ink px-5 text-white hover:bg-black`}>
+          <div className="w-24">{isian("nomor", "Nomor", { type: "number", min: 1, max: 14, inputMode: "numeric" })}</div>
+          <div className="min-w-44 flex-1">{isian("nama", "Nama", { placeholder: "mis. Semester 9" })}</div>
+          <button type="submit" className={`${kecil} mt-[26px] h-10 bg-ink px-5 text-white hover:bg-black`}>
             Simpan
           </button>
         </form>
@@ -983,45 +1014,56 @@ export function KelolaSemester() {
       ) : !q.data ? (
         <Memuat />
       ) : (
-        q.data.map((s) => (
-          <Baris key={s.nomor} nomor={s.nomor} label={s.nama}>
-            <form
-              className="flex flex-wrap items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const nama = new FormData(e.currentTarget).get("nama");
-                q.aksi(() => api(`/api/semester/${s.nomor}`, "PATCH", { nama }), `Nama semester ${s.nomor} disimpan.`);
-              }}
-            >
-              <input
-                name="nama"
-                defaultValue={s.nama}
-                aria-label={`Nama semester ${s.nomor}`}
-                className="h-9 w-full max-w-60 rounded-full border border-line bg-white px-4 text-sm outline-none transition-colors focus:border-ink sm:w-60"
-              />
-              <span className="inline-flex h-7 items-center rounded-full bg-chip px-2.5 text-[11px] font-semibold text-ink-soft">
-                {s.jumlahMatkul} mata kuliah
-              </span>
-              <span className="ml-auto flex gap-1">
-                <button type="submit" className={`${kecil} border border-line hover:border-ink`}>
-                  Simpan
-                </button>
-                <button
-                  type="button"
-                  disabled={s.jumlahMatkul > 0}
-                  title={s.jumlahMatkul > 0 ? "Pindahkan atau hapus mata kuliahnya dulu" : undefined}
-                  onClick={() =>
-                    confirm(`Hapus ${s.nama}?`) && q.aksi(() => api(`/api/semester/${s.nomor}`, "DELETE"), `${s.nama} dihapus.`)
-                  }
-                  className={`${kecil} text-danger hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-40`}
-                >
-                  Hapus
-                </button>
-              </span>
-            </form>
-          </Baris>
-        ))
+        q.data.map((s) => <BarisSemester key={s.nomor} s={s} aksi={q.aksi} />)
       )}
     </Bagian>
+  );
+}
+
+function BarisSemester({ s, aksi }: { s: Semester; aksi: Aksi }) {
+  const [galat, setGalat] = useState<Galat>({});
+  const galatId = useId();
+  return (
+    <Baris nomor={s.nomor} label={s.nama}>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const nama = new FormData(e.currentTarget).get("nama");
+          simpanSemester(aksi, setGalat, () => api(`/api/semester/${s.nomor}`, "PATCH", { nama }), `Nama semester ${s.nomor} disimpan.`);
+        }}
+      >
+        <input
+          name="nama"
+          defaultValue={s.nama}
+          aria-label={`Nama semester ${s.nomor}`}
+          aria-invalid={Boolean(galat.nama)}
+          aria-describedby={galat.nama ? galatId : undefined}
+          className="h-9 w-full max-w-60 rounded-full border border-line bg-white px-4 text-sm outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-60"
+        />
+        <span className="inline-flex h-7 items-center rounded-full bg-chip px-2.5 text-[11px] font-semibold text-ink-soft">
+          {s.jumlahMatkul} mata kuliah
+        </span>
+        <span className="ml-auto flex gap-1">
+          <button type="submit" className={`${kecil} border border-line hover:border-ink`}>
+            Simpan
+          </button>
+          <button
+            type="button"
+            disabled={s.jumlahMatkul > 0}
+            title={s.jumlahMatkul > 0 ? "Pindahkan atau hapus mata kuliahnya dulu" : undefined}
+            onClick={() => confirm(`Hapus ${s.nama}?`) && aksi(() => api(`/api/semester/${s.nomor}`, "DELETE"), `${s.nama} dihapus.`)}
+            className={`${kecil} text-danger hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-40`}
+          >
+            Hapus
+          </button>
+        </span>
+        {galat.nama && (
+          <p id={galatId} className="w-full text-xs text-danger">
+            {galat.nama}
+          </p>
+        )}
+      </form>
+    </Baris>
   );
 }
