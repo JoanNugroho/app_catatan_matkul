@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
 import { urlCari } from "@/lib/cari";
 import type { CatatanRingkas, MatkulDenganJumlah } from "@/lib/kueri";
@@ -20,13 +20,32 @@ type HasilCari = {
   })[];
 };
 
-export function MatkulExplorer({ daftar }: { daftar: MatkulDenganJumlah[] }) {
+export function MatkulExplorer({
+  daftar,
+  semesterAwal,
+}: {
+  daftar: MatkulDenganJumlah[];
+  /** Dari `?semester=`, mis. tautan di beranda. */
+  semesterAwal: number | null;
+}) {
   const [q, setQ] = useState("");
-  const [sem, setSem] = useState<number | null>(null);
+  const [sem, setSem] = useState(semesterAwal);
   const [hasil, setHasil] = useState<HasilCari | null>(null);
 
+  // halaman yang disimpan cacheComponents: tautan semester yang sama harus menyaring semester itu lagi
+  useLayoutEffect(
+    () => () => {
+      if (semesterAwal !== null) setSem(semesterAwal);
+    },
+    [semesterAwal],
+  );
+
   const kata = q.trim().toLowerCase();
-  const semester = useMemo(() => [...new Set(daftar.map((m) => m.semester))].sort((a, b) => a - b), [daftar]);
+  // semester yang ditautkan bisa belum punya matkul; chipnya tetap ada supaya terlihat apa yang disaring
+  const semester = useMemo(
+    () => [...new Set([...daftar.map((m) => m.semester), ...(semesterAwal === null ? [] : [semesterAwal])])].sort((a, b) => a - b),
+    [daftar, semesterAwal],
+  );
 
   const matkul = useMemo(
     () =>

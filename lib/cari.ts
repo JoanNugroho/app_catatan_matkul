@@ -34,6 +34,9 @@ export function potongHalaman<T>(daftar: T[], diminta: unknown) {
   return { halaman, total, mulai, data: daftar.slice(mulai, mulai + PER_HALAMAN) };
 }
 
+/** `?semester=` di /matkul: nilai selain nomor semester yang ada diabaikan. */
+export const semesterDari = (nilai: unknown, ada: number[]) => ada.find((n) => String(n) === nilai) ?? null;
+
 /** Halaman pertama, terakhir, dan sekitar yang sekarang; null berarti ada yang dilewati. */
 export function nomorHalaman(sekarang: number, total: number): (number | null)[] {
   const tampil = [...new Set([1, sekarang - 1, sekarang, sekarang + 1, total])].filter((n) => n >= 1 && n <= total);

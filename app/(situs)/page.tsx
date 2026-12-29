@@ -17,7 +17,7 @@ import { Kerangka } from "@/components/kerangka";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import { db } from "@/lib/db";
 import { ambilLeaderboard } from "@/lib/leaderboard";
-import { catatanTerbaru, catatanTerpopuler, kontributorTeratas } from "@/lib/kueri";
+import { catatanTerbaru, catatanTerpopuler, daftarSemester, kontributorTeratas } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
 export default function Home() {
@@ -28,6 +28,9 @@ export default function Home() {
       <div className="bawah-hero relative isolate text-kertas">
         <LampuLed />
         <SeksiKomunitas />
+        <Suspense>
+          <SeksiSemester />
+        </Suspense>
         <SeksiCaraKerja />
         <SeksiAjakan />
       </div>
@@ -230,6 +233,34 @@ async function KontributorTeratas() {
         ))}
       </ol>
     </>
+  );
+}
+
+/* ---------------- Semester ---------------- */
+
+/** Jalan pintas ke mata kuliah per semester (SKPL-F-09, UI-01). */
+async function SeksiSemester() {
+  await connection();
+  const semester = await daftarSemester();
+  if (!semester.length) return null;
+  return (
+    <section id="semester" className="relative border-t border-kertas/10 py-20 sm:py-28">
+      <div className="mx-auto max-w-6xl px-5">
+        <JudulSeksi label="Rak per semester" judul="Kamu semester berapa?" sub="Langsung ke mata kuliah di semestermu." />
+        <ul className="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-5">
+          {semester.map((s) => (
+            <li key={s.nomor}>
+              <Link
+                href={`/matkul?semester=${s.nomor}`}
+                className="label-kertas label-nav inline-flex h-11 items-center px-5 text-sm font-bold"
+              >
+                Semester {s.nomor}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
