@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowSquareOut,
   Books,
@@ -20,7 +20,7 @@ import {
   WarningCircle,
   XCircle,
 } from "@phosphor-icons/react/dist/ssr";
-import type { BlokIsi, IkonMatkul, MataKuliah } from "@/lib/data";
+import type { IkonMatkul, MataKuliah } from "@/lib/data";
 import { IKON, type AKSI_LAPORAN, type AKSI_MODERASI, STATUS_CATATAN, STATUS_LAPORAN, WARNA } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
 import { Avatar } from "./avatar";
@@ -30,7 +30,7 @@ import { Logo } from "./navbar";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
 type Semester = { nomor: number; nama: string; jumlahMatkul: number };
-type StatusCatatan = (typeof STATUS_CATATAN)[number];
+export type StatusCatatan = (typeof STATUS_CATATAN)[number];
 type StatusLaporan = (typeof STATUS_LAPORAN)[number];
 type CatatanAdmin = {
   id: string;
@@ -69,17 +69,23 @@ async function api(url: string, method = "GET", body?: unknown) {
     method,
     headers: body ? { "content-type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => {
+    throw new Error("Koneksi terputus. Periksa internetmu, lalu coba lagi.");
   });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const galat: Galat | undefined = data?.galat;
-    const teks = galat ? "Periksa isian yang ditandai." : (data?.pesan ?? `Gagal (${res.status}). Coba lagi.`);
+    const teks = galat
+      ? "Periksa isian yang ditandai."
+      : res.status === 401
+        ? "Sesimu sudah berakhir. Masuk lagi di tab baru, lalu coba lagi."
+        : (data?.pesan ?? `Gagal (${res.status}). Coba lagi.`);
     throw Object.assign(new Error(teks), { galat });
   }
   return data;
 }
 
-function useData<T>(url: string) {
+export function useData<T>(url: string) {
   const [data, setData] = useState<T | null>(null);
   const [gagal, setGagal] = useState("");
   const [pesan, setPesan] = useState<Pesan>(null);
@@ -143,6 +149,15 @@ const MENU = [
 
 const tombolIkon = "grid size-9 place-items-center rounded-full text-ink-soft transition-colors hover:bg-white hover:text-ink";
 
+export function MemuatShell() {
+  return (
+    <div className="min-h-screen bg-mist p-3" role="status">
+      <span className="sr-only">Memuat dashboard…</span>
+      <div className="h-[calc(100vh-24px)] animate-pulse rounded-[28px] bg-white/70 lg:ml-[260px]" />
+    </div>
+  );
+}
+
 /** Kerangka dashboard: sidebar lavender + panel putih, terpisah dari navbar/footer situs. */
 export function ShellAdmin({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -178,14 +193,7 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
     router.refresh();
   }
 
-  if (saya === undefined) {
-    return (
-      <div className="min-h-screen bg-mist p-3" role="status">
-        <span className="sr-only">Memuat dashboard…</span>
-        <div className="h-[calc(100vh-24px)] animate-pulse rounded-[28px] bg-white/70 lg:ml-[260px]" />
-      </div>
-    );
-  }
+  if (saya === undefined) return <MemuatShell />;
   if (!admin) {
     return (
       <div className="grid min-h-screen place-items-center bg-mist p-5">
@@ -230,7 +238,7 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
                     <m.Icon size={18} aria-hidden weight={aktif ? "fill" : "regular"} />
                     {m.label}
                     {n > 0 && (
-                      <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[10px] font-bold text-white tabular-nums">
+                      <span className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[10px] font-bold text-white tabular-nums">
                         <span aria-hidden>{n}</span>
                         <span className="sr-only">, {n} menunggu</span>
                       </span>
@@ -273,29 +281,41 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function HalamanAdmin({ judul, sub, children }: { judul: string; sub: string; children: React.ReactNode }) {
+/** `judul` = halaman yang sedang dibuka. Halaman di bawah sebuah menu ikut menampilkan tautan ke menu itu. */
+export function RemahAdmin({ judul }: { judul: string }) {
   const pathname = usePathname();
-  const Icon = (MENU.find((m) => m.href === pathname) ?? MENU[0]).Icon;
+  const menu = MENU.findLast((m) => pathname.startsWith(m.href)) ?? MENU[0];
+  const induk = [{ href: "/admin", label: "Admin" }, ...(pathname === menu.href ? [] : [menu])];
+  return (
+    <div className="p-3">
+      <nav aria-label="Breadcrumb" className="flex h-12 items-center rounded-2xl border border-line px-4">
+        <ol className="flex min-w-0 items-center gap-2 text-sm">
+          {induk.map((m) => (
+            <Fragment key={m.href}>
+              <li className="shrink-0">
+                <Link href={m.href} className="text-ink-soft transition-colors hover:text-ink">
+                  {m.label}
+                </Link>
+              </li>
+              <li aria-hidden className="shrink-0 text-ink-soft">
+                <CaretRight size={12} />
+              </li>
+            </Fragment>
+          ))}
+          <li aria-current="page" className="flex min-w-0 items-center gap-1.5 font-medium text-ink">
+            <menu.Icon size={16} aria-hidden className="shrink-0" />
+            <span className="truncate">{judul}</span>
+          </li>
+        </ol>
+      </nav>
+    </div>
+  );
+}
+
+export function HalamanAdmin({ judul, sub, children }: { judul: string; sub: string; children: React.ReactNode }) {
   return (
     <>
-      <div className="p-3">
-        <nav aria-label="Breadcrumb" className="flex h-12 items-center rounded-2xl border border-line px-4">
-          <ol className="flex min-w-0 items-center gap-2 text-sm">
-            <li>
-              <Link href="/admin" className="text-ink-soft transition-colors hover:text-ink">
-                Admin
-              </Link>
-            </li>
-            <li aria-hidden className="text-ink-soft">
-              <CaretRight size={12} />
-            </li>
-            <li aria-current="page" className="flex min-w-0 items-center gap-1.5 font-medium text-ink">
-              <Icon size={16} aria-hidden className="shrink-0" />
-              <span className="truncate">{judul}</span>
-            </li>
-          </ol>
-        </nav>
-      </div>
+      <RemahAdmin judul={judul} />
       <header className="border-b border-line px-6 pt-6 pb-7 sm:px-10">
         <h1 className="text-[26px] font-bold tracking-tight text-balance">{judul}</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] text-ink-soft">{sub}</p>
@@ -364,7 +384,7 @@ function Chips<T extends string>({
   );
 }
 
-function KotakPesan({ pesan }: { pesan: Pesan }) {
+export function KotakPesan({ pesan }: { pesan: Pesan }) {
   if (!pesan) return null;
   const Icon = pesan.galat ? WarningCircle : CheckCircle;
   return (
@@ -378,7 +398,7 @@ function KotakPesan({ pesan }: { pesan: Pesan }) {
   );
 }
 
-function GagalMuat({ pesan, muat }: { pesan: string; muat: () => unknown }) {
+export function GagalMuat({ pesan, muat }: { pesan: string; muat: () => unknown }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
       <WarningCircle size={18} weight="fill" aria-hidden />
@@ -577,7 +597,7 @@ const NADA = {
   Dihapus: "danger",
 } as const;
 
-function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; awalan?: string }) {
+export function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; awalan?: string }) {
   const n = NADA[status];
   const Icon = n === "ok" ? CheckCircle : n === "wait" ? Clock : XCircle;
   return (
@@ -632,23 +652,11 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
   );
 }
 
-const moderasi = (id: string, aksi: (typeof AKSI_MODERASI)[number], alasan = "") =>
+export const moderasi = (id: string, aksi: (typeof AKSI_MODERASI)[number], alasan = "") =>
   api(`/api/catatan/${id}/moderasi`, "POST", { aksi, alasan });
 
-function teksBlok(b: BlokIsi) {
-  return b.t === "list" ? b.item.map((i) => `• ${i}`).join("\n") : b.teks;
-}
-
 function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
-  const [isi, setIsi] = useState<BlokIsi[] | "memuat" | "gagal" | null>(null);
   const ubah = (a: (typeof AKSI_MODERASI)[number], ok: string) => (alasan: string) => aksi(() => moderasi(c.id, a, alasan), ok);
-
-  function lihat() {
-    if (isi) return setIsi(null);
-    setIsi("memuat");
-    api(`/api/catatan/${c.id}`).then((r) => setIsi(r.isi), () => setIsi("gagal"));
-  }
-
   return (
     <KartuPastel
       warna={c.matkul.warna}
@@ -661,14 +669,13 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
       kaki={
         <>
           <PilStatus status={c.status} />
-          <button
-            type="button"
-            onClick={lihat}
-            aria-expanded={Boolean(isi)}
-            className="h-7 rounded-full bg-white px-2.5 text-[11px] font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+          <Link
+            href={`/admin/catatan/${c.id}`}
+            aria-label={`${c.status === "Menunggu" ? "Tinjau" : "Lihat"} ${c.judul}`}
+            className="grid h-7 place-items-center rounded-full bg-ink px-3 text-[11px] font-semibold text-white transition-colors hover:bg-black"
           >
-            {isi ? "Tutup isi" : "Lihat isi"}
-          </button>
+            {c.status === "Menunggu" ? "Tinjau" : "Lihat"}
+          </Link>
         </>
       }
       menu={[
@@ -690,19 +697,7 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
           jalankan: ubah("hapus", "Catatan dihapus."),
         },
       ]}
-    >
-      {isi && (
-        <div className="mt-2.5 max-h-60 space-y-2 overflow-y-auto border-t border-line pt-2.5 text-xs leading-relaxed whitespace-pre-line text-[#34363b]">
-          {isi === "memuat" ? (
-            <p className="text-ink-soft">Memuat isi…</p>
-          ) : isi === "gagal" ? (
-            <p className="text-danger">Isi catatan gagal dimuat.</p>
-          ) : (
-            isi.map((b, i) => <p key={i}>{teksBlok(b)}</p>)
-          )}
-        </div>
-      )}
-    </KartuPastel>
+    />
   );
 }
 

@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, getTableColumns, inArray, ne, or, sql, sum, 
 import type { Catatan, MataKuliah, Pengguna } from "./data";
 import { db, schema } from "./db";
 import { urlFoto } from "./profil";
+import type { TipeBerkas } from "./validasi";
 
 /**
  * Data untuk halaman publik. Publik hanya melihat catatan Disetujui (AB-02), dan
@@ -21,7 +22,16 @@ export type CatatanRingkas = Omit<Catatan, "isi"> & {
   matkulDetail: Pick<MataKuliah, "slug" | "kode" | "nama" | "prodi" | "dosen" | "warna" | "ikon">;
   penulisDetail: Pick<Pengguna, "username" | "nama" | "warna">;
 };
-export type CatatanLengkap = CatatanRingkas & Pick<Catatan, "isi">;
+export type CatatanLengkap = CatatanRingkas &
+  Pick<Catatan, "isi"> & {
+    deskripsi: string;
+    /** "" untuk catatan lama yang belum mencatatnya. */
+    tahunAjaran: string;
+    semester: number;
+    jumlahUnduhan: number;
+    /** null untuk catatan lama yang isinya blok teks. Lokasi berkas di penyimpanan sengaja tidak ikut. */
+    berkas: { tipe: TipeBerkas; ukuran: number } | null;
+  };
 
 const TAMPIL = eq(c.status, "Disetujui");
 const tanggalJakarta = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
@@ -117,12 +127,24 @@ export async function getCatatan(id: string, penonton?: Penonton | null): Promis
         ? or(TAMPIL, and(eq(c.penulis, penonton.id), ne(c.status, "Dihapus")))
         : TAMPIL;
   const [row] = await (await db())
-    .select({ ...kolomRingkas, isi: c.isi })
+    .select({
+      ...kolomRingkas,
+      isi: c.isi,
+      deskripsi: c.deskripsi,
+      tahunAjaran: c.tahunAjaran,
+      semester: m.semester,
+      jumlahUnduhan: c.jumlahUnduhan,
+      tipeBerkas: c.tipeBerkas,
+      ukuranByte: c.ukuranByte,
+      adaBerkas: sql<boolean>`${c.pathBerkas} is not null`,
+    })
     .from(c)
     .innerJoin(m, eq(m.slug, c.matkul))
     .innerJoin(p, eq(p.id, c.penulis))
     .where(and(eq(c.id, id), boleh));
-  return row && denganTanggal(row);
+  if (!row) return;
+  const { tipeBerkas, ukuranByte, adaBerkas, ...r } = denganTanggal(row);
+  return { ...r, berkas: adaBerkas && tipeBerkas ? { tipe: tipeBerkas, ukuran: ukuranByte ?? 0 } : null };
 }
 
 export async function catatanByMatkul(slug: string) {

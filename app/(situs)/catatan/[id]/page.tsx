@@ -6,17 +6,21 @@ import { connection } from "next/server";
 import {
   CalendarBlank,
   CaretRight,
+  DownloadSimple,
   Eye,
   Heart,
-  Lightbulb,
 } from "@phosphor-icons/react/dist/ssr";
 import { Avatar } from "@/components/avatar";
+import { EmptyState } from "@/components/empty-state";
+import { IsiCatatan } from "@/components/isi-catatan";
 import { Sparkle } from "@/components/pastel";
+import { PenampilBerkas } from "@/components/penampil-berkas";
 import { TombolLapor } from "@/components/tombol-lapor";
+import { TombolUnduh } from "@/components/tombol-unduh";
 import { StatusPill } from "@/components/ui";
 import { penggunaSaatIni } from "@/lib/auth";
-import type { BlokIsi } from "@/lib/data";
-import { formatAngka, formatTanggal } from "@/lib/format";
+import { pratinjauTamuDiizinkan } from "@/lib/berkas";
+import { formatAngka, formatTanggal, formatUkuran } from "@/lib/format";
 import { catatanByMatkul, getCatatan, getPengguna, statistikPengguna } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
@@ -26,60 +30,31 @@ import { palet } from "@/lib/warna";
  */
 const muatCatatan = cache(async (id: string) => {
   await connection();
-  return getCatatan(id, await penggunaSaatIni());
+  const u = await penggunaSaatIni();
+  return { c: await getCatatan(id, u), masuk: Boolean(u) };
 });
 
 export async function generateMetadata({
   params,
 }: PageProps<"/catatan/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const c = await muatCatatan(id);
+  const { c } = await muatCatatan(id);
   return c ? { title: c.judul, description: c.ringkasan } : {};
 }
 
-function Blok({ b, aksen }: { b: BlokIsi; aksen: string }) {
-  switch (b.t) {
-    case "h":
-      return <h2 className="mt-8 text-xl font-bold first:mt-0">{b.teks}</h2>;
-    case "p":
-      return <p className="mt-3 leading-[1.8] text-[#34363b]">{b.teks}</p>;
-    case "list":
-      return (
-        <ul className="mt-3 space-y-2">
-          {b.item.map((it) => (
-            <li key={it} className="flex gap-3 leading-relaxed text-[#34363b]">
-              <span
-                className="mt-[9px] size-1.5 shrink-0 rounded-full"
-                style={{ background: aksen }}
-              />
-              {it}
-            </li>
-          ))}
-        </ul>
-      );
-    case "code":
-      return (
-        <pre className="mt-4 overflow-x-auto rounded-xl bg-ink p-4 font-mono text-[13px] leading-relaxed text-[#e8e8ea]">
-          <code>{b.teks}</code>
-        </pre>
-      );
-    case "tip":
-      return (
-        <div className="mt-5 flex gap-3 rounded-xl border border-[#f6dc9c] bg-[#fdf6e3] p-4 text-sm leading-relaxed text-[#6b5214]">
-          <Lightbulb size={20} weight="fill" className="shrink-0 text-[#e9a21a]" aria-hidden />
-          <p>{b.teks}</p>
-        </div>
-      );
-  }
-}
+const SARAN = "laporkan catatan ini supaya admin bisa memeriksanya";
 
 export default async function CatatanPage({
   params,
 }: PageProps<"/catatan/[id]">) {
   const { id } = await params;
-  const c = await muatCatatan(id);
+  const { c, masuk } = await muatCatatan(id);
   if (!c) notFound();
 
+  const { berkas } = c;
+  const bolehPratinjau = masuk || pratinjauTamuDiizinkan(); // aturan yang sama dengan API-nya (AB-06)
+  // catatan berkas tanpa deskripsi memakai judulnya sebagai ringkasan: tidak perlu ditulis dua kali
+  const keterangan = c.deskripsi || (c.ringkasan === c.judul ? "" : c.ringkasan);
   const m = c.matkulDetail;
   const p = palet(m.warna);
   const [penulis, st, semuaDiMatkul] = await Promise.all([
@@ -124,7 +99,9 @@ export default async function CatatanPage({
                 <h1 className="mt-4 text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl">
                   {c.judul}
                 </h1>
-                <p className="mt-3 text-ink-soft">{c.ringkasan}</p>
+                {keterangan && (
+                  <p className="mt-3 whitespace-pre-line text-ink-soft [overflow-wrap:anywhere]">{keterangan}</p>
+                )}
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
                   <Link
                     href={`/profil/${u.username}`}
@@ -143,6 +120,11 @@ export default async function CatatanPage({
                     <Heart aria-hidden weight="fill" className="text-[#e5483b]" />
                     {c.disukai} suka
                   </span>
+                  {berkas && (
+                    <span className="flex items-center gap-1.5">
+                      <DownloadSimple aria-hidden /> {formatAngka(c.jumlahUnduhan)} unduhan
+                    </span>
+                  )}
                 </div>
               </div>
               <Sparkle
@@ -156,9 +138,52 @@ export default async function CatatanPage({
             </header>
 
             <div className="px-6 py-8 sm:px-10">
-              {c.isi.map((b, i) => (
-                <Blok key={i} b={b} aksen={p.base} />
-              ))}
+              {berkas && (
+                <>
+                  <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <p className="text-sm text-ink-soft sm:pt-3">
+                      Semester {c.semester}
+                      {c.tahunAjaran && ` · Tahun ajaran ${c.tahunAjaran}`}
+                    </p>
+                    {masuk ? (
+                      <TombolUnduh id={c.id} {...berkas} saran={SARAN} />
+                    ) : (
+                      bolehPratinjau && (
+                        <Link
+                          href="/masuk"
+                          className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-black"
+                        >
+                          Masuk untuk mengunduh
+                        </Link>
+                      )
+                    )}
+                  </div>
+                  {bolehPratinjau ? (
+                    <div className="-mx-4 sm:mx-0">
+                      <PenampilBerkas key={c.id} id={c.id} judul={c.judul} {...berkas} saran={SARAN} />
+                    </div>
+                  ) : (
+                    <EmptyState
+                      judul="Masuk untuk membuka berkasnya"
+                      teks={`Pratinjau dan unduhan ${berkas.tipe.toUpperCase()} ini (${formatUkuran(berkas.ukuran)}) hanya untuk pengguna yang sudah masuk. Belum punya akun? Buat dulu, gratis.`}
+                      aksi={
+                        <div className="flex flex-wrap justify-center gap-3">
+                          <Link href="/masuk" className="rounded-full border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+                            Masuk
+                          </Link>
+                          <Link
+                            href="/daftar"
+                            className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-semibold hover:border-ink"
+                          >
+                            Buat akun
+                          </Link>
+                        </div>
+                      }
+                    />
+                  )}
+                </>
+              )}
+              <IsiCatatan isi={c.isi} aksen={p.base} />
 
               <ul className="mt-10 flex flex-wrap gap-2 border-t border-line pt-6 empty:hidden">
                 {c.tag.map((t) => (
