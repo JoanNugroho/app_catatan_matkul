@@ -38,7 +38,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
       setGalat({ _: body.pesan ?? "Terjadi kesalahan.", ...body.galat });
       return;
     }
-    router.push(body.peran === "admin" ? "/admin" : "/");
+    router.push(daftar ? "/verifikasi" : body.peran === "admin" ? "/admin" : "/");
     router.refresh();
   }
 
@@ -52,9 +52,16 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
         const f = FIELD[name];
         return (
           <div key={name}>
-            <label htmlFor={name} className="text-sm font-semibold">
-              {f.label}
-            </label>
+            <div className="flex items-baseline justify-between gap-3">
+              <label htmlFor={name} className="text-sm font-semibold">
+                {f.label}
+              </label>
+              {!daftar && name === "password" && (
+                <Link href="/lupa-sandi" className="text-sm font-medium text-ink-soft underline underline-offset-2 hover:text-ink">
+                  Lupa sandi?
+                </Link>
+              )}
+            </div>
             <input
               id={name}
               name={name}
@@ -88,7 +95,11 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
               className="mt-0.5 size-4 shrink-0 accent-ink"
             />
             <span>
-              Aku setuju dengan syarat dan ketentuan: catatan yang kubagikan karya sendiri, bukan buatan AI, dan
+              Aku setuju dengan{" "}
+              <Link href="/syarat" target="_blank" className="font-semibold text-ink underline underline-offset-2">
+                syarat dan ketentuan
+              </Link>
+              : catatan yang kubagikan karya sendiri, bukan buatan AI, dan
               tidak diperjualbelikan.
             </span>
           </label>

@@ -50,6 +50,7 @@ export async function GET(req: NextRequest) {
       jumlahUnduhan: c.jumlahUnduhan,
       jumlahRating: jumlahRatingSql,
       dibuat: c.dibuat,
+      diperbarui: c.diperbarui,
       matkul: { slug: m.slug, kode: m.kode, nama: m.nama, semester: m.semester, warna: m.warna, ikon: m.ikon },
       penulis: { username: p.username, nama: p.nama },
     })

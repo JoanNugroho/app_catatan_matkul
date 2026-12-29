@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { cekBerkas } from "@/lib/cek-berkas";
@@ -26,9 +27,19 @@ type Props = {
   tahunAjaran: string[];
   /** Slug dari ?matkul=, atau "" kalau tidak ada. */
   matkulAwal: string;
+  /** Diisi saat mengubah catatan yang sudah ada (SKPL-F-07). */
+  ubah?: {
+    id: string;
+    /** Berganti setiap kali catatannya tersimpan, supaya form dimulai lagi dari data terbaru. */
+    versi: string;
+    status: Catatan["status"];
+    /** Keterangan berkas yang tersimpan, atau "" untuk catatan lama tanpa berkas. */
+    berkas: string;
+    isian: IsianUnggah;
+  };
 };
 
-/** Form unggah catatan (SKPL-F-06, UC-07) beserta konfirmasinya. */
+/** Form unggah catatan (SKPL-F-06, UC-07) dan ubah catatan (SKPL-F-07) beserta konfirmasinya. */
 export function FormUnggah(props: Props) {
   const [terkirim, setTerkirim] = useState<Terkirim | null>(null);
 
@@ -48,9 +59,9 @@ export function FormUnggah(props: Props) {
   }, [terkirim]);
 
   return terkirim ? (
-    <Konfirmasi terkirim={terkirim} onLagi={() => setTerkirim(null)} />
+    <Konfirmasi terkirim={terkirim} ubah={Boolean(props.ubah)} onLagi={() => setTerkirim(null)} />
   ) : (
-    <Formulir {...props} onSelesai={setTerkirim} />
+    <Formulir key={props.ubah?.versi} {...props} onSelesai={setTerkirim} />
   );
 }
 
@@ -75,11 +86,12 @@ const denganMatkul = (isian: IsianUnggah, m: PilihanMatkul | undefined): IsianUn
 
 const tahanPergi = (e: BeforeUnloadEvent) => e.preventDefault();
 
-function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSelesai: (t: Terkirim) => void }) {
+function Formulir({ daftar, tahunAjaran, matkulAwal, ubah: lama, onSelesai }: Props & { onSelesai: (t: Terkirim) => void }) {
   const uid = useId();
+  const router = useRouter();
   const cari = (slug: string) => daftar.find((m) => m.slug === slug);
   const [isian, setIsian] = useState<IsianUnggah>(() =>
-    denganMatkul(
+    lama ? lama.isian : denganMatkul(
       {
         judul: "",
         semester: "",
@@ -102,6 +114,10 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
   const batal = useRef<AbortController | null>(null);
   const tombolKirim = useRef<HTMLButtonElement>(null);
   const sibuk = tahap !== "isi";
+  // SKPL 8.1: berkas yang disembunyikan admin tidak bisa diganti sebelum dipulihkan
+  const berkasTerkunci = lama?.status === "Disembunyikan";
+  // AB-01: pernyataannya untuk berkas yang dikirim, jadi tidak ditanyakan lagi kalau berkasnya tetap
+  const perluPernyataan = !lama || Boolean(berkas);
 
   // Isian bertahan saat pindah halaman, jadi "Kirim catatan" dari rak lain harus mengganti matkulnya
   const [awalTerakhir, setAwalTerakhir] = useState(matkulAwal);
@@ -154,9 +170,13 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
     setGagal(null);
 
     // berkas dibaca ulang: bisa saja sudah diubah atau dipindah sejak dipilih
-    const cek = berkas ? await cekBerkas(berkas) : { ok: false as const, pesan: "Pilih berkas catatanmu dulu." };
-    const salah: GalatUnggah = { ...periksaIsian(isian), ...(!cek.ok && { berkas: cek.pesan }) };
-    if (!berkas || Object.keys(salah).length) {
+    const cek = berkas
+      ? await cekBerkas(berkas)
+      : lama
+        ? { ok: true as const }
+        : { ok: false as const, pesan: "Pilih berkas catatanmu dulu." };
+    const salah: GalatUnggah = { ...periksaIsian(isian, perluPernyataan), ...(!cek.ok && { berkas: cek.pesan }) };
+    if (Object.keys(salah).length) {
       batal.current = null;
       tandai(salah);
       return;
@@ -164,11 +184,12 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
 
     setGalat({});
     setTahap("kirim");
-    setProgres({ terkirim: 0, total: berkas.size });
+    setProgres({ terkirim: 0, total: berkas?.size ?? 1 });
     // bukan lewat efek, supaya tetap berlaku saat pengguna membuka halaman lain selama mengunggah
     window.addEventListener("beforeunload", tahanPergi);
     const hasil = await unggahCatatan(susunData(isian, berkas), {
       batal: batal.current.signal,
+      ubah: lama?.id,
       onProgres: (p) => (p ? setProgres(p) : setTahap("proses")),
     });
     window.removeEventListener("beforeunload", tahanPergi);
@@ -176,6 +197,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
 
     if (hasil.ok) {
       onSelesai({ judul: isian.judul.trim(), matkul: cari(isian.matkul)?.nama ?? "", status: hasil.status });
+      if (lama) router.refresh();
       return;
     }
     flushSync(() => {
@@ -192,7 +214,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => ubah(kolom, e.target.value),
     onBlur: () => {
       // kolom yang masih kosong baru ditandai saat dikirim
-      if (isian[kolom]) setGalat((g) => ({ ...g, [kolom]: periksaIsian(isian)[kolom] }));
+      if (isian[kolom]) setGalat((g) => ({ ...g, [kolom]: periksaIsian(isian, perluPernyataan)[kolom] }));
     },
     "aria-invalid": Boolean(galat[kolom]),
     "aria-describedby": `${uid}-${kolom}-ket`,
@@ -218,10 +240,17 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
           id={`${uid}-berkas`}
           berkas={berkas}
           galat={galat.berkas}
-          nonaktif={sibuk}
+          nonaktif={sibuk || berkasTerkunci}
+          lama={lama?.berkas}
           onPilih={pilihBerkas}
           onHapus={() => gantiBerkas(null)}
         />
+
+        {berkasTerkunci && (
+          <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+            Catatan ini sedang disembunyikan admin, jadi berkasnya belum bisa diganti. Keterangannya tetap bisa diubah.
+          </p>
+        )}
 
         <Kolom {...kolom("judul")} label="Judul" ket={`${isian.judul.length}/120 karakter`}>
           <input {...atur("judul")} required maxLength={120} placeholder="mis. Normalisasi sampai 3NF" className={`${input} h-11`} />
@@ -263,14 +292,19 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
         <div className="grid gap-5 sm:grid-cols-2">
           <Kolom {...kolom("tahunAjaran")} label="Tahun ajaran">
             <select {...atur("tahunAjaran")} required className={`${input} h-11`}>
+              {!isian.tahunAjaran && (
+                <option value="" disabled>
+                  Pilih tahun ajaran
+                </option>
+              )}
               {tahunAjaran.map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
           </Kolom>
-          <Kolom {...kolom("pertemuan")} label="Pertemuan ke" opsional ket="Kalau kosong, dicatat sebagai pertemuan 1.">
+          <Kolom {...kolom("pertemuan")} label="Pertemuan ke" opsional={!lama} ket={lama ? undefined : "Kalau kosong, dicatat sebagai pertemuan 1."}>
             <select {...atur("pertemuan")} className={`${input} h-11`}>
-              <option value="">Tidak diisi</option>
+              {!lama && <option value="">Tidak diisi</option>}
               {Array.from({ length: 16 }, (_, i) => (
                 <option key={i} value={i + 1}>
                   {i + 1}
@@ -294,12 +328,12 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
           <input {...atur("tag")} placeholder="mis. SQL, JOIN" className={`${input} h-11`} />
         </Kolom>
 
-        <div>
+        <div hidden={!perluPernyataan}>
           <label htmlFor={`${uid}-pernyataanKaryaSendiri`} className="flex items-start gap-2.5 text-sm text-ink-soft">
             <input
               id={`${uid}-pernyataanKaryaSendiri`}
               type="checkbox"
-              required
+              required={perluPernyataan}
               checked={isian.pernyataanKaryaSendiri}
               onChange={(e) => ubah("pernyataanKaryaSendiri", e.target.checked)}
               aria-invalid={Boolean(galat.pernyataanKaryaSendiri)}
@@ -315,7 +349,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
       </fieldset>
 
       <div className="mt-6 space-y-4 border-t border-line pt-5">
-        {sibuk && <BilahProgres progres={progres} selesai={tahap === "proses"} />}
+        {sibuk && <BilahProgres progres={progres} selesai={tahap === "proses"} tanpaBerkas={!berkas} />}
         {gagal && (
           <p
             role={gagal.alasan === "batal" ? "status" : "alert"}
@@ -328,7 +362,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
                 <Link href="/masuk" target="_blank" className="font-semibold underline">
                   Masuk lagi di tab baru
                 </Link>
-                , lalu tekan Unggah Catatan lagi.
+                , lalu tekan {lama ? "Simpan Perubahan" : "Unggah Catatan"} lagi.
               </>
             )}
           </p>
@@ -341,7 +375,7 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
             aria-disabled={sibuk}
             className="h-11 shrink-0 rounded-full bg-ink px-6 text-sm font-semibold text-white hover:bg-black aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-ink"
           >
-            {sibuk ? "Mengunggah…" : "Unggah Catatan"}
+            {lama ? (sibuk ? "Menyimpan…" : "Simpan Perubahan") : sibuk ? "Mengunggah…" : "Unggah Catatan"}
           </button>
           {tahap === "kirim" && (
             <button
@@ -355,7 +389,21 @@ function Formulir({ daftar, tahunAjaran, matkulAwal, onSelesai }: Props & { onSe
               Batalkan
             </button>
           )}
-          <p className="text-xs text-ink-soft sm:mr-auto">Catatan baru ditinjau admin dulu sebelum tampil ke publik.</p>
+          <p className="text-xs text-ink-soft sm:mr-auto">
+            {!lama ? (
+              <>
+                Catatan baru ditinjau admin dulu sebelum tampil ke publik. Lihat{" "}
+                <Link href="/syarat" target="_blank" className="font-semibold underline underline-offset-2">
+                  syarat dan ketentuan
+                </Link>
+                .
+              </>
+            ) : berkas ? (
+              "Berkasnya diganti, jadi catatan ini ditinjau admin lagi sebelum tampil ke publik."
+            ) : (
+              "Perubahan keterangan langsung berlaku."
+            )}
+          </p>
         </div>
       </div>
     </form>
@@ -391,15 +439,23 @@ function Kolom({
   );
 }
 
-function BilahProgres({ progres: { terkirim, total }, selesai }: { progres: Progres; selesai: boolean }) {
+function BilahProgres({
+  progres: { terkirim, total },
+  selesai,
+  tanpaBerkas,
+}: {
+  progres: Progres;
+  selesai: boolean;
+  tanpaBerkas: boolean;
+}) {
   const persen = selesai ? 100 : Math.floor((terkirim / total) * 100);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-4 text-sm">
         <p role="status" className="font-semibold">
-          {selesai ? "Berkas terkirim. Server sedang memeriksa dan menyimpannya…" : "Mengunggah berkas…"}
+          {tanpaBerkas ? "Menyimpan perubahan…" : selesai ? "Berkas terkirim. Server sedang memeriksa dan menyimpannya…" : "Mengunggah berkas…"}
         </p>
-        {!selesai && (
+        {!selesai && !tanpaBerkas && (
           <p className="shrink-0 text-ink-soft tabular-nums">
             {formatUkuran(terkirim)} dari {formatUkuran(total)}
           </p>
@@ -422,7 +478,7 @@ function BilahProgres({ progres: { terkirim, total }, selesai }: { progres: Prog
   );
 }
 
-function Konfirmasi({ terkirim, onLagi }: { terkirim: Terkirim; onLagi: () => void }) {
+function Konfirmasi({ terkirim, ubah, onLagi }: { terkirim: Terkirim; ubah: boolean; onLagi: () => void }) {
   const judul = useRef<HTMLHeadingElement>(null);
   // form panjang diganti kotak pendek: bawa layar dan pembaca layar ke konfirmasinya
   useEffect(() => {
@@ -433,11 +489,15 @@ function Konfirmasi({ terkirim, onLagi }: { terkirim: Terkirim; onLagi: () => vo
     <div className="rounded-2xl bg-white p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,.05)]">
       <StatusPill status={terkirim.status} />
       <h2 ref={judul} tabIndex={-1} className="mt-4 text-xl font-bold outline-none!">
-        Catatanmu sudah terkirim
+        {ubah ? "Perubahan tersimpan" : "Catatanmu sudah terkirim"}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
-        “{terkirim.judul}” untuk {terkirim.matkul} sedang menunggu ditinjau admin, jadi belum tampil ke publik. Begitu
-        disetujui, catatanmu muncul di rak mata kuliahnya.
+        “{terkirim.judul}” untuk {terkirim.matkul}{" "}
+        {terkirim.status === "Menunggu"
+          ? "sedang menunggu ditinjau admin, jadi belum tampil ke publik. Begitu disetujui, catatanmu muncul di rak mata kuliahnya."
+          : terkirim.status === "Disetujui"
+            ? "sudah diperbarui dan tetap tampil ke publik."
+            : "sudah diperbarui, tetapi belum tampil ke publik."}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button
@@ -445,10 +505,10 @@ function Konfirmasi({ terkirim, onLagi }: { terkirim: Terkirim; onLagi: () => vo
           onClick={onLagi}
           className="h-10 rounded-full border border-line px-5 text-sm font-semibold hover:border-ink"
         >
-          Unggah catatan lain
+          {ubah ? "Ubah lagi" : "Unggah catatan lain"}
         </button>
-        <Link href="/matkul" className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white">
-          Kembali ke mata kuliah
+        <Link href="/catatan-saya" className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white">
+          Lihat Catatan Saya
         </Link>
       </div>
     </div>

@@ -1,17 +1,26 @@
 import Link from "next/link";
-import { Eye, Heart } from "@phosphor-icons/react/dist/ssr";
+import { DownloadSimple, Eye, Heart } from "@phosphor-icons/react/dist/ssr";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import type { CatatanRingkas } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 import { Avatar } from "./avatar";
 import { StatusPill } from "./ui";
 
+type IsiKartu = Pick<
+  CatatanRingkas,
+  "id" | "judul" | "ringkasan" | "pertemuan" | "status" | "tanggal" | "dibaca" | "disukai" | "penulisDetail"
+> & {
+  matkulDetail: Pick<CatatanRingkas["matkulDetail"], "nama" | "warna">;
+  jumlahUnduhan?: number;
+  tipeBerkas?: string | null;
+};
+
 /** Satu baris catatan: judul ke halaman catatan, penulis ke profilnya. */
 export function KartuCatatan({
   catatan,
   tampilkanMatkul = false,
 }: {
-  catatan: CatatanRingkas;
+  catatan: IsiKartu;
   tampilkanMatkul?: boolean;
 }) {
   const { matkulDetail: m, penulisDetail: u } = catatan;
@@ -30,6 +39,11 @@ export function KartuCatatan({
           {tampilkanMatkul && (
             <span className="text-xs font-semibold" style={{ color: p.dark }}>
               {m.nama}
+            </span>
+          )}
+          {catatan.tipeBerkas && (
+            <span className="rounded-full bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-soft uppercase">
+              {catatan.tipeBerkas}
             </span>
           )}
           <StatusPill status={catatan.status} />
@@ -51,7 +65,7 @@ export function KartuCatatan({
             href={`/profil/${u.username}`}
             className="relative z-10 flex items-center gap-2 font-semibold text-ink hover:underline"
           >
-            <Avatar nama={u.nama} warna={u.warna} size="xs" />
+            <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
             {u.nama}
           </Link>
           <span>{formatTanggal(catatan.tanggal)}</span>
@@ -61,7 +75,14 @@ export function KartuCatatan({
           <span className="flex items-center gap-1">
             <Heart aria-hidden weight="fill" className="text-[#e5483b]" />
             {catatan.disukai}
+            <span className="sr-only">menilai bermanfaat</span>
           </span>
+          {catatan.jumlahUnduhan !== undefined && (
+            <span className="flex items-center gap-1">
+              <DownloadSimple aria-hidden /> {formatAngka(catatan.jumlahUnduhan)}
+              <span className="sr-only">unduhan</span>
+            </span>
+          )}
         </div>
       </div>
     </article>

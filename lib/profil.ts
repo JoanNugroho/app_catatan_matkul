@@ -1,5 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db, schema } from "./db";
+import { urlFoto } from "./format";
 import { GalatAturan, tidakDitemukan } from "./galat";
 import { cocokSandi, hashSandi } from "./sandi";
 import { hashToken } from "./sesi";
@@ -8,9 +9,6 @@ import type { DataProfil } from "./validasi";
 const { pengguna: p, sesi: s, fotoProfil: f } = schema;
 
 export const MAKS_FOTO = 2 * 1024 * 1024;
-
-export const urlFoto = (username: string, diubah: Date | null) =>
-  diubah ? `/api/pengguna/${username}/foto?v=${diubah.getTime()}` : undefined;
 
 /** Data diri untuk pemiliknya sendiri, jadi boleh memuat email (NF-15). */
 export async function profilSaya(id: number) {

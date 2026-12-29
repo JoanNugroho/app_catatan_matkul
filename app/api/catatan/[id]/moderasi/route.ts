@@ -12,7 +12,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/mo
   return admin instanceof Response ? admin : Response.json(await riwayatModerasi((await ctx.params).id));
 }
 
-/** { aksi: setujui | tolak | sembunyikan | hapus | pulihkan, alasan } */
+/** { aksi: setujui | tolak | sembunyikan | hapus | pulihkan, alasan, versi }; versi = `diperbarui` yang dilihat admin, wajib untuk setujui dan tolak. */
 export async function POST(req: Request, ctx: RouteContext<"/api/catatan/[id]/moderasi">) {
   const admin = await wajibAdmin();
   if (admin instanceof Response) return admin;
@@ -20,5 +20,5 @@ export async function POST(req: Request, ctx: RouteContext<"/api/catatan/[id]/mo
   if (d instanceof Response) return d;
   after(emailkanNotifikasi);
   after(() => bersihkanBerkasTerhapus());
-  return balas(async () => Response.json(await moderasi(admin.id, (await ctx.params).id, d.aksi, d.alasan)));
+  return balas(async () => Response.json(await moderasi(admin.id, (await ctx.params).id, d.aksi, d.alasan, d.versi)));
 }

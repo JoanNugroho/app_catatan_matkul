@@ -12,12 +12,15 @@ const UKURAN = {
 export function Avatar({
   nama,
   warna,
+  foto,
   size = "md",
   ring = false,
   className = "",
 }: {
   nama: string;
   warna: Warna;
+  /** URL foto profil; tanpa foto, inisialnya yang tampil. */
+  foto?: string | null;
   size?: keyof typeof UKURAN;
   ring?: boolean;
   className?: string;
@@ -40,6 +43,10 @@ export function Avatar({
         <path d="M0 40 L0 26 A14 14 0 0 1 14 40 Z" fill="#fff" />
       </svg>
       <span className="relative">{inisial(nama)}</span>
+      {foto && (
+        // eslint-disable-next-line @next/next/no-img-element -- sudah dikecilkan saat diunggah, dan alamatnya punya ?v= yang tidak diterima pengoptimal gambar Next
+        <img src={foto} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      )}
     </span>
   );
 }

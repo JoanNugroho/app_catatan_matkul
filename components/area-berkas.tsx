@@ -19,6 +19,7 @@ export function AreaBerkas({
   berkas,
   galat,
   nonaktif,
+  lama,
   onPilih,
   onHapus,
 }: {
@@ -26,6 +27,8 @@ export function AreaBerkas({
   berkas: File | null;
   galat?: string;
   nonaktif: boolean;
+  /** Berkas yang sudah tersimpan, saat mengubah catatan: tidak wajib memilih berkas baru. */
+  lama?: string;
   onPilih: (daftar: File[]) => void;
   onHapus: () => void;
 }) {
@@ -69,7 +72,13 @@ export function AreaBerkas({
   return (
     <div>
       <label htmlFor={id} className="text-sm font-semibold">
-        Berkas catatan
+        {lama ? (
+          <>
+            Ganti berkas <span className="font-normal text-ink-soft">(opsional)</span>
+          </>
+        ) : (
+          "Berkas catatan"
+        )}
       </label>
       <div
         className={`relative mt-1.5 rounded-xl border-2 border-dashed transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#1597f0] ${
@@ -80,7 +89,7 @@ export function AreaBerkas({
           id={id}
           type="file"
           accept={TERIMA}
-          required
+          required={!lama}
           disabled={nonaktif}
           aria-invalid={Boolean(galat)}
           aria-describedby={`${id}-nama ${id}-ket`}
@@ -137,8 +146,11 @@ export function AreaBerkas({
           </label>
         )}
       </div>
-      <p id={`${id}-ket`} className="mt-1.5 text-xs text-[#c43a28] [overflow-wrap:anywhere] empty:hidden">
-        {galat}
+      <p
+        id={`${id}-ket`}
+        className={`mt-1.5 text-xs [overflow-wrap:anywhere] empty:hidden ${galat ? "text-[#c43a28]" : "text-ink-soft"}`}
+      >
+        {galat ?? (lama && `Berkas sekarang: ${lama}. ${berkas ? "Akan diganti dengan yang di atas." : "Tetap dipakai kalau tidak diganti."}`)}
       </p>
     </div>
   );

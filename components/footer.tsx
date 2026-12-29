@@ -41,8 +41,18 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/leaderboard" className="hover:text-lampu">
+                Leaderboard
+              </Link>
+            </li>
+            <li>
               <Link href="/#cara-kerja" className="hover:text-lampu">
                 Cara kerja
+              </Link>
+            </li>
+            <li>
+              <Link href="/syarat" className="hover:text-lampu">
+                Syarat dan ketentuan
               </Link>
             </li>
           </ul>

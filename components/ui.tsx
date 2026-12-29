@@ -1,4 +1,4 @@
-import { CheckCircle, Clock } from "@phosphor-icons/react/dist/ssr";
+import { CheckCircle, Clock, XCircle } from "@phosphor-icons/react/dist/ssr";
 import type { Catatan } from "@/lib/data";
 import type { CatatanRingkas } from "@/lib/kueri";
 import { palet, type Warna } from "@/lib/warna";
@@ -53,14 +53,15 @@ export function Ring({
 }
 
 export function StatusPill({ status }: { status: Catatan["status"] }) {
-  const ok = status === "Disetujui";
+  const [Icon, gaya] =
+    status === "Disetujui"
+      ? [CheckCircle, "bg-[#e2f5e9] text-[#1f7a46]"]
+      : status === "Menunggu"
+        ? [Clock, "bg-[#fdf0dc] text-[#94600f]"]
+        : [XCircle, "bg-danger-soft text-danger"];
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-        ok ? "bg-[#e2f5e9] text-[#24894f]" : "bg-[#fdf0dc] text-[#b5761a]"
-      }`}
-    >
-      {ok ? <CheckCircle weight="fill" /> : <Clock weight="fill" />}
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${gaya}`}>
+      <Icon weight="fill" aria-hidden />
       {status}
     </span>
   );

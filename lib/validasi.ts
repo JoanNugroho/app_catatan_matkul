@@ -207,7 +207,8 @@ export const SKEMA = {
     isi: teks(30, 20000),
     tag,
   },
-  moderasiCatatan: { aksi: salahSatu(AKSI_MODERASI), alasan: teks(0, 300) },
+  // versi = `diperbarui` dari catatan yang sedang dilihat admin; wajib untuk setujui dan tolak (lib/moderasi.ts)
+  moderasiCatatan: { aksi: salahSatu(AKSI_MODERASI), alasan: teks(0, 300), versi: teks(0, 40) },
   laporan: {
     catatan: teks(1, 200),
     kategori: salahSatu(KATEGORI_LAPORAN),

@@ -1,7 +1,8 @@
 import { and, asc, count, desc, eq, getTableColumns, inArray, ne, or, sql, sum, type SQL } from "drizzle-orm";
 import type { Catatan, MataKuliah, Pengguna } from "./data";
 import { db, schema } from "./db";
-import { urlFoto } from "./profil";
+import { DAFTAR_BADGE, daftarBadgePengguna, hitungCapaianPengguna, tentukanBadgeLayak } from "./badge";
+import { urlFoto } from "./format";
 import type { TipeBerkas } from "./validasi";
 
 /**
@@ -13,14 +14,14 @@ import type { TipeBerkas } from "./validasi";
  * build, dan Next menolak halamannya karena driver database membaca jam.
  */
 
-const { catatan: c, mataKuliah: m, pengguna: p } = schema;
+const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
 export type Penonton = { id: number; peran: "mahasiswa" | "admin" };
 export type MatkulDenganJumlah = MataKuliah & { jumlahCatatan: number };
 /** Baris daftar: tanpa isi lengkap, tetapi sudah membawa yang perlu ditampilkan dari matkul dan penulisnya. */
 export type CatatanRingkas = Omit<Catatan, "isi"> & {
   matkulDetail: Pick<MataKuliah, "slug" | "kode" | "nama" | "prodi" | "dosen" | "warna" | "ikon">;
-  penulisDetail: Pick<Pengguna, "username" | "nama" | "warna">;
+  penulisDetail: Pick<Pengguna, "username" | "nama" | "warna" | "foto">;
 };
 export type CatatanLengkap = CatatanRingkas &
   Pick<Catatan, "isi"> & {
@@ -34,7 +35,7 @@ export type CatatanLengkap = CatatanRingkas &
   };
 
 const TAMPIL = eq(c.status, "Disetujui");
-const tanggalJakarta = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+export const tanggalJakarta = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
 
 const kolomRingkas = {
   id: c.id,
@@ -49,7 +50,7 @@ const kolomRingkas = {
   dibaca: c.dibaca,
   disukai: c.disukai,
   matkulDetail: { slug: m.slug, kode: m.kode, nama: m.nama, prodi: m.prodi, dosen: m.dosen, warna: m.warna, ikon: m.ikon },
-  penulisDetail: { username: p.username, nama: p.nama, warna: p.warna },
+  penulisDetail: { username: p.username, nama: p.nama, warna: p.warna, fotoDiubah: p.fotoDiubah },
 };
 const kolomPengguna = {
   username: p.username,
@@ -63,7 +64,11 @@ const kolomPengguna = {
   fotoDiubah: p.fotoDiubah,
 };
 
-const denganTanggal = <T extends { dibuat: Date }>({ dibuat, ...r }: T) => ({ ...r, tanggal: tanggalJakarta(dibuat) });
+type Penulis = Pick<Pengguna, "username" | "nama" | "warna"> & { fotoDiubah: Date | null };
+const siapTampil = <T extends { dibuat: Date; penulisDetail: Penulis }>({ dibuat, penulisDetail, ...r }: T) => {
+  const { fotoDiubah, ...penulis } = penulisDetail;
+  return { ...r, tanggal: tanggalJakarta(dibuat), penulisDetail: { ...penulis, foto: urlFoto(penulis.username, fotoDiubah) } };
+};
 
 async function pilihCatatan(syarat: SQL | undefined, urut: SQL[], batas?: number): Promise<CatatanRingkas[]> {
   const q = (await db())
@@ -73,7 +78,7 @@ async function pilihCatatan(syarat: SQL | undefined, urut: SQL[], batas?: number
     .innerJoin(p, eq(p.id, c.penulis))
     .where(syarat)
     .orderBy(...urut);
-  return (await (batas === undefined ? q : q.limit(batas))).map(denganTanggal);
+  return (await (batas === undefined ? q : q.limit(batas))).map(siapTampil);
 }
 
 /** `angkatan` 0 berarti belum diisi. */
@@ -143,8 +148,36 @@ export async function getCatatan(id: string, penonton?: Penonton | null): Promis
     .innerJoin(p, eq(p.id, c.penulis))
     .where(and(eq(c.id, id), boleh));
   if (!row) return;
-  const { tipeBerkas, ukuranByte, adaBerkas, ...r } = denganTanggal(row);
+  const { tipeBerkas, ukuranByte, adaBerkas, ...r } = siapTampil(row);
   return { ...r, berkas: adaBerkas && tipeBerkas ? { tipe: tipeBerkas, ukuran: ukuranByte ?? 0 } : null };
+}
+
+/** Data untuk form ubah (SKPL-F-07). Hanya untuk penulisnya sendiri, dan yang sudah dihapus tidak bisa diubah. */
+export async function catatanUntukDiubah(id: string, penulisId: number) {
+  const [row] = await (await db())
+    .select({
+      id: c.id,
+      judul: c.judul,
+      deskripsi: c.deskripsi,
+      tahunAjaran: c.tahunAjaran,
+      pertemuan: c.pertemuan,
+      tag: c.tag,
+      status: c.status,
+      ukuranByte: c.ukuranByte,
+      namaBerkasAsli: c.namaBerkasAsli,
+      adaBerkas: sql<boolean>`${c.pathBerkas} is not null`,
+      diperbarui: c.diperbarui,
+      matkul: { slug: m.slug, kode: m.kode, nama: m.nama, semester: m.semester, prodi: m.prodi },
+    })
+    .from(c)
+    .innerJoin(m, eq(m.slug, c.matkul))
+    .where(and(eq(c.id, id), eq(c.penulis, penulisId), ne(c.status, "Dihapus")));
+  return row;
+}
+
+/** Apakah pengguna ini sudah menandai catatannya bermanfaat (SKPL-F-14). */
+export async function sudahMenilai(catatanId: string, penggunaId: number) {
+  return (await (await db()).$count(r, and(eq(r.catatan, catatanId), eq(r.pengguna, penggunaId)))) > 0;
 }
 
 export async function catatanByMatkul(slug: string) {
@@ -196,6 +229,29 @@ export async function statistikPengguna(username: string) {
     .where(and(eq(p.username, username), TAMPIL));
   return keStat(row);
 }
+
+/**
+ * Semua badge beserta capaiannya (SKPL-F-22). Yang targetnya sudah tercapai dianggap didapat walau
+ * pemberiannya di database baru jalan saat catatan berikutnya dimoderasi.
+ */
+export async function badgeProfil(username: string) {
+  const conn = await db();
+  const [u] = await conn.select({ id: p.id }).from(p).where(eq(p.username, username));
+  if (!u) return [];
+  const [punya, capaian] = await Promise.all([daftarBadgePengguna(conn, u.id), hitungCapaianPengguna(conn, u.id)]);
+  const kode = new Set([...punya.map((b) => b.kode), ...tentukanBadgeLayak(capaian)]);
+  const nilai = { catatan: capaian.catatanDisetujui, rating: capaian.ratingDiterima, unduhan: capaian.unduhanDiterima };
+  return DAFTAR_BADGE.map(({ kode: k, nama, syarat, metrik, target }) => ({
+    kode: k,
+    nama,
+    syarat,
+    metrik,
+    target,
+    capaian: Math.min(nilai[metrik], target),
+    didapat: kode.has(k),
+  }));
+}
+export type BadgeProfil = Awaited<ReturnType<typeof badgeProfil>>[number];
 
 /** Hanya pengguna yang punya catatan disetujui. Tanpa `n`, semuanya. */
 export async function kontributorTeratas(n?: number) {

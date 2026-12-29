@@ -19,7 +19,7 @@ export function TabelCatatan({
             <th className="py-2.5 pr-3 font-medium">Mata kuliah</th>
             <th className="py-2.5 pr-3 font-medium">Tanggal</th>
             <th className="py-2.5 pr-3 font-medium">Status</th>
-            <th className="py-2.5 text-right font-medium">Suka</th>
+            <th className="py-2.5 text-right font-medium">Bermanfaat</th>
           </tr>
         </thead>
         <tbody>

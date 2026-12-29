@@ -26,8 +26,12 @@ export default function KontributorPage() {
           Kontributor
         </h1>
         <p className="mt-2 max-w-lg text-ink-soft">
-          Diurutkan dari jumlah suka terbanyak. Buka profil untuk melihat semua
-          catatan mereka.
+          Diurutkan dari tanda “bermanfaat” terbanyak. Buka profil untuk melihat
+          semua catatan mereka, atau lihat{" "}
+          <Link href="/leaderboard" className="font-semibold text-ink underline underline-offset-2">
+            leaderboard bulan ini
+          </Link>
+          .
         </p>
 
         <Suspense
@@ -65,7 +69,7 @@ async function DaftarKontributor() {
             className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.05)] transition-transform hover:-translate-y-1"
           >
             <div className="flex items-start gap-4">
-              <Avatar nama={k.nama} warna={k.warna} size="lg" />
+              <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{k.nama}</p>
                 <p className="text-sm text-muted">{labelProdi(k)}</p>
@@ -79,7 +83,7 @@ async function DaftarKontributor() {
                 <span className="font-bold">{k.stat.jumlah}</span>{" "}
                 <span className="text-muted">catatan ·</span>{" "}
                 <span className="font-bold">{formatAngka(k.stat.disukai)}</span>{" "}
-                <span className="text-muted">suka</span>
+                <span className="text-muted">bermanfaat</span>
               </div>
               <Ring
                 value={k.stat.persenVerif}

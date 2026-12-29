@@ -4,8 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EmptyState } from "./empty-state";
 
-/** Pengganti form unggah untuk akun yang emailnya belum terverifikasi (AB-05). */
-export function VerifikasiDulu() {
+/** Untuk akun yang emailnya belum terverifikasi: pengganti form unggah (AB-05) dan isi halaman /verifikasi. */
+export function VerifikasiDulu({
+  judul = "Verifikasi emailmu dulu",
+  teks = "Hanya akun dengan email terverifikasi yang bisa mengunggah catatan. Buka tautan yang kami kirim ke emailmu, lalu kembali ke halaman ini. Tautannya berlaku 24\u00a0jam.",
+}: {
+  judul?: string;
+  teks?: string;
+}) {
   const router = useRouter();
   const [proses, setProses] = useState(false);
   const [pesan, setPesan] = useState("");
@@ -31,8 +37,8 @@ export function VerifikasiDulu() {
 
   return (
     <EmptyState
-      judul="Verifikasi emailmu dulu"
-      teks={"Hanya akun dengan email terverifikasi yang bisa mengunggah catatan. Buka tautan yang kami kirim ke emailmu, lalu kembali ke halaman ini. Tautannya berlaku 24\u00a0jam."}
+      judul={judul}
+      teks={teks}
       aksi={
         <>
           <button

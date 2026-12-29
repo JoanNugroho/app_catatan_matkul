@@ -4,7 +4,7 @@ import { wajibLogin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { STATUS_CATATAN } from "@/lib/validasi";
 
-const { catatan: c, mataKuliah: m, rating: r } = schema;
+const { catatan: c, mataKuliah: m, rating: r, logModerasi: l } = schema;
 
 /** Daftar catatan milik kontributor yang sedang login beserta statusnya (SKPL-F-07, UI-07). */
 export async function GET(req: NextRequest) {
@@ -40,6 +40,9 @@ export async function GET(req: NextRequest) {
       adaBerkas: sql<boolean>`${c.pathBerkas} is not null`,
       jumlahUnduhan: c.jumlahUnduhan,
       jumlahRating: jumlahRatingSql,
+      // supaya kontributor tahu apa yang harus diperbaiki (AB-10)
+      alasan: sql<string | null>`case when ${c.status} in ('Ditolak', 'Disembunyikan') then
+        (select ${l.alasan} from ${l} where ${l.catatan} = ${c.id} order by ${l.id} desc limit 1) end`,
       dibaca: c.dibaca,
       dibuat: c.dibuat,
       diperbarui: c.diperbarui,

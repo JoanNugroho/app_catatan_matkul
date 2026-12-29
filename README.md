@@ -45,16 +45,16 @@ Urutan pengerjaan: semua **M** dulu sampai stabil, lalu **S**, lalu **C**. Kalau
 
 ## Status Pengerjaan
 
-Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #6 dan #7 digabung. Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
+Dicek ke kode pada 29 Desember 2026, termasuk halaman yang dikerjakan di branch `dev-rifki-fitur`. Patokannya "Definisi selesai" di [`AGENTS.md`](AGENTS.md): **selesai** hanya kalau semua kriteria SKPL untuk kode itu terpenuhi. Perbarui tabel ini setiap kali ada PR yang di-merge.
 
 | Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
 | --- | --- | --- | --- | --- |
-| M (wajib) | 9 | 6 | 0 | 15 |
-| S (sebaiknya) | 1 | 5 | 0 | 6 |
-| C (bila sempat) | 0 | 3 | 0 | 3 |
-| **Total** | **10** | **14** | **0** | **24** |
+| M (wajib) | 15 | 0 | 0 | 15 |
+| S (sebaiknya) | 6 | 0 | 0 | 6 |
+| C (bila sempat) | 3 | 0 | 0 | 3 |
+| **Total** | **24** | **0** | **0** | **24** |
 
-> **Yang tersisa:** semua halaman publik sudah membaca database, jadi sisa pekerjaannya ada di tampilan: membuat halaman dan form untuk API yang sudah tersedia (kolom "Masih kurang").
+> **Yang tersisa:** uji penerimaan (UAT), persetujuan tim atas isi halaman `/syarat`, keterbatasan di bawah, dan [pertanyaan terbuka](#pertanyaan-terbuka).
 
 ### Wajib (M)
 
@@ -63,37 +63,37 @@ Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #6 dan #7 digabung. Pa
 | F-01 | Registrasi | ✅ | Prodi, angkatan, email unik, sandi minimal 8 karakter berisi huruf dan angka, centang S&K | - |
 | F-03 | Login/logout | ✅ | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif, logout per perangkat | - |
 | F-06 | Unggah catatan | ✅ | Form unggah di `/kirim`: area seret-lepas, berkas PDF/JPG/PNG ≤ 10 MB dicek magic bytes-nya di klien dan server, metadata, pernyataan karya sendiri, progres unggah, dan bisa diulang tanpa isi ulang kalau koneksi putus | - |
-| F-07 | Edit/hapus milik sendiri | 🟡 | API `GET /api/catatan/saya`, edit metadata, ganti berkas atau isi (kembali ke antrean moderasi), hapus catatan; berkasnya dibersihkan setelah 30 hari | Halaman Catatan Saya, form edit, tombol hapus di frontend |
+| F-07 | Edit/hapus milik sendiri | ✅ | Halaman `/catatan-saya` (saring status, alasan penolakan, hapus dengan konfirmasi) dan `/catatan/[id]/ubah` (metadata langsung berlaku; ganti berkas kembali ke antrean moderasi). Berkas catatan yang dihapus dibersihkan setelah 30 hari | - |
 | F-09 | Jelajah per matkul/semester | ✅ | Daftar 200 matkul, saring per semester, jumlah catatan disetujui dihitung dari DB di halaman publik, API `/api/matkul`, dan `/api/semester` | - |
-| F-10 | Pencarian kata kunci | 🟡 | API pencarian DB (`GET /api/catatan/cari` & `/api/catatan?q=`) lintas judul, deskripsi, tag, dan matkul + saran saat kosong; kotak cari di `/matkul` menampilkan catatan terbaru yang cocok | Kotak pencarian di header dan halaman hasil lengkap di frontend |
-| F-11 | Filter dan urutan | 🟡 | API filter matkul, semester, tahun ajaran, tipe berkas; urut terbaru/rating/unduhan; paginasi 20 per halaman. Di halaman: saring semester di `/matkul`, urutan pertemuan/terbaru/suka di halaman matkul | Filter matkul, tahun ajaran, dan tipe berkas, urutan unduhan, navigasi halaman di frontend |
+| F-10 | Pencarian kata kunci | ✅ | Kotak cari di header semua halaman dan halaman hasil `/cari`, lintas judul, deskripsi, tag, dan matkul, dengan saran mata kuliah saat kosong | - |
+| F-11 | Filter dan urutan | ✅ | Di `/cari`: saring matkul, semester, tahun ajaran, dan tipe berkas; urut terbaru/rating/unduhan; 20 per halaman. Semua pilihan ada di alamatnya, jadi hasilnya bisa dibagikan | - |
 | F-12 | Pratinjau | ✅ | Semua halaman PDF atau gambar tampil di halaman detail tanpa mengunduh, bisa diperbesar, beserta metadata, kontributor, jumlah suka, dan jumlah unduhan. Tamu mendapat ajakan masuk (mengikuti `IZINKAN_PRATINJAU_TAMU`). API `GET /api/catatan/[id]/berkas` | - |
 | F-13 | Unduh | ✅ | Tombol unduh dengan jenis dan ukuran berkas, jumlah unduhan di halaman langsung bertambah, API `GET /api/catatan/[id]/unduh`, penghitung `jumlahUnduhan`, dan tabel `riwayat_unduhan` | - |
-| F-14 | Rating "bermanfaat" | 🟡 | Tabel `rating` dan API `GET/POST/DELETE /api/catatan/[id]/rating` (satu per pengguna, tolak catatan sendiri) | Tombol "Bermanfaat" beri/batal di frontend |
+| F-14 | Rating "bermanfaat" | ✅ | Tombol beri/batal di halaman detail, satu per pengguna per catatan, tidak tersedia untuk catatan sendiri | - |
 | F-15 | Lapor catatan | ✅ | Kategori SKPL, satu laporan per pengguna per catatan, keterangan wajib untuk "lainnya" | - |
-| F-16 | Antrean moderasi | 🟡 | Pratinjau berkas dan metadata satu layar dengan tombol Setujui dan Tolak (`/admin/catatan/[id]`), alasan penolakan wajib, log keputusan, urut dari yang terlama | Riwayat keputusan di panel |
+| F-16 | Antrean moderasi | ✅ | Pratinjau berkas, metadata, dan riwayat keputusan satu layar dengan tombol Setujui dan Tolak (`/admin/catatan/[id]`), alasan penolakan wajib, log keputusan, urut dari yang terlama | - |
 | F-17 | Penanganan laporan | ✅ | Kelompok per catatan, sembunyi otomatis saat ≥ 3 laporan, alasan wajib, notifikasi ke pelapor dan kontributor | - |
 | F-19 | Kelola matkul/semester | ✅ | Tambah, ubah, nonaktifkan; matkul yang punya catatan tidak bisa dihapus | - |
-| F-21 | Persetujuan S&K | 🟡 | Centang wajib saat daftar, versi yang disetujui dicatat | Halaman S&K dan tautannya di form daftar |
+| F-21 | Persetujuan S&K | ✅ | Centang wajib saat daftar dengan tautan ke `/syarat`, versi yang disetujui dicatat. Isi halamannya masih perlu disetujui tim | - |
 
 ### Sebaiknya (S)
 
-| Kode | Kebutuhan | Status | Masih kurang |
+| Kode | Kebutuhan | Status | Keterangan |
 | --- | --- | --- | --- |
-| F-02 | Verifikasi email | 🟡 | API selesai. Kurang pesan hasil verifikasi dan pengingat di halaman |
-| F-04 | Reset kata sandi | 🟡 | API selesai. Kurang halaman lupa sandi dan `/reset-sandi` |
-| F-05 | Kelola profil | 🟡 | API selesai. Kurang form edit profil dan tampilan foto |
+| F-02 | Verifikasi email | ✅ | Halaman `/verifikasi` (cek email, hasil tautan, kirim ulang) dan pengingat di header selama belum terverifikasi |
+| F-04 | Reset kata sandi | ✅ | Halaman `/lupa-sandi` dan `/reset-sandi`, tautan sekali pakai yang berlaku 1 jam |
+| F-05 | Kelola profil | ✅ | Halaman `/akun`: nama, prodi, angkatan, foto, dan sandi. Foto tampil di semua tempat nama kontributor muncul |
 | F-08 | Kompresi gambar | ✅ | Selesai di server (`sharp`: kompresi JPG/PNG otomatis, PDF disimpan apa adanya) |
-| F-18 | Kelola pengguna | 🟡 | API selesai. Kurang halaman di panel admin |
-| F-20 | Notifikasi status | 🟡 | API dan email selesai. Kurang halaman notifikasi |
+| F-18 | Kelola pengguna | ✅ | `/admin/pengguna`: cari, aktif/nonaktifkan, dan atur peran admin |
+| F-20 | Notifikasi status | ✅ | Halaman `/notifikasi`, jumlah belum dibaca di navbar, dan email |
 
 ### Bila sempat (C)
 
 | Kode | Kebutuhan | Status | Sudah ada | Masih kurang |
 | --- | --- | --- | --- | --- |
-| F-22 | Badge | 🟡 | Tabel `badge`/`pengguna_badge`, evaluasi otomatis (hanya catatan disetujui), API `/api/badge` & `/api/pengguna/[username]/badge` | Tampilan badge di halaman profil |
-| F-23 | Leaderboard | 🟡 | API `GET /api/leaderboard` peringkat 10 besar per bulan dari database (hanya catatan disetujui) | Tampilan leaderboard dari API di halaman Kontributor |
-| F-24 | Dasbor statistik admin | 🟡 | API `GET /api/admin/statistik` 30 hari terakhir (pengguna, catatan per status & matkul, unduhan, laporan, target v1.0, tren harian) | Kartu statistik di dasbor admin |
+| F-22 | Badge | ✅ | Badge di profil dengan kemajuan untuk pemiliknya, evaluasi otomatis (hanya catatan disetujui), API `/api/badge` & `/api/pengguna/[username]/badge` | - |
+| F-23 | Leaderboard | ✅ | Halaman `/leaderboard` 10 besar per bulan, 5 besar bulan ini di beranda, API `GET /api/leaderboard` (hanya catatan disetujui) | - |
+| F-24 | Dasbor statistik admin | ✅ | Statistik 30 hari terakhir dan target v1.0 di `/admin`, API `GET /api/admin/statistik` | - |
 
 ### Keterbatasan yang diketahui
 
@@ -127,7 +127,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 | --- | --- | --- | --- |
 | Joan | 13 | 0 | 13 |
 | Sultan | 15 | 0 | 15 |
-| Rifki | 13 | 15 | 28 |
+| Rifki | 28 | 0 | 28 |
 
 ### Joan (backend)
 
@@ -169,36 +169,36 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 - [x] **F-01 (M):** isian prodi dan angkatan di form daftar
 - [x] **F-03 (M):** pesan akun terkunci
 - [x] **F-06 (M):** area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah
-- [ ] **F-07 (M):** halaman Catatan Saya, form edit, tombol hapus
+- [x] **F-07 (M):** halaman Catatan Saya, form edit, tombol hapus
 - [x] **F-09 (M):** tampilkan jumlah catatan dari database
-- [ ] **F-10 (M):** kotak pencarian di header, halaman hasil
-- [ ] **F-11 (M):** panel filter, pilihan urutan, navigasi halaman
+- [x] **F-10 (M):** kotak pencarian di header, halaman hasil
+- [x] **F-11 (M):** panel filter, pilihan urutan, navigasi halaman
 - [x] **F-12 (M):** penampil PDF/gambar di halaman detail
 - [x] **F-13 (M):** tombol unduh dan jumlah unduhan
-- [ ] **F-14 (M):** tombol "Bermanfaat" beri/batal
+- [x] **F-14 (M):** tombol "Bermanfaat" beri/batal
 - [x] **F-15 (M):** pilihan alasan baru, keterangan wajib untuk "lainnya"
 - [x] **F-16 (M):** isian alasan saat menolak
 - [x] **F-16 (M):** pratinjau berkas dan metadata satu layar di panel admin
-- [ ] **F-16 (M):** riwayat keputusan di panel admin
+- [x] **F-16 (M):** riwayat keputusan di panel admin
 - [x] **F-17 (M):** laporan dikelompokkan per catatan, isian alasan
 - [x] **F-19 (M):** tombol nonaktifkan di panel admin
 - [x] **F-21 (M):** centang persetujuan S&K saat daftar
-- [ ] **F-21 (M):** halaman S&K dan tautannya di form daftar
-- [ ] **F-02 (S):** halaman hasil verifikasi, pengingat verifikasi
-- [ ] **F-04 (S):** halaman lupa sandi dan sandi baru
-- [ ] **F-05 (S):** form edit profil dan tampilan foto
-- [ ] **F-18 (S):** halaman kelola pengguna di panel admin
-- [ ] **F-20 (S):** halaman notifikasi
-- [ ] **F-22 (C):** badge di profil
-- [ ] **F-23 (C):** tampilan leaderboard
-- [ ] **F-24 (C):** kartu statistik di dasbor admin
-- [ ] **Teknis:** cek ulang tampilan setelah Next.js naik
+- [x] **F-21 (M):** halaman S&K dan tautannya di form daftar
+- [x] **F-02 (S):** halaman hasil verifikasi, pengingat verifikasi
+- [x] **F-04 (S):** halaman lupa sandi dan sandi baru
+- [x] **F-05 (S):** form edit profil dan tampilan foto
+- [x] **F-18 (S):** halaman kelola pengguna di panel admin
+- [x] **F-20 (S):** halaman notifikasi
+- [x] **F-22 (C):** badge di profil
+- [x] **F-23 (C):** tampilan leaderboard
+- [x] **F-24 (C):** kartu statistik di dasbor admin
+- [x] **Teknis:** cek ulang tampilan setelah Next.js naik
 
 ## Aturan Utama
 
 - Berkas maksimal **10 MB**, format **PDF, JPG, JPEG, PNG**; tipe diperiksa dari isi berkas, bukan hanya ekstensi.
 - Hanya catatan buatan sendiri; konten buatan chatbot AI dan materi berhak cipta pihak lain dilarang.
-- Catatan baru dan catatan yang berkasnya diganti wajib lewat moderasi sebelum tampil publik.
+- Catatan baru dan catatan yang berkasnya diganti wajib lewat moderasi sebelum tampil publik. Kalau penulis mengubah catatan saat admin meninjau, keputusan admin ditolak (409) sampai versi terbarunya dilihat.
 - Satu rating dan satu laporan per pengguna per catatan; kontributor tidak bisa menilai catatannya sendiri.
 - Catatan dengan **≥ 3 laporan terbuka** otomatis disembunyikan sampai ditinjau admin.
 - Penolakan, penyembunyian, dan penghapusan oleh admin wajib disertai alasan.
@@ -305,7 +305,7 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | --- | --- | --- |
 | `/api/auth/daftar`, `/api/auth/masuk`, `/api/auth/keluar` | POST | publik |
 | `/api/auth/saya` | GET | publik (null jika belum masuk) |
-| `/api/auth/verifikasi` | GET (`?token=`) / POST kirim ulang | publik / login |
+| `/api/auth/verifikasi` | GET (`?token=`, lanjut ke `/verifikasi?hasil=`) / POST kirim ulang | publik / login |
 | `/api/auth/lupa-sandi` (`{ email }`) | POST | publik |
 | `/api/auth/reset-sandi` (`{ token, password }`) | POST | publik |
 | `/api/profil` | GET / PATCH (`nama`, `prodi`, `angkatan`) | login |
@@ -322,9 +322,9 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | `/api/matkul/[slug]` | GET / PATCH (termasuk `aktif`) / DELETE | publik (dengan `jumlahCatatan`) / admin / admin |
 | `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (admin lihat semua) / login dan email terverifikasi (multipart berkas atau JSON) |
 | `/api/catatan/cari` | GET | publik (paginasi 20/halaman + saran saat kosong) |
-| `/api/catatan/saya` (`?status=&halaman=&batas=`) | GET | login (semua catatan milik sendiri) |
+| `/api/catatan/saya` (`?status=&halaman=&batas=`) | GET | login (semua catatan milik sendiri, beserta alasan penolakan) |
 | `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas) / penulis |
-| `/api/catatan/[id]/moderasi` (`{ aksi, alasan }`) | GET riwayat / POST `setujui`, `tolak`, `sembunyikan`, `hapus`, `pulihkan` | admin |
+| `/api/catatan/[id]/moderasi` (`{ aksi, alasan, versi }`; `versi` = `diperbarui` catatan yang dilihat, wajib untuk `setujui` dan `tolak`) | GET riwayat / POST `setujui`, `tolak`, `sembunyikan`, `hapus`, `pulihkan` | admin |
 | `/api/catatan/[id]/laporan` (`{ aksi, alasan }`) | POST `tolak`, `sembunyikan`, `hapus` | admin |
 | `/api/catatan/[id]/berkas` | GET | login* (pratinjau inline; tamu mengikuti `IZINKAN_PRATINJAU_TAMU`) |
 | `/api/catatan/[id]/unduh` | GET | login* (unduh berkas + catat penghitung & riwayat unduhan) |

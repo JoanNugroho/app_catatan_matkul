@@ -21,20 +21,25 @@ export function daftarTahunAjaran(sekarang: Date, jumlah = 8) {
   return Array.from({ length: jumlah }, (_, i) => `${awal - i}/${awal - i + 1}`);
 }
 
-/** Aturannya tetap dari SKEMA yang dipakai API; di sini hanya kalimatnya dibuat sesuai kolomnya. */
-export function periksaIsian(isian: IsianUnggah): GalatUnggah {
+/**
+ * Aturannya tetap dari SKEMA yang dipakai API; di sini hanya kalimatnya dibuat sesuai kolomnya.
+ * `perluPernyataan` false: mengubah keterangan saja, tanpa mengganti berkasnya (SKPL-F-07).
+ */
+export function periksaIsian(isian: IsianUnggah, perluPernyataan = true): GalatUnggah {
   const r = periksa(SKEMA.catatanBerkas, isian);
   const galat: GalatUnggah = r.ok ? {} : { ...r.galat };
   if (!isian.semester) galat.semester = "Pilih semesternya dulu.";
+  if (!isian.tahunAjaran) galat.tahunAjaran = "Pilih tahun ajarannya dulu.";
+  if (!perluPernyataan) delete galat.pernyataanKaryaSendiri;
   if (galat.judul) galat.judul = isian.judul.trim() ? "Judul harus 5–120 karakter supaya mudah dicari." : "Isi judulnya dulu.";
   if (galat.deskripsi) galat.deskripsi = "Deskripsi maksimal 500 karakter.";
   return galat;
 }
 
-export function susunData(isian: IsianUnggah, berkas: File) {
+export function susunData(isian: IsianUnggah, berkas: File | null) {
   const data = new FormData();
   for (const [kolom, nilai] of Object.entries(isian)) data.set(kolom, String(nilai));
-  data.set("berkas", berkas);
+  if (berkas) data.set("berkas", berkas);
   return data;
 }
 
@@ -44,7 +49,6 @@ export type HasilUnggah =
   | { ok: false; alasan: "ditolak" | "sesi" | "putus" | "batal"; pesan: string; galat?: GalatUnggah };
 
 const MASIH_ADA = "Isian dan berkasmu masih ada di sini.";
-const ULANGI = `${MASIH_ADA} Periksa internetmu, lalu tekan Unggah Catatan lagi.`;
 
 /** Tanpa kemajuan selama ini berarti koneksinya macet: peramban bisa menunggu belasan menit sebelum menyerah. */
 const BATAS_MACET = 60_000;
@@ -58,7 +62,7 @@ function bacaJawaban(status: number, teks: string): HasilUnggah {
   } catch {
     // bukan dari API kita, mis. halaman galat dari server perantara
   }
-  if (status === 201 && body?.id) return { ok: true, status: body.status ?? "Menunggu" };
+  if ((status === 201 || status === 200) && body?.id) return { ok: true, status: body.status ?? "Menunggu" };
   if (status === 401) return { ok: false, alasan: "sesi", pesan: `Sesimu sudah berakhir. ${MASIH_ADA}` };
   const ditolak = (pesan: string): HasilUnggah => ({ ok: false, alasan: "ditolak", pesan, galat: body?.galat });
   if (body?.galat) return ditolak("Catatan belum terkirim. Periksa isian yang ditandai.");
@@ -68,14 +72,15 @@ function bacaJawaban(status: number, teks: string): HasilUnggah {
 }
 
 /**
- * Kirim catatan ke POST /api/catatan. Memakai XMLHttpRequest karena fetch belum bisa melaporkan
+ * Kirim catatan baru ke POST /api/catatan, atau perubahannya ke PATCH /api/catatan/[ubah]. Memakai XMLHttpRequest karena fetch belum bisa melaporkan
  * berapa byte yang sudah terkirim. `onProgres(null)` berarti semua byte sudah terkirim dan
  * tinggal menunggu jawaban server. Tidak pernah melempar.
  */
 export function unggahCatatan(
   data: FormData,
-  { onProgres, batal }: { onProgres: (p: Progres | null) => void; batal: AbortSignal },
+  { onProgres, batal, ubah }: { onProgres: (p: Progres | null) => void; batal: AbortSignal; ubah?: string },
 ): Promise<HasilUnggah> {
+  const ULANGI = `${MASIH_ADA} Periksa internetmu, lalu tekan ${ubah ? "Simpan Perubahan" : "Unggah Catatan"} lagi.`;
   return new Promise((selesai) => {
     const xhr = new XMLHttpRequest();
     let terkirimSemua = false;
@@ -124,7 +129,7 @@ export function unggahCatatan(
     };
     batal.addEventListener("abort", () => xhr.abort());
 
-    xhr.open("POST", "/api/catatan");
+    xhr.open(ubah ? "PATCH" : "POST", ubah ? `/api/catatan/${ubah}` : "/api/catatan");
     xhr.send(data);
     jaga(BATAS_MACET);
   });

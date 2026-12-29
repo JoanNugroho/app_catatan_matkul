@@ -5,10 +5,11 @@ import { useId, useRef, useState } from "react";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
 import type { BlokIsi } from "@/lib/data";
 import { formatUkuran, labelProdi } from "@/lib/format";
-import type { TipeBerkas } from "@/lib/validasi";
+import type { AKSI_MODERASI, TipeBerkas } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
 import { IsiCatatan } from "./isi-catatan";
-import { GagalMuat, KotakPesan, moderasi, PilStatus, RemahAdmin, useData, type StatusCatatan } from "./panel-admin";
+import { GagalMuat, KotakPesan, useData } from "./data-klien";
+import { moderasi, PilStatus, RemahAdmin, type StatusCatatan } from "./panel-admin";
 import { PenampilBerkas } from "./penampil-berkas";
 
 type CatatanTinjau = {
@@ -26,6 +27,7 @@ type CatatanTinjau = {
   ukuranByte: number | null;
   namaBerkasAsli: string | null;
   dibuat: string;
+  diperbarui: string;
   matkulDetail: { kode: string; nama: string; semester: number; warna: Warna };
   penulisDetail: { nama: string; prodi: string; angkatan: number };
 };
@@ -110,16 +112,59 @@ function Metadata({ c }: { c: CatatanTinjau }) {
           Yang dinilai: karya sendiri (bukan salinan atau buatan AI), cocok dengan mata kuliahnya, dan bisa dibaca.
         </p>
       )}
+      <Riwayat id={c.id} />
     </div>
   );
 }
 
+const AKSI: Record<(typeof AKSI_MODERASI)[number], string> = {
+  setujui: "Disetujui",
+  tolak: "Ditolak",
+  sembunyikan: "Disembunyikan",
+  hapus: "Dihapus",
+  pulihkan: "Dipulihkan",
+};
+type Putusan = { id: number; aksi: keyof typeof AKSI; alasan: string; dibuat: string; admin: { nama: string } | null };
+
+/** Setiap keputusan: siapa, kapan, dan alasannya (SKPL-F-16). */
+function Riwayat({ id }: { id: string }) {
+  const { data, gagal, muat } = useData<Putusan[]>(`/api/catatan/${id}/moderasi`);
+  return (
+    <section className="mt-5 border-t border-line pt-4">
+      <h2 className="text-sm font-semibold">Riwayat keputusan</h2>
+      {gagal && !data ? (
+        <div className="mt-2">
+          <GagalMuat pesan={gagal} muat={muat} />
+        </div>
+      ) : !data ? (
+        <p className="mt-1.5 text-xs text-ink-soft">Memuat…</p>
+      ) : data.length ? (
+        <ol className="mt-2.5 space-y-3">
+          {data.toReversed().map((p) => (
+            <li key={p.id} className="border-l-2 border-line pl-3 text-xs text-ink-soft [overflow-wrap:anywhere]">
+              <p>
+                <span className="text-sm font-semibold text-ink">{AKSI[p.aksi]}</span> oleh {p.admin?.nama ?? "sistem"}
+              </p>
+              <p>{new Date(p.dibuat).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</p>
+              {p.alasan && <p className="mt-1 text-ink">{p.alasan}</p>}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-1.5 text-xs text-ink-soft">Belum pernah diputuskan.</p>
+      )}
+    </section>
+  );
+}
+
 function Isi({ c }: { c: CatatanTinjau }) {
+  // berkas yang diganti penulisnya diambil ulang; keputusan admin sendiri tidak memuatnya lagi
+  const [versi, setVersi] = useState(c.diperbarui);
+  if (c.status === "Menunggu" && c.diperbarui !== versi) setVersi(c.diperbarui);
   if (c.adaBerkas && c.tipeBerkas) {
     return (
       <PenampilBerkas
-        // berkas yang diganti penulisnya diambil ulang
-        key={`${c.tipeBerkas}-${c.ukuranByte}-${c.namaBerkasAsli}`}
+        key={versi}
         id={c.id}
         judul={c.judul}
         tipe={c.tipeBerkas}
@@ -168,7 +213,7 @@ function Keputusan({
   async function putuskan(aksi: "setujui" | "tolak", alasan = "") {
     setProses(aksi);
     const ok = await q.aksi(
-      () => moderasi(c.id, aksi, alasan),
+      () => moderasi(c, aksi, alasan),
       aksi === "setujui" ? "Catatan disetujui dan sudah tampil." : "Catatan ditolak. Alasannya dikirim ke kontributor.",
     );
     await q.muat(); // status terbarunya, juga kalau admin lain sudah lebih dulu memutuskan

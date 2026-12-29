@@ -1,6 +1,7 @@
 import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "./db";
 import * as schema from "./db/schema";
+import { urlFoto } from "./format";
 import {
   STATUS_CATATAN,
   TIPE_BERKAS,
@@ -128,9 +129,10 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
 
   const jumlahRatingSql = sql<number>`coalesce(count(${r.pengguna}), 0)::int`;
 
+  // `disukai` disamakan dengan jumlah rating setiap kali rating berubah, dan itu juga angka yang ditampilkan
   const urutan =
     filter.urut === "rating"
-      ? [desc(jumlahRatingSql), desc(c.dibuat)]
+      ? [desc(c.disukai), desc(c.dibuat)]
       : filter.urut === "unduhan"
         ? [desc(c.jumlahUnduhan), desc(c.dibuat)]
         : [desc(c.dibuat)];
@@ -153,6 +155,7 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
       adaBerkas: sql<boolean>`${c.pathBerkas} is not null`,
       jumlahUnduhan: c.jumlahUnduhan,
       jumlahRating: jumlahRatingSql,
+      disukai: c.disukai,
       dibaca: c.dibaca,
       dibuat: c.dibuat,
       diperbarui: c.diperbarui,
@@ -168,6 +171,7 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
         username: p.username,
         nama: p.nama,
         warna: p.warna,
+        fotoDiubah: p.fotoDiubah,
       },
     })
     .from(c)
@@ -231,8 +235,9 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
   }
 
   return {
-    data: rows.map((row) => ({
+    data: rows.map(({ penulis: { fotoDiubah, ...penulis }, ...row }) => ({
       ...row,
+      penulis: { ...penulis, foto: urlFoto(penulis.username, fotoDiubah) },
       berkasUrl: row.adaBerkas ? `/api/catatan/${row.id}/berkas` : null,
       unduhUrl: row.adaBerkas ? `/api/catatan/${row.id}/unduh` : null,
     })),
