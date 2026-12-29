@@ -13,12 +13,12 @@ export const metadata: Metadata = {
 
 export default function MatkulPage({ searchParams }: PageProps<"/matkul">) {
   return (
-    <div className="min-h-[70vh] bg-canvas">
-      <div className="mx-auto max-w-6xl px-5 pt-12 pb-20">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+    <div className="halaman-malam min-h-[70vh]">
+      <div className="pt-12 pb-24 sm:pb-32">
+        <h1 className="px-5 text-center font-serif text-4xl font-bold tracking-tight sm:text-[56px] sm:leading-[1.05]">
           Mata kuliah
         </h1>
-        <p className="mt-2 max-w-lg text-ink-soft">
+        <p className="mx-auto mt-3 max-w-lg px-5 text-center text-kertas-soft/80">
           Cari berdasarkan nama, kode, atau topik catatan. Saring per semester
           kalau sudah tahu mau ke mana.
         </p>
@@ -43,9 +43,11 @@ async function DaftarMatkul({ searchParams }: Pick<PageProps<"/matkul">, "search
 function DaftarMemuat() {
   return (
     <>
-      <Kerangka className="h-12 bg-white md:max-w-md" />
-      <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <Kerangka jumlah={6} className="h-[320px] bg-white" />
+      <div className="mx-auto max-w-6xl px-5">
+        <Kerangka className="h-12 bg-kertas/10 md:max-w-md" />
+      </div>
+      <div className="mt-12 flex justify-center gap-6 overflow-hidden">
+        <Kerangka jumlah={5} className="aspect-[2/3] w-[68vw] max-w-[320px] shrink-0 bg-kertas/10 lg:w-[min(20vw,36svh)]" />
       </div>
     </>
   );

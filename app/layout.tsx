@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/anton/latin-400.css";
 import "@fontsource/caveat-brush";
 import "@fontsource-variable/fraunces";
 import "./globals.css";

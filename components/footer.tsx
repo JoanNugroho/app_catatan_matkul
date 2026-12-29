@@ -4,9 +4,64 @@ import Image from "next/image";
 import { connection } from "next/server";
 import { matkulPopuler } from "@/lib/kueri";
 import { Kerangka } from "./kerangka";
+import { PilihFooter } from "./pilih-footer";
 
-/* footer gelap, menyambung suasana malam dari hero */
 export function Footer() {
+  return <PilihFooter beranda={<FooterBeranda />} lain={<FooterRaksasa />} />;
+}
+
+const TAUTAN = [
+  { href: "/matkul", label: "Mata kuliah" },
+  { href: "/kirim", label: "Kirim catatan" },
+  { href: "/kontributor", label: "Kontributor" },
+  { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/#cara-kerja", label: "Cara kerja" },
+];
+
+/** Footer halaman lain: nama situs selebar layar, terbuka dari balik halaman saat digulir (ide: papertiger.com). */
+function FooterRaksasa() {
+  return (
+    <footer className="footer-raksasa bg-[#0a101d] text-kertas">
+      <div className="px-5 pt-8 pb-6 sm:px-8 sm:pt-10">
+        <Link href="/" aria-label="Camat, ke beranda" className="block text-kertas transition-colors hover:text-lampu">
+          <svg viewBox="0 0 240 78" aria-hidden className="block h-auto w-full font-poster" fill="currentColor">
+            <text x="0" y="77" fontSize="88" textLength="240" lengthAdjust="spacingAndGlyphs">
+              CAMAT
+            </text>
+          </svg>
+        </Link>
+        <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+          <ul className="flex flex-wrap gap-x-6 gap-y-1 text-lg font-medium">
+            {TAUTAN.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} className="garis-tautan inline-block py-1.5">
+                  {t.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="lg:max-w-md lg:text-right">
+            <h2 className="text-sm text-kertas-soft/80">Mata kuliah populer</h2>
+            <ul className="mt-1.5 flex flex-wrap gap-x-5 text-sm lg:justify-end [&_a]:inline-block [&_a]:py-1.5">
+              <Suspense fallback={<TautanMemuat />}>
+                <TautanPopuler />
+              </Suspense>
+            </ul>
+          </div>
+        </div>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-kertas/15 pt-5 text-sm text-kertas-soft/80">
+          <p>© 2026 Camat. Dibuat untuk belajar bareng.</p>
+          <Link href="/syarat" className="garis-tautan inline-block py-1">
+            Syarat dan ketentuan
+          </Link>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/** Footer beranda: gelap, menyambung suasana malam dari hero. */
+function FooterBeranda() {
   return (
     <footer className="border-t border-kertas/10 bg-[#0a101d] text-kertas-soft">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
