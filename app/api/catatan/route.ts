@@ -7,7 +7,7 @@ import { buatKunciBerkas, hapusBerkas, simpanBerkas, validasiDanProsesBerkas } f
 import { pastikanMatkulAktif, pastikanTerverifikasi, simpanCatatanBaru } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { adaParamPencarian, cariCatatan, parseFilterCatatan } from "@/lib/pencarian";
-import { periksa, SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
+import { PESAN_ISIAN, periksa, SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
@@ -115,7 +115,7 @@ async function unggah(req: Request, penulisId: number) {
   if (!valid.ok || !berkas) {
     const galat: Record<string, string> = valid.ok ? {} : { ...valid.galat };
     if (!berkas) galat.berkas = "Pilih berkas PDF, JPG, JPEG, atau PNG terlebih dahulu.";
-    return Response.json({ pesan: "Data tidak valid.", galat }, { status: 400 });
+    return Response.json({ pesan: PESAN_ISIAN, galat }, { status: 400 });
   }
 
   const d = valid.data;
@@ -126,7 +126,7 @@ async function unggah(req: Request, penulisId: number) {
     const sem = Number(rawSemester);
     if (!Number.isInteger(sem) || sem < 1 || sem > 14) {
       return Response.json(
-        { pesan: "Data tidak valid.", galat: { semester: "Semester harus bilangan bulat 1–14." } },
+        { pesan: PESAN_ISIAN, galat: { semester: "Isi dengan angka 1–14." } },
         { status: 400 },
       );
     }

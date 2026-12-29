@@ -14,7 +14,7 @@ import { db, schema } from "@/lib/db";
 import { GalatAturan } from "@/lib/galat";
 import { hapusSendiri } from "@/lib/moderasi";
 import { emailkanNotifikasi } from "@/lib/notifikasi";
-import { periksa, SKEMA, type STATUS_CATATAN } from "@/lib/validasi";
+import { PESAN_ISIAN, periksa, SKEMA, type STATUS_CATATAN } from "@/lib/validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
@@ -132,7 +132,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
     const adaMeta = Object.keys(metaInput).length > 0;
     if (!adaMeta && !berkasBaru) {
       return Response.json(
-        { pesan: "Data tidak valid.", galat: { _: "Tidak ada perubahan yang dikirim." } },
+        { pesan: PESAN_ISIAN, galat: { _: "Tidak ada perubahan yang dikirim." } },
         { status: 400 },
       );
     }
@@ -150,7 +150,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
     if (adaMeta) {
       const cek = periksa(SKEMA.editCatatan, metaInput, true);
       if (!cek.ok) {
-        return Response.json({ pesan: "Data tidak valid.", galat: cek.galat }, { status: 400 });
+        return Response.json({ pesan: PESAN_ISIAN, galat: cek.galat }, { status: 400 });
       }
       metaValid = cek.data;
     }
@@ -162,7 +162,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
         { pernyataanKaryaSendiri: fd.get("pernyataanKaryaSendiri") ?? fd.get("pernyataan_karya_sendiri") },
       );
       if (!cek.ok) {
-        return Response.json({ pesan: "Data tidak valid.", galat: cek.galat }, { status: 400 });
+        return Response.json({ pesan: PESAN_ISIAN, galat: cek.galat }, { status: 400 });
       }
     }
 
@@ -246,7 +246,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return Response.json({ pesan: "Data tidak valid.", galat: { _: "Body harus objek JSON." } }, { status: 400 });
+    return Response.json({ pesan: PESAN_ISIAN, galat: { _: "Body harus objek JSON." } }, { status: 400 });
   }
 
   const obj = body as Record<string, unknown>;
@@ -258,7 +258,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
 
   const cek = periksa(SKEMA.editCatatan, inputNormal, true);
   if (!cek.ok) {
-    return Response.json({ pesan: "Data tidak valid.", galat: cek.galat }, { status: 400 });
+    return Response.json({ pesan: PESAN_ISIAN, galat: cek.galat }, { status: 400 });
   }
 
   const d = cek.data;

@@ -1,15 +1,15 @@
 import { GalatAturan, galatDb } from "./galat";
-import { periksa, type Skema } from "./validasi";
+import { PESAN_ISIAN, periksa, type Skema } from "./validasi";
 
 /** Baca body JSON lalu validasi; kembalikan data atau Response 400. */
 export async function bacaBody<S extends Skema>(req: Request, skema: S) {
   const r = periksa(skema, await req.json().catch(() => null));
-  return r.ok ? r.data : Response.json({ pesan: "Data tidak valid.", galat: r.galat }, { status: 400 });
+  return r.ok ? r.data : Response.json({ pesan: PESAN_ISIAN, galat: r.galat }, { status: 400 });
 }
 
 export async function bacaBodyParsial<S extends Skema>(req: Request, skema: S) {
   const r = periksa(skema, await req.json().catch(() => null), true);
-  return r.ok ? r.data : Response.json({ pesan: "Data tidak valid.", galat: r.galat }, { status: 400 });
+  return r.ok ? r.data : Response.json({ pesan: PESAN_ISIAN, galat: r.galat }, { status: 400 });
 }
 
 /** Ubah pelanggaran constraint Postgres jadi 409 yang bisa dibaca; selain itu lempar lagi. */

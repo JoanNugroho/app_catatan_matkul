@@ -4,6 +4,7 @@ import * as schema from "./db/schema";
 import { urlFoto } from "./format";
 import {
   STATUS_CATATAN,
+  tanpaNul,
   TIPE_BERKAS,
   URUTAN_CATATAN,
   type TipeBerkas,
@@ -14,6 +15,8 @@ const { catatan: c, mataKuliah: m, pengguna: p, rating: r } = schema;
 
 export const BATAS_PER_HALAMAN = 20;
 export const MAKS_BATAS_PER_HALAMAN = 50;
+// di atas ini OFFSET bisa melampaui batas bilangan database
+export const MAKS_HALAMAN = 10_000;
 
 export type StatusCatatan = (typeof STATUS_CATATAN)[number];
 
@@ -44,7 +47,8 @@ export function pecahKataKunci(q: string | undefined) {
 }
 
 /** Parse parameter pencarian, filter, urutan, dan paginasi dari URLSearchParams (SKPL-F-10, F-11). */
-export function parseFilterCatatan(sp: URLSearchParams, admin: boolean): FilterCatatan {
+export function parseFilterCatatan(mentah: URLSearchParams, admin: boolean): FilterCatatan {
+  const sp = new URLSearchParams([...mentah].map(([k, v]) => [k, tanpaNul(v)]));
   const q = sp.get("q")?.trim().slice(0, 120) || undefined;
   const matkul = sp.get("matkul")?.trim() || undefined;
   const rawSem = sp.get("semester");
@@ -64,7 +68,7 @@ export function parseFilterCatatan(sp: URLSearchParams, admin: boolean): FilterC
     ? STATUS_CATATAN.find((s) => s === mintaStatus)
     : "Disetujui";
 
-  const halaman = Math.max(1, Number.parseInt(sp.get("halaman") ?? "1", 10) || 1);
+  const halaman = Math.min(MAKS_HALAMAN, Math.max(1, Number.parseInt(sp.get("halaman") ?? "1", 10) || 1));
   const batasRaw = Number.parseInt(sp.get("batas") ?? String(BATAS_PER_HALAMAN), 10);
   const batas = Number.isFinite(batasRaw)
     ? Math.min(MAKS_BATAS_PER_HALAMAN, Math.max(1, batasRaw))

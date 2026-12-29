@@ -2,7 +2,7 @@ import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { hapusBerkas } from "./berkas";
 import { db, schema, type Db } from "./db";
 import { GalatAturan, tidakDitemukan } from "./galat";
-import type { STATUS_CATATAN } from "./validasi";
+import { PESAN_ISIAN, type STATUS_CATATAN } from "./validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
@@ -21,7 +21,7 @@ export async function pastikanMatkulAktif(conn: Db, slug: string) {
   const pesan = mk
     ? "Mata kuliah ini sudah tidak aktif. Pilih mata kuliah lain."
     : "Mata kuliah tidak ditemukan. Pilih dari daftar.";
-  throw new GalatAturan(400, "Data tidak valid.", { matkul: pesan });
+  throw new GalatAturan(400, PESAN_ISIAN, { matkul: pesan });
 }
 
 /** Yang belum disetujui hanya untuk admin dan penulisnya; yang dihapus hanya untuk admin. */
