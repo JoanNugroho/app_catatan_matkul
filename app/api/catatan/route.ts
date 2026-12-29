@@ -137,7 +137,7 @@ async function unggah(req: Request, penulisId: number) {
 
     const id = `${slugify(d.judul) || "catatan"}-${randomBytes(3).toString("hex")}`;
     const kunci = buatKunciBerkas(id, proses.tipe);
-    await simpanBerkas(kunci, proses.buffer);
+    const pathTersimpan = await simpanBerkas(kunci, proses.buffer);
 
     try {
       const [row] = await conn
@@ -153,7 +153,7 @@ async function unggah(req: Request, penulisId: number) {
           pertemuan: d.pertemuan,
           tag: d.tag,
           status: "Menunggu",
-          pathBerkas: kunci,
+          pathBerkas: pathTersimpan,
           namaBerkasAsli: proses.namaAsli,
           tipeBerkas: proses.tipe,
           ukuranByte: proses.ukuranByte,
@@ -177,7 +177,7 @@ async function unggah(req: Request, penulisId: number) {
         { status: 201 },
       );
     } catch (e) {
-      await hapusBerkas(kunci).catch(() => {});
+      await hapusBerkas(pathTersimpan).catch(() => {});
       throw e;
     }
   }

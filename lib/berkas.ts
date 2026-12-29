@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { deteksiTipeBerkas, MAKS_UKURAN_BERKAS, pesanTerlaluBesar } from "./cek-berkas";
 import type { TipeBerkas } from "./validasi";
@@ -169,10 +170,25 @@ export async function validasiDanProsesBerkas(file: File): Promise<HasilProsesBe
   };
 }
 
-/** Root folder penyimpanan lokal (mudah dialihkan lewat env STORAGE_DIR). */
+/** Cek apakah penyimpanan menggunakan Vercel Blob (otomatis aktif bila BLOB_READ_WRITE_TOKEN diisi). */
+export function pakaiVercelBlob() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+}
+
+function isUrlBlob(kunci: string) {
+  return /^https?:\/\//i.test(kunci);
+}
+
+function aksesBlob(): "public" | "private" {
+  return process.env.BLOB_ACCESS === "private" ? "private" : "public";
+}
+
+/** Root folder penyimpanan lokal (mudah dialihkan lewat env STORAGE_DIR; di Vercel memakai /tmp). */
 export function rootPenyimpanan() {
   const envDir = process.env.STORAGE_DIR?.trim();
-  return envDir ? path.resolve(envDir) : path.join(process.cwd(), ".data", "berkas");
+  if (envDir) return path.resolve(envDir);
+  if (process.env.VERCEL) return path.join(os.tmpdir(), "catatan-matkul", "berkas");
+  return path.join(process.cwd(), ".data", "berkas");
 }
 
 /** Pastikan path relatif tidak keluar dari root penyimpanan (mencegah path traversal). */
@@ -192,16 +208,52 @@ export function buatKunciBerkas(catatanId: string, tipe: TipeBerkas) {
 }
 
 export async function simpanBerkas(kunci: string, buffer: Buffer) {
+  if (pakaiVercelBlob()) {
+    const { put } = await import("@vercel/blob");
+    const akses = aksesBlob();
+    try {
+      const blob = await put(kunci, buffer, {
+        access: akses,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+      });
+      return blob.url;
+    } catch (e) {
+      // Jika store Vercel Blob memakai mode akses berbeda, coba mode satunya otomatis
+      const pesan = (e as Error)?.message ?? "";
+      if (/private|public/i.test(pesan)) {
+        const cadangan = akses === "public" ? "private" : "public";
+        const blob = await put(kunci, buffer, {
+          access: cadangan,
+          addRandomSuffix: false,
+          allowOverwrite: true,
+        });
+        return blob.url;
+      }
+      throw e;
+    }
+  }
   const tujuan = lokasiBerkasAman(kunci);
   await mkdir(path.dirname(tujuan), { recursive: true });
-  await writeFile(tujuan, buffer);
+  await writeFile(/*turbopackIgnore: true*/ tujuan, buffer);
   return kunci;
 }
 
 export async function bacaBerkas(kunci: string): Promise<Buffer | null> {
+  if (isUrlBlob(kunci)) {
+    const { get } = await import("@vercel/blob");
+    const akses: "public" | "private" = kunci.includes(".private.blob.")
+      ? "private"
+      : kunci.includes(".public.blob.")
+        ? "public"
+        : aksesBlob();
+    const res = await get(kunci, { access: akses });
+    if (!res || res.statusCode !== 200 || !res.stream) return null;
+    return Buffer.from(await new Response(res.stream).arrayBuffer());
+  }
   try {
     const tujuan = lokasiBerkasAman(kunci);
-    return await readFile(tujuan);
+    return await readFile(/*turbopackIgnore: true*/ tujuan);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException)?.code;
     if (code === "ENOENT") return null;
@@ -211,9 +263,15 @@ export async function bacaBerkas(kunci: string): Promise<Buffer | null> {
 
 export async function hapusBerkas(kunci: string | null | undefined) {
   if (!kunci) return;
+  if (isUrlBlob(kunci)) {
+    if (!pakaiVercelBlob()) return;
+    const { del } = await import("@vercel/blob");
+    await del(kunci);
+    return;
+  }
   try {
     const tujuan = lokasiBerkasAman(kunci);
-    await unlink(tujuan);
+    await unlink(/*turbopackIgnore: true*/ tujuan);
   } catch (e) {
     const code = (e as NodeJS.ErrnoException)?.code;
     if (code !== "ENOENT") throw e;

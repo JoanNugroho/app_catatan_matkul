@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { count, eq, inArray } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -20,7 +21,7 @@ const PEMETAAN_SLUG_LAMA: Record<string, string> = {
   imk: "interaksi-manusia-dan-komputer-si",
 };
 
-/** DATABASE_URL (Postgres/Supabase) kalau ada; kalau kosong pakai PGlite di ./.data/pglite. */
+/** DATABASE_URL (Postgres/Supabase) kalau ada; kalau kosong pakai PGlite di ./.data/pglite (atau /tmp di Vercel). */
 async function buka(): Promise<Db> {
   let db: Db;
   if (process.env.DATABASE_URL) {
@@ -33,7 +34,9 @@ async function buka(): Promise<Db> {
   } else {
     const { drizzle } = await import("drizzle-orm/pglite");
     const { migrate } = await import("drizzle-orm/pglite/migrator");
-    const dataDir = path.join(process.cwd(), ".data", "pglite");
+    const dataDir = process.env.VERCEL
+      ? path.join(os.tmpdir(), "catatan-matkul", "pglite")
+      : path.join(process.cwd(), ".data", "pglite");
     mkdirSync(dataDir, { recursive: true }); // PGlite tidak membuat folder induk
     const lite = drizzle({ connection: { dataDir }, schema });
     await migrate(lite, { migrationsFolder: MIGRASI });

@@ -186,8 +186,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
           { status: proses.status ?? 400 },
         );
       }
-      kunciBaru = buatKunciBerkas(id, proses.tipe);
-      await simpanBerkas(kunciBaru, proses.buffer);
+      kunciBaru = await simpanBerkas(buatKunciBerkas(id, proses.tipe), proses.buffer);
       pembaruan.pathBerkas = kunciBaru;
       pembaruan.namaBerkasAsli = proses.namaAsli;
       pembaruan.tipeBerkas = proses.tipe;

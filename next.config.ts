@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // PGlite memuat file .wasm dan sharp memuat biner native dari foldernya sendiri
   serverExternalPackages: ["@electric-sql/pglite", "sharp"],
+  // Sertakan folder migrasi Drizzle di bundle serverless (mis. Vercel)
+  outputFileTracingIncludes: {
+    "/**": ["./drizzle/**/*"],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {
