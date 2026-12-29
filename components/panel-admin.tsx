@@ -599,6 +599,13 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
       label={String(laporan.length)}
       judul={`${laporan.length} laporan`}
       sub={`Sejak ${tanggal(laporan[0].dibuat)}`}
+  // sama dengan akibatnya di lib/laporan.ts
+  const akibatTolak =
+    catatan.status === "Disetujui"
+      ? "catatan tetap tampil"
+      : catatan.status === "Disembunyikan"
+        ? "catatan ditampilkan lagi"
+        : `catatan masih berstatus ${catatan.status}`;
       ikon={<NoteBlank size={18} weight="bold" aria-hidden />}
       isiJudul={catatan.judul}
       isiSub={terbuka ? `${terbuka} belum ditangani` : "Sudah ditangani"}
@@ -609,7 +616,7 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
         </>
       }
       menu={[
-        { label: "Tolak laporan", nonaktif: !terbuka, jalankan: tangani("tolak", "Laporan ditolak, catatan tetap tampil.") },
+        { label: "Tolak laporan", nonaktif: !terbuka, jalankan: tangani("tolak", `Laporan ditolak, ${akibatTolak}.`) },
         {
           label: catatan.status === "Disembunyikan" ? "Tetap sembunyikan" : "Sembunyikan catatan",
           nonaktif: !terbuka || !bisaSembunyi,
