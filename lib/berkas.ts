@@ -44,6 +44,13 @@ export function bersihkanNamaBerkas(nama: string | null | undefined, tipe: TipeB
   return `${tanpaExt}${ekstensi}`;
 }
 
+/** Header hanya menerima ASCII di `filename`; nama aslinya lewat `filename*`, yang dibaca semua peramban sekarang. */
+export function headerDisposition(cara: "inline" | "attachment", nama: string) {
+  const ascii = nama.replace(/[^\x20-\x7e]/g, "_");
+  // toWellFormed: nama yang dipotong bisa berakhir di tengah emoji
+  return `${cara}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(nama.toWellFormed())}`;
+}
+
 /**
  * Kompresi otomatis gambar JPG/PNG (SKPL-F-08) tanpa merusak keterbacaan tulisan.
  * PDF tidak diubah. Bila hasil kompresi lebih besar dari aslinya dan tidak perlu resize,

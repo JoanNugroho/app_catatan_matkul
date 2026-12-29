@@ -4,6 +4,7 @@ import { penggunaSaatIni } from "@/lib/auth";
 import {
   bacaBerkas,
   bersihkanNamaBerkas,
+  headerDisposition,
   MIME_DARI_TIPE,
   pratinjauTamuDiizinkan,
 } from "@/lib/berkas";
@@ -61,7 +62,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/be
     headers: {
       "Content-Type": MIME_DARI_TIPE[row.tipeBerkas],
       "Content-Length": String(buf.byteLength),
-      "Content-Disposition": `inline; filename="${nama}"; filename*=UTF-8''${encodeURIComponent(nama)}`,
+      "Content-Disposition": headerDisposition("inline", nama),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=300",
     },

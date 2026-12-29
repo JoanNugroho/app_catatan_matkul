@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { tidakAda } from "@/lib/api";
 import { wajibLogin } from "@/lib/auth";
 import { evaluasiBadgePengguna } from "@/lib/badge";
-import { bacaBerkas, bersihkanNamaBerkas, MIME_DARI_TIPE } from "@/lib/berkas";
+import { bacaBerkas, bersihkanNamaBerkas, headerDisposition, MIME_DARI_TIPE } from "@/lib/berkas";
 import { bolehLihat } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { emailkanNotifikasi } from "@/lib/notifikasi";
@@ -68,7 +68,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/un
     headers: {
       "Content-Type": MIME_DARI_TIPE[row.tipeBerkas],
       "Content-Length": String(buf.byteLength),
-      "Content-Disposition": `attachment; filename="${nama}"; filename*=UTF-8''${encodeURIComponent(nama)}`,
+      "Content-Disposition": headerDisposition("attachment", nama),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-store",
     },
