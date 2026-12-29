@@ -24,6 +24,16 @@ export const keIsian = (f: FilterCatatan): IsianCari => ({
   urut: f.urut,
 });
 
+export const PER_HALAMAN = 20;
+
+/** Potongan daftar yang sudah ada di tangan. Nomor halaman yang aneh atau kelewatan dibawa ke halaman yang ada. */
+export function potongHalaman<T>(daftar: T[], diminta: unknown) {
+  const total = Math.max(1, Math.ceil(daftar.length / PER_HALAMAN));
+  const halaman = Math.min(total, Math.max(1, Number.parseInt(String(diminta), 10) || 1));
+  const mulai = (halaman - 1) * PER_HALAMAN;
+  return { halaman, total, mulai, data: daftar.slice(mulai, mulai + PER_HALAMAN) };
+}
+
 /** Halaman pertama, terakhir, dan sekitar yang sekarang; null berarti ada yang dilewati. */
 export function nomorHalaman(sekarang: number, total: number): (number | null)[] {
   const tampil = [...new Set([1, sekarang - 1, sekarang, sekarang + 1, total])].filter((n) => n >= 1 && n <= total);

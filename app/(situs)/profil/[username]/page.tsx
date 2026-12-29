@@ -15,6 +15,7 @@ import {
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { IkonMatkulIcon } from "@/components/ikon-matkul";
+import { Paginasi } from "@/components/paginasi";
 import { RakBadge } from "@/components/rak-badge";
 import { TabelCatatan } from "@/components/tabel-catatan";
 import {
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import { penggunaSaatIni } from "@/lib/auth";
+import { potongHalaman } from "@/lib/cari";
 import { badgeProfil, catatanByPenulis, getPengguna, statistikPengguna } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
@@ -54,6 +56,7 @@ function Lencana() {
 
 export default async function ProfilPage({
   params,
+  searchParams,
 }: PageProps<"/profil/[username]">) {
   const { username } = await params;
   const u = await muatPengguna(username);
@@ -66,6 +69,7 @@ export default async function ProfilPage({
     penggunaSaatIni(),
   ]);
   const milikSaya = saya?.username === username;
+  const hal = potongHalaman(semua, (await searchParams).halaman);
   const rak = [...semua].sort((a, b) => b.disukai - a.disukai).slice(0, 3);
   const aktifDi = [...new Map(semua.map((c) => [c.matkul, c.matkulDetail])).values()]
     .map((m) => {
@@ -213,9 +217,14 @@ export default async function ProfilPage({
             </section>
 
             {semua.length > 0 && (
-              <section>
+              <section id="semua-catatan" className="scroll-mt-24">
                 <SectionTitle title={`Semua catatan (${semua.length})`} />
-                <TabelCatatan daftar={semua} tampilkanPenulis={false} />
+                <TabelCatatan daftar={hal.data} nomorAwal={semua.length - hal.mulai} tampilkanPenulis={false} />
+                <Paginasi
+                  halaman={hal.halaman}
+                  total={hal.total}
+                  href={(n) => `/profil/${u.username}${n > 1 ? `?halaman=${n}` : ""}#semua-catatan`}
+                />
               </section>
             )}
           </div>

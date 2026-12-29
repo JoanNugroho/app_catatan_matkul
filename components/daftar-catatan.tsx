@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
+import { potongHalaman } from "@/lib/cari";
 import type { CatatanRingkas } from "@/lib/kueri";
 import { KartuCatatan } from "./kartu-catatan";
 import { EmptyState } from "./empty-state";
+import { Paginasi } from "./paginasi";
 
 const URUTAN = {
   pertemuan: "Urut pertemuan",
@@ -15,6 +17,9 @@ const URUTAN = {
 export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
   const [q, setQ] = useState("");
   const [urut, setUrut] = useState<keyof typeof URUTAN>("pertemuan");
+
+  const [halaman, setHalaman] = useState(1);
+  const atas = useRef<HTMLDivElement>(null);
 
   const hasil = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -33,9 +38,10 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
           : b.disukai - a.disukai,
     );
   }, [daftar, q, urut]);
+  const hal = potongHalaman(hasil, halaman);
 
   return (
-    <div>
+    <div ref={atas} className="scroll-mt-24">
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <label htmlFor="cari-catatan" className="sr-only">
@@ -49,7 +55,10 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
             id="cari-catatan"
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setHalaman(1);
+            }}
             placeholder="Cari judul atau topik"
             className="h-11 w-full rounded-xl border border-isian bg-white pr-3 pl-10 text-sm outline-none placeholder:text-muted focus:border-ink"
           />
@@ -58,7 +67,10 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
           <span className="shrink-0">Urutkan</span>
           <select
             value={urut}
-            onChange={(e) => setUrut(e.target.value as keyof typeof URUTAN)}
+            onChange={(e) => {
+              setUrut(e.target.value as keyof typeof URUTAN);
+              setHalaman(1);
+            }}
             className="h-11 rounded-xl border border-isian bg-white px-3 text-sm font-medium text-ink outline-none focus:border-ink"
           >
             {Object.entries(URUTAN).map(([k, v]) => (
@@ -71,11 +83,21 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
       </div>
 
       {hasil.length ? (
-        <div className="mt-5 space-y-3">
-          {hasil.map((c) => (
-            <KartuCatatan key={c.id} catatan={c} />
-          ))}
-        </div>
+        <>
+          <div className="mt-5 space-y-3">
+            {hal.data.map((c) => (
+              <KartuCatatan key={c.id} catatan={c} />
+            ))}
+          </div>
+          <Paginasi
+            halaman={hal.halaman}
+            total={hal.total}
+            onPilih={(n) => {
+              setHalaman(n);
+              atas.current?.scrollIntoView();
+            }}
+          />
+        </>
       ) : (
         <EmptyState
           className="mt-5"
