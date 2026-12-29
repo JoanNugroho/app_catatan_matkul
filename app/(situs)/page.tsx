@@ -28,10 +28,11 @@ export default function Home() {
       <div className="bawah-hero relative isolate text-kertas">
         <LampuLed />
         <SeksiKomunitas />
+        <SeksiCaraKerja />
+        {/* di bawah #cara-kerja: isinya menyusul dari server, jadi tidak boleh menggeser tujuan tautan itu */}
         <Suspense>
           <SeksiSemester />
         </Suspense>
-        <SeksiCaraKerja />
         <SeksiAjakan />
       </div>
     </>
