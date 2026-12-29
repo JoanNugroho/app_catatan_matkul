@@ -147,7 +147,7 @@ async function CatatanUnggulan() {
         <p className="mt-2 line-clamp-2 text-sm leading-[28px] text-ink-soft">{c.ringkasan}</p>
         <span className="mt-auto flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-            <Avatar nama={u.nama} warna={u.warna} size="xs" />
+            <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
             <span className="truncate">{u.nama}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#c2452f]">
@@ -208,7 +208,7 @@ async function KontributorTeratas() {
             className="flex items-center gap-3 rounded-[4px] p-2 transition-colors hover:bg-kertas/5"
           >
             <span className="w-5 text-center font-serif text-base font-bold text-lampu">{i + 1}</span>
-            <Avatar nama={k.nama} warna={k.warna} size="sm" />
+            <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-kertas">{k.nama}</span>
               <span className="block text-xs text-kertas-soft/70">

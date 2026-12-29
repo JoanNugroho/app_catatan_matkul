@@ -4,10 +4,10 @@ import { wajibLogin } from "@/lib/auth";
 import { tautan } from "@/lib/email";
 import { mintaVerifikasi, verifikasiEmail } from "@/lib/verifikasi";
 
-/** Dibuka dari tautan di email; lanjut ke beranda dengan ?verifikasi=berhasil atau gagal. */
+/** Dibuka dari tautan di email; lanjut ke /verifikasi dengan ?hasil=berhasil atau gagal. */
 export async function GET(req: NextRequest) {
   const ok = await verifikasiEmail(req.nextUrl.searchParams.get("token") ?? "");
-  return Response.redirect(tautan(`/?verifikasi=${ok ? "berhasil" : "gagal"}`), 303);
+  return Response.redirect(tautan(`/verifikasi?hasil=${ok ? "berhasil" : "gagal"}`), 303);
 }
 
 /** Kirim ulang tautan verifikasi ke email sendiri. */

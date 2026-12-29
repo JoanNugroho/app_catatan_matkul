@@ -22,6 +22,10 @@ export function formatUkuran(byte: number) {
   return `${(kb / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
 }
 
+/** `v` berganti setiap fotonya diganti, supaya peramban tidak memakai yang lama. */
+export const urlFoto = (username: string, diubah: Date | null) =>
+  diubah ? `/api/pengguna/${username}/foto?v=${diubah.getTime()}` : undefined;
+
 export function inisial(nama: string) {
   return nama
     .split(" ")

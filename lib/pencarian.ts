@@ -1,6 +1,7 @@
 import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "./db";
 import * as schema from "./db/schema";
+import { urlFoto } from "./format";
 import {
   STATUS_CATATAN,
   TIPE_BERKAS,
@@ -170,6 +171,7 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
         username: p.username,
         nama: p.nama,
         warna: p.warna,
+        fotoDiubah: p.fotoDiubah,
       },
     })
     .from(c)
@@ -233,8 +235,9 @@ export async function cariCatatan(conn: Db, filter: FilterCatatan) {
   }
 
   return {
-    data: rows.map((row) => ({
+    data: rows.map(({ penulis: { fotoDiubah, ...penulis }, ...row }) => ({
       ...row,
+      penulis: { ...penulis, foto: urlFoto(penulis.username, fotoDiubah) },
       berkasUrl: row.adaBerkas ? `/api/catatan/${row.id}/berkas` : null,
       unduhUrl: row.adaBerkas ? `/api/catatan/${row.id}/unduh` : null,
     })),

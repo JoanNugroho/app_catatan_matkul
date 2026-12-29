@@ -90,6 +90,7 @@ export default async function ProfilPage({
           <Avatar
             nama={u.nama}
             warna={u.warna}
+            foto={u.foto}
             size="xl"
             ring
             className="-mt-14 shadow-lg sm:-mt-16"

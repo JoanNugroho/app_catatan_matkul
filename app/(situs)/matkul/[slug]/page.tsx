@@ -112,7 +112,7 @@ export default async function MatkulDetailPage({
                           href={`/profil/${u.username}`}
                           className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-canvas"
                         >
-                          <Avatar nama={u.nama} warna={u.warna} size="sm" />
+                          <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="sm" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">
                               {u.nama}

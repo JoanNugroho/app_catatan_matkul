@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, getTableColumns, inArray, ne, or, sql, sum, type SQL } from "drizzle-orm";
 import type { Catatan, MataKuliah, Pengguna } from "./data";
 import { db, schema } from "./db";
-import { urlFoto } from "./profil";
+import { urlFoto } from "./format";
 import type { TipeBerkas } from "./validasi";
 
 /**
@@ -20,7 +20,7 @@ export type MatkulDenganJumlah = MataKuliah & { jumlahCatatan: number };
 /** Baris daftar: tanpa isi lengkap, tetapi sudah membawa yang perlu ditampilkan dari matkul dan penulisnya. */
 export type CatatanRingkas = Omit<Catatan, "isi"> & {
   matkulDetail: Pick<MataKuliah, "slug" | "kode" | "nama" | "prodi" | "dosen" | "warna" | "ikon">;
-  penulisDetail: Pick<Pengguna, "username" | "nama" | "warna">;
+  penulisDetail: Pick<Pengguna, "username" | "nama" | "warna" | "foto">;
 };
 export type CatatanLengkap = CatatanRingkas &
   Pick<Catatan, "isi"> & {
@@ -49,7 +49,7 @@ const kolomRingkas = {
   dibaca: c.dibaca,
   disukai: c.disukai,
   matkulDetail: { slug: m.slug, kode: m.kode, nama: m.nama, prodi: m.prodi, dosen: m.dosen, warna: m.warna, ikon: m.ikon },
-  penulisDetail: { username: p.username, nama: p.nama, warna: p.warna },
+  penulisDetail: { username: p.username, nama: p.nama, warna: p.warna, fotoDiubah: p.fotoDiubah },
 };
 const kolomPengguna = {
   username: p.username,
@@ -63,7 +63,11 @@ const kolomPengguna = {
   fotoDiubah: p.fotoDiubah,
 };
 
-const denganTanggal = <T extends { dibuat: Date }>({ dibuat, ...r }: T) => ({ ...r, tanggal: tanggalJakarta(dibuat) });
+type Penulis = Pick<Pengguna, "username" | "nama" | "warna"> & { fotoDiubah: Date | null };
+const siapTampil = <T extends { dibuat: Date; penulisDetail: Penulis }>({ dibuat, penulisDetail, ...r }: T) => {
+  const { fotoDiubah, ...penulis } = penulisDetail;
+  return { ...r, tanggal: tanggalJakarta(dibuat), penulisDetail: { ...penulis, foto: urlFoto(penulis.username, fotoDiubah) } };
+};
 
 async function pilihCatatan(syarat: SQL | undefined, urut: SQL[], batas?: number): Promise<CatatanRingkas[]> {
   const q = (await db())
@@ -73,7 +77,7 @@ async function pilihCatatan(syarat: SQL | undefined, urut: SQL[], batas?: number
     .innerJoin(p, eq(p.id, c.penulis))
     .where(syarat)
     .orderBy(...urut);
-  return (await (batas === undefined ? q : q.limit(batas))).map(denganTanggal);
+  return (await (batas === undefined ? q : q.limit(batas))).map(siapTampil);
 }
 
 /** `angkatan` 0 berarti belum diisi. */
@@ -143,7 +147,7 @@ export async function getCatatan(id: string, penonton?: Penonton | null): Promis
     .innerJoin(p, eq(p.id, c.penulis))
     .where(and(eq(c.id, id), boleh));
   if (!row) return;
-  const { tipeBerkas, ukuranByte, adaBerkas, ...r } = denganTanggal(row);
+  const { tipeBerkas, ukuranByte, adaBerkas, ...r } = siapTampil(row);
   return { ...r, berkas: adaBerkas && tipeBerkas ? { tipe: tipeBerkas, ukuran: ukuranByte ?? 0 } : null };
 }
 
