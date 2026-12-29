@@ -17,6 +17,7 @@ import {
   Plus,
   SignOut,
   SquaresFour,
+  Users,
   XCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import type { IkonMatkul, MataKuliah } from "@/lib/data";
@@ -79,6 +80,7 @@ const MENU = [
   { href: "/admin", label: "Ringkasan", Icon: SquaresFour },
   { href: "/admin/laporan", label: "Laporan", Icon: Flag, hitung: "laporan" },
   { href: "/admin/catatan", label: "Moderasi catatan", Icon: Notebook, hitung: "catatan" },
+  { href: "/admin/pengguna", label: "Pengguna", Icon: Users },
   { href: "/admin/matkul", label: "Mata kuliah", Icon: Books },
   { href: "/admin/semester", label: "Semester", Icon: CalendarBlank },
 ] as const;
@@ -261,7 +263,7 @@ export function HalamanAdmin({ judul, sub, children }: { judul: string; sub: str
   );
 }
 
-function Bagian({
+export function Bagian({
   judul,
   aksi,
   chips,

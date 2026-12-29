@@ -12,6 +12,9 @@ export type Aksi = (fn: () => Promise<unknown>, ok: string) => Promise<boolean>;
 /** Semua daftar yang sedang tampil memuat ulang saat event ini dikirim (setelah aksi apa pun). */
 export const UBAH = "admin:ubah";
 
+/** Data akun sendiri berubah (nama, foto, notifikasi dibaca): navbar mengambil ulang. */
+export const AKUN_UBAH = "akun:ubah";
+
 /** fetch JSON; Error membawa pesan API plus `galat` per field bila ada. */
 export async function api(url: string, method = "GET", body?: unknown) {
   const res = await fetch(url, {
