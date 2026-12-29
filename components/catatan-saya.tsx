@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DownloadSimple, Heart } from "@phosphor-icons/react/dist/ssr";
 import { formatAngka } from "@/lib/format";
 import { STATUS_CATATAN } from "@/lib/validasi";
@@ -97,8 +97,24 @@ export function CatatanSaya() {
 
 function Kartu({ c, aksi }: { c: Baris; aksi: Aksi }) {
   const [hapus, setHapus] = useState<"" | "tanya" | "proses">("");
+  const tombolHapus = useRef<HTMLButtonElement>(null);
+  const kembalikanFokus = useRef(false);
+  useEffect(() => {
+    if (hapus || !kembalikanFokus.current) return;
+    kembalikanFokus.current = false;
+    tombolHapus.current?.focus();
+  }, [hapus]);
+
+  function tutupKonfirmasi() {
+    kembalikanFokus.current = true;
+    setHapus("");
+  }
+
   return (
-    <li className="rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
+    <li
+      onKeyDown={(e) => e.key === "Escape" && hapus === "tanya" && tutupKonfirmasi()}
+      className="rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]"
+    >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <StatusPill status={c.status} />
         <span className="font-semibold" style={{ color: palet(c.matkul.warna).dark }}>
@@ -142,13 +158,13 @@ function Kartu({ c, aksi }: { c: Baris; aksi: Aksi }) {
               onClick={async () => {
                 setHapus("proses");
                 const ok = await aksi(() => api(`/api/catatan/${c.id}`, "DELETE"), `“${c.judul}” dihapus.`);
-                if (!ok) setHapus("");
+                if (!ok) tutupKonfirmasi();
               }}
               className="h-9 rounded-full bg-danger px-4 text-sm font-semibold text-white disabled:opacity-60"
             >
               {hapus === "proses" ? "Menghapus…" : "Ya, Hapus"}
             </button>
-            <button type="button" disabled={hapus === "proses"} onClick={() => setHapus("")} className={tombol}>
+            <button type="button" disabled={hapus === "proses"} onClick={tutupKonfirmasi} className={tombol}>
               Batal
             </button>
           </>
@@ -158,6 +174,7 @@ function Kartu({ c, aksi }: { c: Baris; aksi: Aksi }) {
               Ubah
             </Link>
             <button
+              ref={tombolHapus}
               type="button"
               onClick={() => setHapus("tanya")}
               aria-label={`Hapus ${c.judul}`}
