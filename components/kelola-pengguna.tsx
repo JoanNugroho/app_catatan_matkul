@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { labelProdi } from "@/lib/format";
-import { api, GagalMuat, KotakPesan, useData, type Aksi } from "./data-klien";
+import { api, GagalMuat, PesanMengambang, useData, type Aksi } from "./data-klien";
 import { EmptyState } from "./empty-state";
 import { Paginasi } from "./paginasi";
 import { Bagian } from "./panel-admin";
@@ -61,7 +61,7 @@ export function KelolaPengguna() {
           className="h-11 w-full rounded-full border border-line bg-white pr-4 pl-11 text-base outline-none focus:border-ink sm:text-sm"
         />
       </div>
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
       {q.gagal && !q.data ? (
         <GagalMuat pesan={q.gagal} muat={q.muat} />
       ) : !q.data ? (

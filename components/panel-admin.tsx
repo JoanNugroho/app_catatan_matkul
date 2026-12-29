@@ -28,7 +28,7 @@ import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { Logo } from "./navbar";
 import { Paginasi } from "./paginasi";
-import { api, GagalMuat, KotakPesan, UBAH, useData, type Aksi, type Galat } from "./data-klien";
+import { api, GagalMuat, PesanMengambang, UBAH, useData, type Aksi, type Galat } from "./data-klien";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
 type Semester = { nomor: number; nama: string; jumlahMatkul: number };
@@ -211,7 +211,8 @@ export function ShellAdmin({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="min-w-0 lg:py-3 lg:pr-3">
+      {/* ruang tambahan selama ada pesan mengambang, supaya tombol terbawah tetap bisa digulir ke atasnya */}
+      <main className="min-w-0 has-[[data-pesan]]:pb-28 lg:py-3 lg:pr-3">
         <div className="min-h-[calc(100vh-24px)] rounded-t-[28px] bg-white shadow-[0_18px_50px_-30px_rgba(48,36,84,.45)] lg:rounded-[28px]">
           {children}
         </div>
@@ -690,7 +691,6 @@ export function Ringkasan() {
           </Link>
         }
       >
-        <KotakPesan pesan={lap.pesan} />
         <Daftar q={lap} batas={3} kosong={{ judul: "Tidak ada laporan terbuka", teks: "Laporan dari tombol “Laporkan catatan” di halaman catatan muncul di sini." }}>
           {(g) => <KartuLaporan key={g.catatan.id} g={g} aksi={lap.aksi} />}
         </Daftar>
@@ -703,11 +703,11 @@ export function Ringkasan() {
           </Link>
         }
       >
-        <KotakPesan pesan={cat.pesan} />
         <Daftar q={cat} batas={3} kosong={{ judul: "Semua catatan sudah ditinjau", teks: "Catatan baru dari halaman Kirim Catatan akan menunggu di sini." }}>
-          {(c) => <KartuCatatan key={c.id} c={c} aksi={cat.aksi} />}
+          {(c) => <KartuCatatan key={c.id} c={c} aksi={lap.aksi} />}
         </Daftar>
       </Bagian>
+      <PesanMengambang pesan={lap.pesan} tutup={lap.tutupPesan} />
     </>
   );
 }
@@ -729,7 +729,7 @@ export function ModerasiLaporan() {
         />
       }
     >
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
       <Daftar key={status} q={q} kosong={{ judul: "Tidak ada laporan di sini", teks: "Pilih status lain untuk melihat laporan yang sudah ditangani." }}>
         {(g) => <KartuLaporan key={g.catatan.id} g={g} aksi={q.aksi} />}
       </Daftar>
@@ -754,7 +754,7 @@ export function ModerasiCatatan() {
         />
       }
     >
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
       <Daftar key={status} q={q} kosong={{ judul: "Tidak ada catatan di sini", teks: "Pilih status lain, atau tunggu kiriman catatan baru." }}>
         {(c) => <KartuCatatan key={c.id} c={c} aksi={q.aksi} />}
       </Daftar>
@@ -890,7 +890,7 @@ export function KelolaMatkul() {
         />
       }
     >
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
 
       {form && (
         <form
@@ -1046,7 +1046,7 @@ export function KelolaSemester() {
         </button>
       }
     >
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
 
       {tambah && (
         <form

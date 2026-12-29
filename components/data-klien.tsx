@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle, WarningCircle } from "@phosphor-icons/react/dist/ssr";
+import { CheckCircle, WarningCircle, X } from "@phosphor-icons/react/dist/ssr";
 
 /** Ambil dan ubah data lewat API dari Client Component. Dipakai panel admin dan halaman akun. */
 
@@ -82,7 +82,8 @@ export function useData<T>(url: string) {
       return false;
     }
   };
-  return { data, gagal, pesan, aksi, muat };
+  const tutupPesan = useCallback(() => setPesan(null), []);
+  return { data, gagal, pesan, tutupPesan, aksi, muat };
 }
 
 export function KotakPesan({ pesan }: { pesan: Pesan }) {
@@ -96,6 +97,39 @@ export function KotakPesan({ pesan }: { pesan: Pesan }) {
       <Icon size={18} weight="fill" aria-hidden className="mt-px shrink-0" />
       {pesan.teks}
     </p>
+  );
+}
+
+/**
+ * Hasil aksi di panel admin: menempel di bawah layar supaya terlihat di posisi gulir mana pun.
+ * Wadahnya selalu ada supaya isinya dibacakan pembaca layar.
+ */
+export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => void }) {
+  // halaman yang disimpan cacheComponents tidak memunculkan lagi pesan lama saat dibuka kembali
+  useEffect(() => tutup, [tutup]);
+  const Icon = pesan?.galat ? WarningCircle : CheckCircle;
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex justify-center lg:left-[272px]">
+      {pesan && (
+        <div
+          data-pesan
+          className={`pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-2xl py-2 pr-2 pl-4 text-sm shadow-lg ${pesan.galat ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"}`}
+        >
+          <Icon size={18} weight="fill" aria-hidden className="mt-1.5 shrink-0" />
+          <p role={pesan.galat ? "alert" : undefined} className="min-w-0 flex-1 py-1.5 [overflow-wrap:anywhere]">
+            {pesan.teks}
+          </p>
+          <button
+            type="button"
+            onClick={tutup}
+            aria-label="Tutup pesan"
+            className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/70"
+          >
+            <X size={16} weight="bold" aria-hidden />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
