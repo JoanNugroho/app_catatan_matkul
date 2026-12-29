@@ -54,42 +54,46 @@ export default async function MatkulDetailPage({
 
         {/* banner berwarna bergaya kartu unggulan gambar 3 */}
         <header
-          className="relative mt-4 overflow-hidden rounded-[28px] px-6 py-8 text-white sm:px-10 sm:py-10"
+          className="relative mt-4 overflow-hidden rounded-[28px] px-6 py-8 sm:px-10 sm:py-10"
           style={{
             background: gradienPastel(m.warna, true),
+            color: p.pekat,
             boxShadow: `0 30px 50px -30px ${p.glow}`,
           }}
         >
-          <div className="relative z-10 max-w-xl [text-shadow:0_1px_2px_rgba(0,0,0,.08)]">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wider">
+          <div className="relative z-10 max-w-xl">
+            <span
+              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold tracking-wider"
+              style={{ background: p.soft, color: p.dark }}
+            >
               <IkonMatkulIcon ikon={m.ikon} weight="fill" />
               {[m.kode, `SEMESTER ${m.semester}`, labelSks(m)].filter(Boolean).join(" · ")}
             </span>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-[42px] sm:leading-tight">
               {m.nama}
             </h1>
-            <p className="mt-2 text-white/85">{m.deskripsi}</p>
+            <p className="mt-2">{m.deskripsi}</p>
             {m.dosen && (
-              <p className="mt-4 flex items-center gap-2 text-sm text-white/85">
+              <p className="mt-4 flex items-center gap-2 text-sm">
                 <ChalkboardTeacher size={18} aria-hidden /> {m.dosen}
               </p>
             )}
             <dl className="mt-6 flex gap-8">
               <div className="flex flex-col-reverse">
-                <dt className="text-xs text-white/75">catatan</dt>
+                <dt className="text-xs">catatan</dt>
                 <dd className="text-2xl font-extrabold">{daftar.length}</dd>
               </div>
               <div className="flex flex-col-reverse">
-                <dt className="text-xs text-white/75">pertemuan tercatat</dt>
+                <dt className="text-xs">pertemuan tercatat</dt>
                 <dd className="text-2xl font-extrabold">{pertemuanTerisi}</dd>
               </div>
               <div className="flex flex-col-reverse">
-                <dt className="text-xs text-white/75">kontributor</dt>
+                <dt className="text-xs">kontributor</dt>
                 <dd className="text-2xl font-extrabold">{kontributor.length}</dd>
               </div>
             </dl>
           </div>
-          <PastelDecor warna={m.warna} varian={1} />
+          <PastelDecor warna={m.warna} varian={1} terang />
         </header>
 
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
