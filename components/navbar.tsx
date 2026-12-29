@@ -3,20 +3,16 @@
 import Link from "next/link";
 import Image from "next/image";
 import Form from "next/form";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { sfx } from "@/lib/suara";
 import { AKUN_UBAH } from "./data-klien";
+import { Jumlah, MENU_AKUN, MenuAkun, useKeluar, type Saya } from "./menu-akun";
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  Bell,
   CaretDown,
-  GearSix,
   List,
   MagnifyingGlass,
-  Notebook,
   NotePencil,
-  SignOut,
-  SquaresFour,
   UserCircle,
   X,
 } from "@phosphor-icons/react/dist/ssr";
@@ -25,25 +21,6 @@ const LINKS = [
   { href: "/matkul", label: "Mata Kuliah" },
   { href: "/#cara-kerja", label: "Cara Kerja" },
 ];
-
-type Saya = { username: string; nama: string; peran: string; emailTerverifikasi: boolean } | null;
-
-const MENU_AKUN = [
-  { href: "/catatan-saya", label: "Catatan saya", Icon: Notebook },
-  { href: "/notifikasi", label: "Notifikasi", Icon: Bell },
-  { href: "/akun", label: "Pengaturan akun", Icon: GearSix },
-];
-
-/** Jumlah notifikasi yang belum dibaca. */
-function Jumlah({ n }: { n: number }) {
-  if (!n) return null;
-  return (
-    <span className="ml-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-[#c43a28] px-1.5 font-sans text-[11px] leading-none font-bold text-white tabular-nums">
-      <span aria-hidden>{n > 99 ? "99+" : n}</span>
-      <span className="sr-only">{n} notifikasi belum dibaca</span>
-    </span>
-  );
-}
 
 /** Logo teks, dipakai juga di footer & panel admin (latar terang). */
 export function Logo({ terang = false }: { terang?: boolean }) {
@@ -162,12 +139,12 @@ function NavbarAktif() {
 }
 
 function IsiNavbar({ pathname }: { pathname: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [menuAkun, setMenuAkun] = useState(false);
   const [saya, setSaya] = useState<Saya>(null);
   const [belumDibaca, setBelumDibaca] = useState(0);
-  const akunRef = useRef<HTMLDivElement>(null);
+  const { galat: galatKeluar, keluar, bersihkan } = useKeluar();
+  const headerRef = useRef<HTMLElement>(null);
+  const tombolMenu = useRef<HTMLButtonElement>(null);
 
   const beranda = pathname === "/";
 
@@ -176,7 +153,6 @@ function IsiNavbar({ pathname }: { pathname: string }) {
   if (pathname !== pathTerakhir) {
     setPathTerakhir(pathname);
     setOpen(false);
-    setMenuAkun(false);
   }
 
   // dicek ulang tiap pindah halaman supaya ikut berubah setelah masuk/keluar
@@ -198,33 +174,30 @@ function IsiNavbar({ pathname }: { pathname: string }) {
     };
   }, [pathname]);
 
+  // menu HP terbuka: isi di baliknya tidak bisa difokus atau digulir, Esc menutup
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-  }, [open]);
-
-  // menu akun tertutup saat klik di luar atau tekan Esc
-  useEffect(() => {
-    if (!menuAkun) return;
-    const klik = (e: MouseEvent) => {
-      if (!akunRef.current?.contains(e.target as Node)) setMenuAkun(false);
+    const header = headerRef.current;
+    if (!open || !header?.parentElement) return;
+    const balik = [...header.parentElement.children].filter((el) => el !== header && !el.hasAttribute("inert"));
+    balik.forEach((el) => el.setAttribute("inert", ""));
+    document.body.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      tombolMenu.current?.focus();
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenuAkun(false);
-    document.addEventListener("mousedown", klik);
+    // di layar xl menunya disembunyikan CSS, jadi jangan sampai halamannya tertinggal terkunci
+    const xl = window.matchMedia("(min-width: 80rem)");
+    const melebar = () => xl.matches && setOpen(false);
     document.addEventListener("keydown", esc);
+    xl.addEventListener("change", melebar);
     return () => {
-      document.removeEventListener("mousedown", klik);
+      balik.forEach((el) => el.removeAttribute("inert"));
+      document.body.style.overflow = "";
       document.removeEventListener("keydown", esc);
+      xl.removeEventListener("change", melebar);
     };
-  }, [menuAkun]);
-
-  async function keluar() {
-    await fetch("/api/auth/keluar", { method: "POST" });
-    setSaya(null);
-    setMenuAkun(false);
-    setOpen(false);
-    router.push("/");
-    router.refresh();
-  }
+  }, [open]);
 
   const aktif = (href: string) =>
     !href.includes("#") && pathname.startsWith(href);
@@ -234,6 +207,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
   return (
     <>
       <header
+        ref={headerRef}
         className={`${beranda ? "fixed" : "sticky"} pointer-events-none inset-x-0 top-0 z-50`}
       >
         <div className="relative z-10 flex items-start justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
@@ -288,64 +262,16 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                 >
                   <span aria-hidden className="paku-payung" />
                   {saya ? (
-                    <div ref={akunRef} className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setMenuAkun((v) => !v)}
-                        aria-expanded={menuAkun}
-                        aria-haspopup="menu"
-                        className="kartu inline-flex items-center gap-1.5"
-                      >
-                        <UserCircle size={16} aria-hidden /> {namaDepan}
-                        <Jumlah n={belumDibaca} />
-                        <CaretDown size={11} weight="bold" aria-hidden />
-                      </button>
-                      {menuAkun && (
-                        <div
-                          role="menu"
-                          className="label-adegan absolute top-full right-0 mt-3 w-56 p-1.5 text-sm"
-                        >
-                          <p className="truncate px-3 py-2 text-xs text-kertas-soft">
-                            {saya.nama}
-                          </p>
-                          <Link
-                            role="menuitem"
-                            href={`/profil/${saya.username}`}
-                            className="flex items-center gap-2 px-3 py-2 hover:bg-kertas/10"
-                          >
-                            <UserCircle aria-hidden /> Profil saya
-                          </Link>
-                          {MENU_AKUN.map(({ href, label, Icon }) => (
-                            <Link
-                              key={href}
-                              role="menuitem"
-                              href={href}
-                              className="flex items-center gap-2 px-3 py-2 hover:bg-kertas/10"
-                            >
-                              <Icon aria-hidden /> {label}
-                              {href === "/notifikasi" && <Jumlah n={belumDibaca} />}
-                            </Link>
-                          ))}
-                          {saya.peran === "admin" && (
-                            <Link
-                              role="menuitem"
-                              href="/admin"
-                              className="flex items-center gap-2 px-3 py-2 hover:bg-kertas/10"
-                            >
-                              <SquaresFour aria-hidden /> Dashboard admin
-                            </Link>
-                          )}
-                          <button
-                            role="menuitem"
-                            type="button"
-                            onClick={keluar}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-kertas/10"
-                          >
-                            <SignOut aria-hidden /> Keluar
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    <MenuAkun
+                      key={pathname}
+                      saya={saya}
+                      belumDibaca={belumDibaca}
+                      className="kartu inline-flex items-center gap-1.5"
+                    >
+                      <UserCircle size={16} aria-hidden /> {namaDepan}
+                      <Jumlah n={belumDibaca} />
+                      <CaretDown size={11} weight="bold" aria-hidden />
+                    </MenuAkun>
                   ) : (
                     <Link
                       href="/masuk"
@@ -362,8 +288,12 @@ function IsiNavbar({ pathname }: { pathname: string }) {
 
           {/* layar kecil: tombol Menu (jadi krem saat menu terbuka supaya tetap terlihat di latar navy) */}
           <button
+            ref={tombolMenu}
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => {
+              bersihkan();
+              setOpen((v) => !v);
+            }}
             className={`pointer-events-auto mt-1 flex rotate-2 items-center gap-2 px-3.5 py-2 text-[14px] font-medium xl:hidden ${
               open
                 ? "bg-kertas text-malam shadow-[5px_4px_0_rgb(0_0_0/0.25)]"
@@ -443,6 +373,11 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                   >
                     Dashboard admin
                   </Link>
+                )}
+                {galatKeluar && (
+                  <p role="alert" className="rounded-lg bg-[#fde9e5] px-3.5 py-2.5 text-sm text-[#a6321f]">
+                    {galatKeluar}
+                  </p>
                 )}
                 <button
                   type="button"
@@ -525,7 +460,7 @@ const TEMPEL: Tempel[] = [
 ];
 const AKUN = { x: 1470, y: 272, miring: -2.5, hadap: -16 };
 
-const posisi = (t: Tempel) =>
+const posisi = (t: Pick<Tempel, "x" | "y" | "miring" | "hadap">) =>
   ({
     "--x": `${(t.x / VIDEO_W) * 100}%`,
     "--y": `${(t.y / VIDEO_H) * 100}%`,
@@ -534,18 +469,11 @@ const posisi = (t: Tempel) =>
   }) as CSSProperties;
 
 function DindingCatatan({ saya, belumDibaca }: { saya: Saya; belumDibaca: number }) {
-  const akun: Tempel = saya
-    ? {
-        ...AKUN,
-        href: `/profil/${saya.username}`,
-        label: `Hai, ${saya.nama.split(" ")[0]}`,
-      }
-    : { ...AKUN, href: "/masuk", label: "Masuk" };
   return (
     <div className="dinding pointer-events-none">
       <nav aria-label="Utama" className="dinding-video hidden xl:block">
         <ul>
-          {[...TEMPEL, akun].map((t) => (
+          {TEMPEL.map((t) => (
             <li
               key={t.href}
               className={`tempel ${t.sticky ? "tempel-sticky" : ""}`}
@@ -555,10 +483,22 @@ function DindingCatatan({ saya, belumDibaca }: { saya: Saya; belumDibaca: number
               <span aria-hidden className="paku-payung" />
               <Link href={t.href} className="tempel-kertas">
                 {t.label}
-                {t === akun && <Jumlah n={belumDibaca} />}
               </Link>
             </li>
           ))}
+          <li className="tempel" style={posisi(AKUN)} onMouseEnter={() => sfx("flick")}>
+            <span aria-hidden className="paku-payung" />
+            {saya ? (
+              <MenuAkun saya={saya} belumDibaca={belumDibaca} className="tempel-kertas cursor-pointer">
+                Hai, {saya.nama.split(" ")[0]}
+                <Jumlah n={belumDibaca} />
+              </MenuAkun>
+            ) : (
+              <Link href="/masuk" className="tempel-kertas">
+                Masuk
+              </Link>
+            )}
+          </li>
         </ul>
       </nav>
     </div>

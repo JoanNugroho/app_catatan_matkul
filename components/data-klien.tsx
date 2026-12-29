@@ -37,6 +37,14 @@ export async function api(url: string, method = "GET", body?: unknown) {
   return data;
 }
 
+/** Keluar, lalu muat penuh "/" supaya halaman akun ini yang masih disimpan cacheComponents ikut hilang. */
+export async function keluarAkun() {
+  await api("/api/auth/keluar", "POST");
+  // sengaja bukan router.push: hanya muat penuh yang membuang halaman tersimpan
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  location.assign("/");
+}
+
 export function useData<T>(url: string) {
   const [data, setData] = useState<T | null>(null);
   const [gagal, setGagal] = useState("");
