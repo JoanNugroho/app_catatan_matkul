@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { bacaBody, balas } from "@/lib/api";
+import { balas } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { buatKunciBerkas, hapusBerkas, simpanBerkas, validasiDanProsesBerkas } from "@/lib/berkas";
-import { buatCatatan, pastikanMatkulAktif, pastikanTerverifikasi } from "@/lib/catatan";
+import { pastikanMatkulAktif, pastikanTerverifikasi } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { adaParamPencarian, cariCatatan, parseFilterCatatan } from "@/lib/pencarian";
 import { periksa, SKEMA, slugify, STATUS_CATATAN } from "@/lib/validasi";
@@ -74,8 +74,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * Unggah catatan baru (SKPL-F-06, F-08, AB-01–AB-05).
- * - multipart/form-data: unggah berkas PDF/JPG/PNG ≤ 10 MB + metadata wajib + pernyataan karya sendiri.
- * - application/json: dipertahankan untuk kompatibilitas form catatan teks yang sudah ada.
+ * Hanya multipart/form-data: berkas PDF/JPG/PNG ≤ 10 MB + metadata wajib + pernyataan karya sendiri.
  */
 export async function POST(req: Request) {
   const u = await wajibLogin();
@@ -85,104 +84,105 @@ export async function POST(req: Request) {
 async function unggah(req: Request, penulisId: number) {
   const tipeKonten = req.headers.get("content-type") ?? "";
 
-  if (tipeKonten.includes("multipart/form-data")) {
-    const conn = await db();
-    await pastikanTerverifikasi(conn, penulisId);
-    const fd = await req.formData().catch(() => null);
-    if (!fd) {
-      return Response.json({ pesan: "Format formulir tidak valid." }, { status: 400 });
-    }
+  if (!tipeKonten.includes("multipart/form-data")) {
+    return Response.json(
+      { pesan: "Catatan diunggah sebagai formulir berisi berkas (multipart/form-data). Kirim ulang beserta berkasnya." },
+      { status: 415 },
+    );
+  }
 
-    const rawFile = fd.get("berkas") ?? fd.get("file");
-    const berkas = rawFile instanceof File ? rawFile : null;
+  const conn = await db();
+  await pastikanTerverifikasi(conn, penulisId);
+  const fd = await req.formData().catch(() => null);
+  if (!fd) {
+    return Response.json({ pesan: "Format formulir tidak valid." }, { status: 400 });
+  }
 
-    const valid = periksa(SKEMA.catatanBerkas, {
-      matkul: fd.get("matkul"),
-      judul: fd.get("judul"),
-      deskripsi: fd.get("deskripsi") ?? "",
-      tahunAjaran: fd.get("tahunAjaran") ?? fd.get("tahun_ajaran"),
-      pertemuan: fd.get("pertemuan") ?? undefined,
-      tag: fd.get("tag") ?? "",
-      pernyataanKaryaSendiri:
-        fd.get("pernyataanKaryaSendiri") ?? fd.get("pernyataan_karya_sendiri"),
-    });
+  const rawFile = fd.get("berkas") ?? fd.get("file");
+  const berkas = rawFile instanceof File ? rawFile : null;
 
-    if (!valid.ok || !berkas) {
-      const galat: Record<string, string> = valid.ok ? {} : { ...valid.galat };
-      if (!berkas) galat.berkas = "Pilih berkas PDF, JPG, JPEG, atau PNG terlebih dahulu.";
-      return Response.json({ pesan: "Data tidak valid.", galat }, { status: 400 });
-    }
+  const valid = periksa(SKEMA.catatanBerkas, {
+    matkul: fd.get("matkul"),
+    judul: fd.get("judul"),
+    deskripsi: fd.get("deskripsi") ?? "",
+    tahunAjaran: fd.get("tahunAjaran") ?? fd.get("tahun_ajaran"),
+    pertemuan: fd.get("pertemuan") ?? undefined,
+    tag: fd.get("tag") ?? "",
+    pernyataanKaryaSendiri:
+      fd.get("pernyataanKaryaSendiri") ?? fd.get("pernyataan_karya_sendiri"),
+  });
 
-    const d = valid.data;
-    await pastikanMatkulAktif(conn, d.matkul);
+  if (!valid.ok || !berkas) {
+    const galat: Record<string, string> = valid.ok ? {} : { ...valid.galat };
+    if (!berkas) galat.berkas = "Pilih berkas PDF, JPG, JPEG, atau PNG terlebih dahulu.";
+    return Response.json({ pesan: "Data tidak valid.", galat }, { status: 400 });
+  }
 
-    const rawSemester = fd.get("semester");
-    if (rawSemester !== null && String(rawSemester).trim() !== "") {
-      const sem = Number(rawSemester);
-      if (!Number.isInteger(sem) || sem < 1 || sem > 14) {
-        return Response.json(
-          { pesan: "Data tidak valid.", galat: { semester: "Semester harus bilangan bulat 1–14." } },
-          { status: 400 },
-        );
-      }
-    }
+  const d = valid.data;
+  await pastikanMatkulAktif(conn, d.matkul);
 
-    const proses = await validasiDanProsesBerkas(berkas);
-    if (!proses.ok) {
+  const rawSemester = fd.get("semester");
+  if (rawSemester !== null && String(rawSemester).trim() !== "") {
+    const sem = Number(rawSemester);
+    if (!Number.isInteger(sem) || sem < 1 || sem > 14) {
       return Response.json(
-        { pesan: proses.pesan, galat: { berkas: proses.pesan } },
-        { status: proses.status ?? 400 },
+        { pesan: "Data tidak valid.", galat: { semester: "Semester harus bilangan bulat 1–14." } },
+        { status: 400 },
       );
-    }
-
-    const id = `${slugify(d.judul) || "catatan"}-${randomBytes(3).toString("hex")}`;
-    const kunci = buatKunciBerkas(id, proses.tipe);
-    await simpanBerkas(kunci, proses.buffer);
-
-    try {
-      const [row] = await conn
-        .insert(c)
-        .values({
-          id,
-          judul: d.judul,
-          ringkasan: (d.deskripsi || d.judul).slice(0, 160),
-          deskripsi: d.deskripsi,
-          tahunAjaran: d.tahunAjaran,
-          matkul: d.matkul,
-          penulis: penulisId,
-          pertemuan: d.pertemuan,
-          tag: d.tag,
-          status: "Menunggu",
-          pathBerkas: kunci,
-          namaBerkasAsli: proses.namaAsli,
-          tipeBerkas: proses.tipe,
-          ukuranByte: proses.ukuranByte,
-          pernyataanKaryaSendiri: true,
-          isi: [],
-        })
-        .returning({
-          id: c.id,
-          status: c.status,
-          tipeBerkas: c.tipeBerkas,
-          ukuranByte: c.ukuranByte,
-        });
-
-      return Response.json(
-        {
-          ...row,
-          ukuranAsliByte: proses.ukuranAsliByte,
-          terkompresi: proses.terkompresi,
-          berkasUrl: `/api/catatan/${row.id}/berkas`,
-        },
-        { status: 201 },
-      );
-    } catch (e) {
-      await hapusBerkas(kunci).catch(() => {});
-      throw e;
     }
   }
 
-  const d = await bacaBody(req, SKEMA.catatan);
-  if (d instanceof Response) return d;
-  return Response.json(await buatCatatan(penulisId, d), { status: 201 });
+  const proses = await validasiDanProsesBerkas(berkas);
+  if (!proses.ok) {
+    return Response.json(
+      { pesan: proses.pesan, galat: { berkas: proses.pesan } },
+      { status: proses.status ?? 400 },
+    );
+  }
+
+  const id = `${slugify(d.judul) || "catatan"}-${randomBytes(3).toString("hex")}`;
+  const kunci = buatKunciBerkas(id, proses.tipe);
+  await simpanBerkas(kunci, proses.buffer);
+
+  try {
+    const [row] = await conn
+      .insert(c)
+      .values({
+        id,
+        judul: d.judul,
+        ringkasan: (d.deskripsi || d.judul).slice(0, 160),
+        deskripsi: d.deskripsi,
+        tahunAjaran: d.tahunAjaran,
+        matkul: d.matkul,
+        penulis: penulisId,
+        pertemuan: d.pertemuan,
+        tag: d.tag,
+        status: "Menunggu",
+        pathBerkas: kunci,
+        namaBerkasAsli: proses.namaAsli,
+        tipeBerkas: proses.tipe,
+        ukuranByte: proses.ukuranByte,
+        pernyataanKaryaSendiri: true,
+        isi: [],
+      })
+      .returning({
+        id: c.id,
+        status: c.status,
+        tipeBerkas: c.tipeBerkas,
+        ukuranByte: c.ukuranByte,
+      });
+
+    return Response.json(
+      {
+        ...row,
+        ukuranAsliByte: proses.ukuranAsliByte,
+        terkompresi: proses.terkompresi,
+        berkasUrl: `/api/catatan/${row.id}/berkas`,
+      },
+      { status: 201 },
+    );
+  } catch (e) {
+    await hapusBerkas(kunci).catch(() => {});
+    throw e;
+  }
 }

@@ -322,7 +322,7 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | `/api/semester/[nomor]` | PATCH / DELETE | admin |
 | `/api/matkul` (`?semester=&prodi=&q=`) | GET / POST | publik (dengan `jumlahCatatan`; admin juga melihat yang nonaktif) / admin |
 | `/api/matkul/[slug]` | GET / PATCH (termasuk `aktif`) / DELETE | publik (dengan `jumlahCatatan`) / admin / admin |
-| `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (admin lihat semua) / login dan email terverifikasi (multipart berkas atau JSON) |
+| `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (admin lihat semua) / login dan email terverifikasi (hanya `multipart/form-data` berisi berkas) |
 | `/api/catatan/cari` | GET | publik (paginasi 20/halaman + saran saat kosong) |
 | `/api/catatan/saya` (`?status=&halaman=&batas=`) | GET | login (semua catatan milik sendiri, beserta alasan penolakan) |
 | `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas) / penulis |

@@ -182,13 +182,6 @@ export const SKEMA = {
     email: pola(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Email tidak valid.", (s) => s.toLowerCase()),
     password: sandi(1),
   },
-  catatan: {
-    matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
-    judul: teks(5, 120),
-    pertemuan: bulat(1, 16),
-    isi: teks(30, 20000),
-    tag,
-  },
   catatanBerkas: {
     matkul: pola(/^[a-z0-9-]{1,80}$/, "Pilih mata kuliahnya dulu."),
     judul: teks(5, 120),
@@ -220,7 +213,6 @@ export const SKEMA = {
 /** PATCH mata kuliah: `aktif` hanya bisa diubah, tidak diisi saat menambah (SKPL-F-19). */
 export const SKEMA_UBAH_MATKUL = { ...SKEMA.matkul, aktif: benarSalah };
 
-export type DataCatatan = Data<typeof SKEMA.catatan>;
 export type DataLaporan = Data<typeof SKEMA.laporan>;
 export type DataAturPengguna = Data<typeof SKEMA.aturPengguna>;
 export type DataProfil = Data<typeof SKEMA.profil>;

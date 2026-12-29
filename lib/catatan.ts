@@ -1,9 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { hapusBerkas } from "./berkas";
 import { db, schema, type Db } from "./db";
 import { GalatAturan } from "./galat";
-import { slugify, type DataCatatan, type STATUS_CATATAN } from "./validasi";
+import { type STATUS_CATATAN } from "./validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
@@ -32,28 +31,6 @@ export function bolehLihat(
 ) {
   if (catatan.status === "Disetujui" || u?.peran === "admin") return true;
   return catatan.status !== "Dihapus" && u?.id === catatan.penulis;
-}
-
-/** Kirim catatan baru; berstatus Menunggu sampai disetujui admin (AB-02). */
-export async function buatCatatan(penulisId: number, d: DataCatatan) {
-  const conn = await db();
-  await pastikanTerverifikasi(conn, penulisId);
-  await pastikanMatkulAktif(conn, d.matkul);
-  const paragraf = d.isi.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
-  const [row] = await conn
-    .insert(c)
-    .values({
-      id: `${slugify(d.judul) || "catatan"}-${randomBytes(3).toString("hex")}`,
-      judul: d.judul,
-      ringkasan: paragraf[0].slice(0, 160),
-      matkul: d.matkul,
-      penulis: penulisId,
-      pertemuan: d.pertemuan,
-      tag: d.tag,
-      isi: paragraf.map((teks) => ({ t: "p" as const, teks })),
-    })
-    .returning({ id: c.id, status: c.status });
-  return row;
 }
 
 /** Hapus permanen berkas catatan yang sudah 30 hari berstatus Dihapus (SKPL 7.3). */
