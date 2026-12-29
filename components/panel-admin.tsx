@@ -1,5 +1,6 @@
 "use client";
 
+import Form from "next/form";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
@@ -12,6 +13,7 @@ import {
   Clock,
   DotsThree,
   Flag,
+  MagnifyingGlass,
   Notebook,
   NoteBlank,
   Plus,
@@ -137,12 +139,34 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
       <aside className="flex flex-col px-4 pt-4 pb-3 lg:sticky lg:top-0 lg:h-screen lg:px-5 lg:pt-7 lg:pb-6">
         <div className="flex items-center justify-between px-1">
           <Logo />
-          <button type="button" onClick={keluar} aria-label="Keluar" title="Keluar" className={`${tombolIkon} lg:hidden`}>
-            <SignOut size={18} aria-hidden />
-          </button>
+          <div className="flex gap-1 lg:hidden">
+            <Link href="/cari" aria-label="Cari catatan" title="Cari catatan" className={tombolIkon}>
+              <MagnifyingGlass size={18} aria-hidden />
+            </Link>
+            <button type="button" onClick={keluar} aria-label="Keluar" title="Keluar" className={tombolIkon}>
+              <SignOut size={18} aria-hidden />
+            </button>
+          </div>
         </div>
 
-        <p className="mt-9 hidden px-3 text-xs font-medium text-ink-soft lg:block">Menu utama</p>
+        <Form
+          role="search"
+          action="/cari"
+          className="mt-6 hidden h-10 items-center gap-2 rounded-full bg-white px-3.5 focus-within:outline-2 focus-within:outline-ink lg:flex"
+        >
+          <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-ink-soft" />
+          <input
+            name="q"
+            type="search"
+            enterKeyHint="search"
+            maxLength={120}
+            aria-label="Cari catatan"
+            placeholder="Cari catatan"
+            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none!"
+          />
+        </Form>
+
+        <p className="mt-7 hidden px-3 text-xs font-medium text-ink-soft lg:block">Menu utama</p>
         <nav aria-label="Dashboard" className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-3 lg:px-0">
           <ul className="flex gap-1 lg:flex-col">
             {MENU.map((m) => {
