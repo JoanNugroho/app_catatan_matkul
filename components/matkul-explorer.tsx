@@ -191,11 +191,8 @@ export function MatkulExplorer({
 
       {matkul.length > 0 && (
         <>
-          {kata && (
-            <h2 className="mt-10 text-sm font-semibold text-ink-soft">
-              Mata kuliah
-            </h2>
-          )}
+          {/* tanpa pencarian judulnya hanya untuk pembaca layar, supaya kartu tidak meloncat dari h1 ke h3 */}
+          <h2 className={kata ? "mt-10 text-sm font-semibold text-ink-soft" : "sr-only"}>Mata kuliah</h2>
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {matkul.map((m, i) => (
               <MatkulCard

@@ -12,6 +12,7 @@ import { Avatar } from "@/components/avatar";
 import { DaftarCatatan } from "@/components/daftar-catatan";
 import { PastelDecor, gradienPastel } from "@/components/pastel";
 import { IkonMatkulIcon } from "@/components/ikon-matkul";
+import { JUDUL_TIDAK_DITEMUKAN } from "@/components/tidak-ditemukan";
 import { labelProdi, labelSks } from "@/lib/format";
 import { catatanByMatkul, getMatkul, kontributorMatkul } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
@@ -27,7 +28,7 @@ export async function generateMetadata({
 }: PageProps<"/matkul/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const m = await muatMatkul(slug);
-  return m ? { title: m.nama, description: m.deskripsi } : {};
+  return m ? { title: m.nama, description: m.deskripsi } : { title: JUDUL_TIDAK_DITEMUKAN };
 }
 
 export default async function MatkulDetailPage({

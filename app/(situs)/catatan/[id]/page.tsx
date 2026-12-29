@@ -19,6 +19,7 @@ import { TombolBermanfaat } from "@/components/tombol-bermanfaat";
 import { TombolLapor } from "@/components/tombol-lapor";
 import { TombolUnduh } from "@/components/tombol-unduh";
 import { StatusPill } from "@/components/ui";
+import { JUDUL_TIDAK_DITEMUKAN } from "@/components/tidak-ditemukan";
 import { penggunaSaatIni } from "@/lib/auth";
 import { pratinjauTamuDiizinkan } from "@/lib/berkas";
 import { formatAngka, formatTanggal, formatUkuran } from "@/lib/format";
@@ -41,7 +42,7 @@ export async function generateMetadata({
 }: PageProps<"/catatan/[id]">): Promise<Metadata> {
   const { id } = await params;
   const { c } = await muatCatatan(id);
-  return c ? { title: c.judul, description: c.ringkasan } : {};
+  return c ? { title: c.judul, description: c.ringkasan } : { title: JUDUL_TIDAK_DITEMUKAN };
 }
 
 const SARAN = "laporkan catatan ini supaya admin bisa memeriksanya";

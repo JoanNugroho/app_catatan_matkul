@@ -20,7 +20,7 @@ export function Footer() {
           </p>
         </div>
         <div>
-          <h3 className="font-serif text-base font-bold text-kertas">Mata kuliah populer</h3>
+          <h2 className="font-serif text-base font-bold text-kertas">Mata kuliah populer</h2>
           <ul className="mt-3 space-y-2 text-sm text-kertas-soft/80">
             <Suspense fallback={<TautanMemuat />}>
               <TautanPopuler />
@@ -28,7 +28,7 @@ export function Footer() {
           </ul>
         </div>
         <div>
-          <h3 className="font-serif text-base font-bold text-kertas">Camat</h3>
+          <h2 className="font-serif text-base font-bold text-kertas">Camat</h2>
           <ul className="mt-3 space-y-2 text-sm text-kertas-soft/80">
             <li>
               <Link href="/kirim" className="hover:text-lampu">

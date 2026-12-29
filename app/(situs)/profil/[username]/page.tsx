@@ -18,6 +18,7 @@ import { IkonMatkulIcon } from "@/components/ikon-matkul";
 import { Paginasi } from "@/components/paginasi";
 import { RakBadge } from "@/components/rak-badge";
 import { TabelCatatan } from "@/components/tabel-catatan";
+import { JUDUL_TIDAK_DITEMUKAN } from "@/components/tidak-ditemukan";
 import {
   BauhausBanner,
   Ring,
@@ -43,7 +44,7 @@ export async function generateMetadata({
   const u = await muatPengguna(username);
   return u
     ? { title: `${u.nama} · Profil`, description: u.bio || `Catatan kuliah dari ${u.nama}.` }
-    : {};
+    : { title: JUDUL_TIDAK_DITEMUKAN };
 }
 
 function Lencana() {
