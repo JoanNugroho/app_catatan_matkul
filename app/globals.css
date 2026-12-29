@@ -1005,6 +1005,8 @@ a.kertas-catatan:focus-visible {
 .kipas {
   --poster-w: min(68vw, 320px);
   position: relative;
+  /* urutan tumpukannya tidak ikut campur dengan navbar dan papan lampu */
+  isolation: isolate;
   display: flex;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -1110,6 +1112,189 @@ a.kertas-catatan:focus-visible {
     opacity: 0;
     translate: 0 48px;
   }
+}
+
+/* kerangka kipas: tiga poster kosong */
+.kipas-memuat {
+  flex: none;
+  width: var(--poster-w);
+  height: calc(var(--poster-w) * 1.5 + 60px);
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .kipas-memuat {
+    position: absolute;
+    top: 12px;
+    left: calc(50% + (var(--i) * 1.08 - 0.5) * var(--poster-w));
+  }
+}
+
+/* ---------- Poster langkah yang bertumpuk ---------- */
+.tumpukan > li {
+  text-align: center;
+}
+.tumpukan > li + li {
+  margin-top: 64px;
+}
+.tumpukan-poster {
+  position: relative;
+  width: min(62vw, 280px);
+  aspect-ratio: 2 / 3;
+  margin: 0 auto 32px;
+  rotate: -3deg;
+}
+.tumpukan > li:nth-child(even) .tumpukan-poster {
+  rotate: 3deg;
+}
+.tumpukan-penanda {
+  display: none;
+}
+@media (min-width: 768px) {
+  .tumpukan {
+    --tinggi: min(74svh, 720px);
+  }
+  .tumpukan > li {
+    position: sticky;
+    top: calc((100svh - var(--tinggi)) / 2 + 28px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 6%;
+    height: var(--tinggi);
+    text-align: left;
+    pointer-events: none;
+  }
+  .tumpukan > li + li {
+    margin-top: 52svh;
+  }
+  .tumpukan-poster {
+    width: auto;
+    height: 100%;
+    margin: 0 auto;
+    transform-origin: 50% 0;
+    transform: scale(calc(1 - var(--tutup, 0) * 0.06));
+    filter: brightness(calc(1 - var(--tutup, 0) * 0.55));
+  }
+  .tumpukan-teks {
+    padding-top: 6svh;
+    opacity: 0;
+    translate: 0 20px;
+    transition:
+      opacity 0.35s,
+      translate 0.7s var(--dec);
+  }
+  .tumpukan > li[data-aktif] .tumpukan-teks {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: 0.12s;
+  }
+  .tumpukan-penanda {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: block;
+    width: 47%;
+    /* mulai dari dasar poster pertama, supaya tidak menimpa teksnya */
+    padding-top: calc(min(74svh, 720px) - 150px);
+    pointer-events: none;
+  }
+  .tumpukan-penanda > div {
+    position: sticky;
+    top: calc(100svh - (100svh - min(74svh, 720px)) / 2 + 28px - 150px);
+  }
+}
+
+/* ---------- Teks raksasa berjalan ---------- */
+.teks-berjalan {
+  font-family: var(--font-poster);
+  font-size: clamp(64px, 11.5vw, 190px);
+  line-height: 1.06;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.teks-berjalan-baris {
+  display: flex;
+  width: max-content;
+  animation: berjalan 80s linear infinite;
+}
+.teks-berjalan-baris[data-balik] {
+  animation-direction: reverse;
+}
+.teks-berjalan:hover .teks-berjalan-baris {
+  animation-play-state: paused;
+}
+.teks-berjalan-baris > span {
+  flex: none;
+}
+.teks-berjalan-baris > span > span {
+  display: inline-block;
+  padding-right: 0.32em;
+}
+.teks-berjalan small {
+  margin-right: 0.5em;
+  font-family: var(--font-sans);
+  font-size: max(13px, 0.13em);
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 4.2em;
+}
+@keyframes berjalan {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ubin angka semester: poster kecil yang lurus saat disentuh */
+.ubin-semester {
+  rotate: var(--miring);
+  transition:
+    rotate 0.45s var(--spring),
+    translate 0.45s var(--spring);
+}
+.ubin-semester:hover,
+.ubin-semester:focus-visible {
+  rotate: 0deg;
+  translate: 0 -8px;
+}
+
+/* tombol bergaris: warna latarnya masuk dari bawah saat disentuh */
+.tombol-garis {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid currentColor;
+  font-weight: 600;
+  background: linear-gradient(var(--color-lampu), var(--color-lampu)) 0 100% / 100% 0 no-repeat;
+  transition:
+    background-size 0.35s var(--io),
+    color 0.35s;
+}
+.tombol-garis:hover,
+.tombol-garis:focus-visible {
+  color: var(--color-malam);
+  background-size: 100% 100%;
+}
+.tombol-garis svg {
+  transition: translate 0.35s var(--dec);
+}
+.tombol-garis:hover svg {
+  translate: 4px 0;
+}
+
+/* baris peringkat: bergeser sedikit saat disentuh */
+.baris-peringkat {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 32px);
+  padding: 16px 0;
+  transition:
+    padding 0.45s var(--dec),
+    background-color 0.3s;
+}
+.baris-peringkat:hover,
+.baris-peringkat:focus-visible {
+  padding-left: 18px;
+  padding-right: 18px;
+  background: rgb(246 236 217 / 0.06);
 }
 
 /* ---------- Kartu indeks mata kuliah ---------- */

@@ -2,27 +2,42 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { labelSks } from "@/lib/format";
 import { lajurLengkung, pilihDariKursor, posisiKipas } from "@/lib/kipas";
-import type { MatkulDenganJumlah } from "@/lib/kueri";
 import { sfx } from "@/lib/suara";
-import { palet } from "@/lib/warna";
-import { PosterMatkul } from "./poster-matkul";
 
 /** Sama dengan media query `.kipas` di globals.css: di luar ini posternya digeser dengan jari. */
 const KIPAS = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
 const LAJUR = 8;
 
+export type ItemKipas = {
+  href: string;
+  /** Nama tautan untuk pembaca layar. */
+  label: string;
+  judul: string;
+  sub: string;
+  /** Warna tirai saat posternya dibuka. */
+  warna: string;
+  poster: ReactNode;
+};
+
 /**
- * Poster mata kuliah yang berdiri seperti kipas (ide gerak: papertiger.com).
+ * Deretan poster yang berdiri seperti kipas (ide gerak: papertiger.com).
  * - mouse: posisi kursor memilih poster, kertasnya melengkung saat meluncur lalu membal rata lagi
  * - sentuh: digeser jari, berhenti pas di satu poster
  * - keyboard: satu perhentian Tab, panah kiri/kanan berpindah poster
- * Semua matkul tetap ada di daftar di bawahnya, jadi kipas ini hanya jalan pintas.
  */
-export function KipasPoster({ daftar }: { daftar: MatkulDenganJumlah[] }) {
+export function KipasPoster({
+  daftar,
+  label,
+  mulaiTengah = false,
+}: {
+  daftar: ItemKipas[];
+  label: string;
+  /** Di HP mulai dari poster tengah juga, bukan dari yang pertama. */
+  mulaiTengah?: boolean;
+}) {
   const router = useRouter();
   const ulRef = useRef<HTMLUListElement>(null);
   const tengah = Math.floor((daftar.length - 1) / 2);
@@ -37,7 +52,7 @@ export function KipasPoster({ daftar }: { daftar: MatkulDenganJumlah[] }) {
     let lepas = () => {};
     const pasang = () => {
       lepas();
-      lepas = mq.matches ? modeKipas(ul, tengah, diam, setAktif, pilihRef) : modeGeser(ul, diam, setAktif, pilihRef);
+      lepas = mq.matches ? modeKipas(ul, tengah, diam, setAktif, pilihRef) : modeGeser(ul, mulaiTengah ? tengah : 0, diam, setAktif, pilihRef);
     };
     pasang();
     mq.addEventListener("change", pasang);
@@ -45,7 +60,7 @@ export function KipasPoster({ daftar }: { daftar: MatkulDenganJumlah[] }) {
       mq.removeEventListener("change", pasang);
       lepas();
     };
-  }, [tengah]);
+  }, [tengah, mulaiTengah]);
 
   function klik(e: MouseEvent<HTMLAnchorElement>, i: number) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -57,12 +72,11 @@ export function KipasPoster({ daftar }: { daftar: MatkulDenganJumlah[] }) {
     }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     e.preventDefault();
-    const m = daftar[i];
-    const href = `/matkul/${m.slug}`;
+    const { href, warna, judul } = daftar[i];
     const { top, left, right, bottom } = e.currentTarget.getBoundingClientRect();
     const buka = new CustomEvent("catatku:buka", {
       cancelable: true,
-      detail: { href, warna: palet(m.warna).dark, judul: m.nama, rect: { top, left, right, bottom } },
+      detail: { href, warna, judul, rect: { top, left, right, bottom } },
     });
     // tanpa tirai transisi yang menangkap, langsung pindah halaman
     if (window.dispatchEvent(buka)) router.push(href);
@@ -79,29 +93,27 @@ export function KipasPoster({ daftar }: { daftar: MatkulDenganJumlah[] }) {
   }
 
   return (
-    <ul ref={ulRef} role="list" aria-label="Poster mata kuliah" className="kipas" onKeyDown={tombol}>
-      {daftar.map((m, i) => {
+    <ul ref={ulRef} role="list" aria-label={label} className="kipas" onKeyDown={tombol}>
+      {daftar.map((d, i) => {
         const { x, putar, z, tampak } = posisiKipas(i - tengah);
         const awal = { "--x": x, "--z": z, "--tampak": tampak, "--jauh": Math.abs(i - tengah) } as CSSProperties;
         return (
-          <li key={m.slug} data-aktif={i === aktif || undefined} style={awal}>
+          <li key={d.href} data-aktif={i === aktif || undefined} style={awal}>
             <Link
-              href={`/matkul/${m.slug}`}
+              href={d.href}
               draggable={false}
               tabIndex={i === aktif ? 0 : -1}
               onClick={(e) => klik(e, i)}
               className="kipas-poster"
               style={{ "--putar": `${putar}deg` } as CSSProperties}
-              aria-label={`${m.nama}, semester ${m.semester}, ${m.jumlahCatatan} catatan`}
+              aria-label={d.label}
             >
-              <PosterMatkul m={m} varian={i} />
+              {d.poster}
             </Link>
             <p aria-hidden className="kipas-ket">
               <span className="min-w-0">
-                <span className="line-clamp-1 font-semibold text-kertas">{m.nama}</span>
-                <span className="mt-0.5 block text-kertas-soft/80">
-                  {[`${m.jumlahCatatan} catatan`, labelSks(m)].filter(Boolean).join(" · ")}
-                </span>
+                <span className="line-clamp-1 font-semibold text-kertas">{d.judul}</span>
+                <span className="mt-0.5 line-clamp-1 text-kertas-soft/80">{d.sub}</span>
               </span>
               <ArrowUpRight size={18} className="shrink-0 text-lampu" />
             </p>
@@ -241,7 +253,7 @@ function modeKipas(
   };
 }
 
-function modeGeser(ul: HTMLUListElement, diam: MediaQueryList, setAktif: (i: number) => void, pilihRef: Pilih) {
+function modeGeser(ul: HTMLUListElement, mulai: number, diam: MediaQueryList, setAktif: (i: number) => void, pilihRef: Pilih) {
   const kartu = [...ul.children] as HTMLElement[];
   let raf = 0;
   function gambar() {
@@ -273,14 +285,12 @@ function modeGeser(ul: HTMLUListElement, diam: MediaQueryList, setAktif: (i: num
   const jadwal = () => {
     raf ||= requestAnimationFrame(gambar);
   };
-  pilihRef.current = (i) => {
+  const keTengah = (i: number, behavior: ScrollBehavior) => {
     const el = kartu[i];
-    if (!el) return;
-    ul.scrollTo({
-      left: el.offsetLeft + el.offsetWidth / 2 - ul.clientWidth / 2,
-      behavior: diam.matches ? "auto" : "smooth",
-    });
+    if (el) ul.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - ul.clientWidth / 2, behavior });
   };
+  pilihRef.current = (i) => keTengah(i, diam.matches ? "auto" : "smooth");
+  if (ul.scrollLeft === 0) keTengah(mulai, "instant");
   jadwal();
   ul.addEventListener("scroll", jadwal, { passive: true });
   const ukur = new ResizeObserver(jadwal);

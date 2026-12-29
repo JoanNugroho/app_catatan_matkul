@@ -6,11 +6,13 @@ import { MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
 import { urlCari } from "@/lib/cari";
 import type { CatatanRingkas, MatkulDenganJumlah } from "@/lib/kueri";
 import { untukKipas } from "@/lib/kipas";
+import { labelSks } from "@/lib/format";
 import { palet } from "@/lib/warna";
 import { MatkulCard } from "./matkul-card";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { EmptyState } from "./empty-state";
 import { KipasPoster } from "./kipas-poster";
+import { PosterMatkul } from "./poster";
 
 /** Bagian dari jawaban /api/catatan/cari yang dipakai di sini. `total` null berarti pencariannya gagal. */
 type HasilCari = {
@@ -145,7 +147,18 @@ export function MatkulExplorer({
       {/* saat mencari, hasilnya yang didahulukan */}
       {!kata && matkul.length > 0 && (
         <div className="mt-10 overflow-x-clip sm:mt-12">
-          <KipasPoster key={sem ?? "semua"} daftar={untukKipas(matkul)} />
+          <KipasPoster
+            key={sem ?? "semua"}
+            label="Poster mata kuliah"
+            daftar={untukKipas(matkul).map((m, i) => ({
+              href: `/matkul/${m.slug}`,
+              label: `${m.nama}, semester ${m.semester}, ${m.jumlahCatatan} catatan`,
+              judul: m.nama,
+              sub: [`${m.jumlahCatatan} catatan`, labelSks(m)].filter(Boolean).join(" · "),
+              warna: palet(m.warna).dark,
+              poster: <PosterMatkul m={m} varian={i} />,
+            }))}
+          />
         </div>
       )}
 
