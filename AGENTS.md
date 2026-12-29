@@ -75,10 +75,11 @@ Batas lain dari SKPL: kata sandi minimal 8 karakter berisi huruf dan angka; logi
 
 Hasil pengecekan Desember 2026. Cek ulang di kode sebelum mengandalkannya, dan perbarui daftar ini saat ada yang selesai.
 
-- **Catatan berkas di sisi backend sudah tersedia** (`POST /api/catatan` multipart + kompresi gambar `sharp`, `PATCH /api/catatan/[id]` edit & ganti berkas, `/api/catatan/[id]/berkas`, `/api/catatan/[id]/unduh`, `jumlah_unduhan`, dan `riwayat_unduhan`), dan frontend sudah memakainya untuk unggah (F-06), pratinjau (F-12, juga di halaman tinjau admin `/admin/catatan/[id]`), serta unduh (F-13). Edit dan ganti berkas (F-07) masih perlu disambungkan di sisi frontend (Rifki).
-- **Rating** sudah memakai tabel `rating` (kunci gabungan `(pengguna, catatan)`) dan API `/api/catatan/[id]/rating` (AB-07); sisi frontend masih perlu tombol beri/batal rating.
+- **Catatan berkas di sisi backend sudah tersedia** (`POST /api/catatan` multipart + kompresi gambar `sharp`, `PATCH /api/catatan/[id]` edit & ganti berkas, `/api/catatan/[id]/berkas`, `/api/catatan/[id]/unduh`, `jumlah_unduhan`, dan `riwayat_unduhan`), dan frontend sudah memakainya untuk unggah (F-06), pratinjau (F-12, juga di halaman tinjau admin `/admin/catatan/[id]`), unduh (F-13), serta edit dan ganti berkas (F-07, `/catatan/[id]/ubah`).
+- **Rating** sudah memakai tabel `rating` (kunci gabungan `(pengguna, catatan)`) dan API `/api/catatan/[id]/rating` (AB-07), dipakai tombol "Bermanfaat" di halaman detail. Data contoh punya angka `disukai` karangan yang kembali ke jumlah sebenarnya saat pertama kali dinilai.
 - **Hash sandi** memakai scrypt, sedangkan SKPL NF-10 menyebut bcrypt/Argon2.
-- **API sudah ada, halamannya belum:** S&K (F-21), hasil verifikasi email (F-02), lupa/reset sandi (F-04), edit profil (F-05), kelola pengguna (F-18), notifikasi (F-20), badge (F-22), leaderboard bulanan (F-23), statistik admin (F-24).
+- **Isi halaman `/syarat`** (F-21) disusun dari aturan SKPL dan belum disetujui tim. Kalau isinya berubah, naikkan `VERSI_SK` di `lib/validasi.ts`.
+- **Skor leaderboard** (F-23) ikut menghitung unduhan, sedangkan SKPL hanya menyebut jumlah catatan disetujui dan rating.
 - **Foto profil** disimpan di database (`foto_profil`), bukan penyimpanan objek, sampai layanan penyimpanan diputuskan (SKPL 10.2).
 - **Berkas catatan** disimpan di folder `STORAGE_DIR` (bawaan `.data/berkas`), jadi hosting tanpa disk tetap butuh penyimpanan objek (SKPL 10.2). Berkas catatan Dihapus dibersihkan setelah 30 hari oleh `bersihkanBerkasTerhapus`, yang jalan saat ada catatan lain dihapus atau dimoderasi, bukan terjadwal.
 - **Supabase Auth dan Typesense** pernah tercantum di README, tetapi tidak dipakai: kode memakai auth sendiri (scrypt + tabel `sesi`) dan pencarian memakai query PostgreSQL/Drizzle (`lib/pencarian.ts`). Konfirmasi ke tim sebelum menambah salah satunya.
