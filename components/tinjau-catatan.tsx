@@ -26,6 +26,7 @@ type CatatanTinjau = {
   ukuranByte: number | null;
   namaBerkasAsli: string | null;
   dibuat: string;
+  diperbarui: string;
   matkulDetail: { kode: string; nama: string; semester: number; warna: Warna };
   penulisDetail: { nama: string; prodi: string; angkatan: number };
 };
@@ -115,11 +116,13 @@ function Metadata({ c }: { c: CatatanTinjau }) {
 }
 
 function Isi({ c }: { c: CatatanTinjau }) {
+  // berkas yang diganti penulisnya diambil ulang; keputusan admin sendiri tidak memuatnya lagi
+  const [versi, setVersi] = useState(c.diperbarui);
+  if (c.status === "Menunggu" && c.diperbarui !== versi) setVersi(c.diperbarui);
   if (c.adaBerkas && c.tipeBerkas) {
     return (
       <PenampilBerkas
-        // berkas yang diganti penulisnya diambil ulang
-        key={`${c.tipeBerkas}-${c.ukuranByte}-${c.namaBerkasAsli}`}
+        key={versi}
         id={c.id}
         judul={c.judul}
         tipe={c.tipeBerkas}
@@ -168,7 +171,7 @@ function Keputusan({
   async function putuskan(aksi: "setujui" | "tolak", alasan = "") {
     setProses(aksi);
     const ok = await q.aksi(
-      () => moderasi(c.id, aksi, alasan),
+      () => moderasi(c, aksi, alasan),
       aksi === "setujui" ? "Catatan disetujui dan sudah tampil." : "Catatan ditolak. Alasannya dikirim ke kontributor.",
     );
     await q.muat(); // status terbarunya, juga kalau admin lain sudah lebih dulu memutuskan

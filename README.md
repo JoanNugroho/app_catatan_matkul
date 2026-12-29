@@ -198,7 +198,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 
 - Berkas maksimal **10 MB**, format **PDF, JPG, JPEG, PNG**; tipe diperiksa dari isi berkas, bukan hanya ekstensi.
 - Hanya catatan buatan sendiri; konten buatan chatbot AI dan materi berhak cipta pihak lain dilarang.
-- Catatan baru dan catatan yang berkasnya diganti wajib lewat moderasi sebelum tampil publik.
+- Catatan baru dan catatan yang berkasnya diganti wajib lewat moderasi sebelum tampil publik. Kalau penulis mengubah catatan saat admin meninjau, keputusan admin ditolak (409) sampai versi terbarunya dilihat.
 - Satu rating dan satu laporan per pengguna per catatan; kontributor tidak bisa menilai catatannya sendiri.
 - Catatan dengan **≥ 3 laporan terbuka** otomatis disembunyikan sampai ditinjau admin.
 - Penolakan, penyembunyian, dan penghapusan oleh admin wajib disertai alasan.
@@ -324,7 +324,7 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | `/api/catatan/cari` | GET | publik (paginasi 20/halaman + saran saat kosong) |
 | `/api/catatan/saya` (`?status=&halaman=&batas=`) | GET | login (semua catatan milik sendiri) |
 | `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas) / penulis |
-| `/api/catatan/[id]/moderasi` (`{ aksi, alasan }`) | GET riwayat / POST `setujui`, `tolak`, `sembunyikan`, `hapus`, `pulihkan` | admin |
+| `/api/catatan/[id]/moderasi` (`{ aksi, alasan, versi }`; `versi` = `diperbarui` catatan yang dilihat, wajib untuk `setujui` dan `tolak`) | GET riwayat / POST `setujui`, `tolak`, `sembunyikan`, `hapus`, `pulihkan` | admin |
 | `/api/catatan/[id]/laporan` (`{ aksi, alasan }`) | POST `tolak`, `sembunyikan`, `hapus` | admin |
 | `/api/catatan/[id]/berkas` | GET | login* (pratinjau inline; tamu mengikuti `IZINKAN_PRATINJAU_TAMU`) |
 | `/api/catatan/[id]/unduh` | GET | login* (unduh berkas + catat penghitung & riwayat unduhan) |

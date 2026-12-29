@@ -39,6 +39,7 @@ type CatatanAdmin = {
   status: StatusCatatan;
   matkul: { slug: string; nama: string; warna: Warna; ikon: IkonMatkul };
   penulis: { username: string; nama: string };
+  diperbarui: string;
 };
 type Laporan = {
   id: number;
@@ -80,7 +81,7 @@ async function api(url: string, method = "GET", body?: unknown) {
       : res.status === 401
         ? "Sesimu sudah berakhir. Masuk lagi di tab baru, lalu coba lagi."
         : (data?.pesan ?? `Gagal (${res.status}). Coba lagi.`);
-    throw Object.assign(new Error(teks), { galat });
+    throw Object.assign(new Error(teks), { galat, status: res.status });
   }
   return data;
 }
@@ -652,11 +653,15 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
   );
 }
 
-export const moderasi = (id: string, aksi: (typeof AKSI_MODERASI)[number], alasan = "") =>
-  api(`/api/catatan/${id}/moderasi`, "POST", { aksi, alasan });
+/** `diperbarui` ikut dikirim supaya keputusan tidak jatuh ke versi yang belum dilihat admin (AB-02). */
+export const moderasi = (c: { id: string; diperbarui: string }, aksi: (typeof AKSI_MODERASI)[number], alasan = "") =>
+  api(`/api/catatan/${c.id}/moderasi`, "POST", { aksi, alasan, versi: c.diperbarui }).catch((e) => {
+    if (e.status === 409) window.dispatchEvent(new Event(UBAH)); // datanya basi: tampilkan yang terbaru
+    throw e;
+  });
 
 function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
-  const ubah = (a: (typeof AKSI_MODERASI)[number], ok: string) => (alasan: string) => aksi(() => moderasi(c.id, a, alasan), ok);
+  const ubah = (a: (typeof AKSI_MODERASI)[number], ok: string) => (alasan: string) => aksi(() => moderasi(c, a, alasan), ok);
   return (
     <KartuPastel
       warna={c.matkul.warna}
