@@ -9,7 +9,7 @@ import {
   simpanBerkas,
   validasiDanProsesBerkas,
 } from "@/lib/berkas";
-import { bersihkanBerkasTerhapus, bolehLihat, pastikanMatkulAktif } from "@/lib/catatan";
+import { bersihkanBerkasTerhapus, bolehLihat, pastikanBelumDihapus, pastikanMatkulAktif } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
 import { GalatAturan } from "@/lib/galat";
 import { hapusSendiri } from "@/lib/moderasi";
@@ -100,6 +100,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
   if (u.peran !== "admin" && ada.penulis !== u.id) {
     return Response.json({ pesan: "Bukan catatanmu." }, { status: 403 });
   }
+  pastikanBelumDihapus(ada.status);
 
   const tipeKonten = req.headers.get("content-type") ?? "";
 
@@ -110,7 +111,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
     }
 
     const rawFile = fd.get("berkas") ?? fd.get("file");
-    const berkasBaru = rawFile instanceof File && rawFile.size > 0 ? rawFile : null;
+    const berkasBaru = rawFile instanceof File ? rawFile : null;
 
     const metaInput: Record<string, unknown> = {};
     for (const [k, alias] of [
@@ -154,6 +155,17 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
       metaValid = cek.data;
     }
 
+    // AB-01: berkas pengganti butuh pernyataan yang sama dengan unggahan baru
+    if (berkasBaru) {
+      const cek = periksa(
+        { pernyataanKaryaSendiri: SKEMA.catatanBerkas.pernyataanKaryaSendiri },
+        { pernyataanKaryaSendiri: fd.get("pernyataanKaryaSendiri") ?? fd.get("pernyataan_karya_sendiri") },
+      );
+      if (!cek.ok) {
+        return Response.json({ pesan: "Data tidak valid.", galat: cek.galat }, { status: 400 });
+      }
+    }
+
     if (metaValid.matkul && metaValid.matkul !== ada.matkul) await pastikanMatkulAktif(conn, metaValid.matkul);
 
     const pembaruan: Partial<typeof c.$inferInsert> = {
@@ -189,6 +201,7 @@ async function ubah(req: Request, u: { id: number; peran: string }, id: string) 
       kunciBaru = buatKunciBerkas(id, proses.tipe);
       await simpanBerkas(kunciBaru, proses.buffer);
       pembaruan.pathBerkas = kunciBaru;
+      pembaruan.pernyataanKaryaSendiri = true;
       pembaruan.namaBerkasAsli = proses.namaAsli;
       pembaruan.tipeBerkas = proses.tipe;
       pembaruan.ukuranByte = proses.ukuranByte;

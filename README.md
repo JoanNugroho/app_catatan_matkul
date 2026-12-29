@@ -325,7 +325,7 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (admin lihat semua) / login dan email terverifikasi (hanya `multipart/form-data` berisi berkas) |
 | `/api/catatan/cari` | GET | publik (paginasi 20/halaman + saran saat kosong) |
 | `/api/catatan/saya` (`?status=&halaman=&batas=`) | GET | login (semua catatan milik sendiri, beserta alasan penolakan) |
-| `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas) / penulis |
+| `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas; berkas pengganti wajib disertai `pernyataanKaryaSendiri`; catatan Dihapus tidak bisa diubah) / penulis |
 | `/api/catatan/[id]/moderasi` (`{ aksi, alasan, versi }`; `versi` = `diperbarui` catatan yang dilihat, wajib untuk `setujui` dan `tolak`) | GET riwayat / POST `setujui`, `tolak`, `sembunyikan`, `hapus`, `pulihkan` | admin |
 | `/api/catatan/[id]/laporan` (`{ aksi, alasan }`) | POST `tolak`, `sembunyikan`, `hapus` | admin |
 | `/api/catatan/[id]/berkas` | GET | login* (pratinjau inline; tamu mengikuti `IZINKAN_PRATINJAU_TAMU`) |

@@ -48,6 +48,12 @@ export async function kunciCatatanTerlihat(tx: Db, catatanId: string, penggunaId
   return row;
 }
 
+/** SKPL 8.1: Dihapus adalah status akhir, juga untuk admin. */
+export function pastikanBelumDihapus(status: (typeof STATUS_CATATAN)[number]) {
+  if (status !== "Dihapus") return;
+  throw new GalatAturan(409, "Catatan ini sudah dihapus, jadi tidak bisa diubah lagi. Kalau masih diperlukan, unggah sebagai catatan baru.");
+}
+
 /** Hapus permanen berkas catatan yang sudah 30 hari berstatus Dihapus (SKPL 7.3). */
 export async function bersihkanBerkasTerhapus(sekarang = new Date()) {
   const conn = await db();
