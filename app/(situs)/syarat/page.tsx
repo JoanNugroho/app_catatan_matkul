@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HalamanKertas } from "@/components/halaman-kertas";
 import { VERSI_SK } from "@/lib/validasi";
 
 export const metadata: Metadata = {
@@ -44,16 +45,15 @@ const BAGIAN: { judul: string; isi: string[] }[] = [
 
 export default function SyaratPage() {
   return (
-    <div className="min-h-[70vh] bg-canvas">
-      <div className="mx-auto max-w-2xl px-5 pt-12 pb-20">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Syarat dan ketentuan</h1>
-        <p className="mt-2 text-ink-soft">
-          Versi {VERSI_SK}. Kamu menyetujuinya saat membuat akun, dan versi yang kamu setujui ikut dicatat.
-        </p>
-        <ol className="mt-8 space-y-7 rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,.05)] sm:p-8">
+    <HalamanKertas
+      judul="Syarat dan ketentuan"
+      lebar="max-w-3xl"
+      sub={`Versi ${VERSI_SK}. Kamu menyetujuinya saat membuat akun, dan versi yang kamu setujui ikut dicatat.`}
+    >
+        <ol className="space-y-7 rounded-2xl bg-lembar p-6 shadow-kertas sm:p-8">
           {BAGIAN.map((b, i) => (
             <li key={b.judul}>
-              <h2 className="text-lg font-bold">
+              <h2 className="text-[22px] font-bold">
                 {i + 1}. {b.judul}
               </h2>
               {b.isi.map((t) => (
@@ -71,7 +71,6 @@ export default function SyaratPage() {
           </Link>
           .
         </p>
-      </div>
-    </div>
+    </HalamanKertas>
   );
 }

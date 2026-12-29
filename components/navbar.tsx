@@ -208,7 +208,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
     <>
       <header
         ref={headerRef}
-        className={`${beranda ? "fixed" : "sticky"} pointer-events-none inset-x-0 top-0 z-50`}
+        className={`${beranda ? "fixed" : "sticky [&_.label-adegan]:outline [&_.label-adegan]:outline-kertas/20"} pointer-events-none inset-x-0 top-0 z-50`}
       >
         <div className="relative z-10 flex items-start justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
           <div className="flex items-start gap-4 sm:gap-6">

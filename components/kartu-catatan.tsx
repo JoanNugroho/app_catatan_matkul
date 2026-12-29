@@ -26,15 +26,19 @@ export function KartuCatatan({
   const { matkulDetail: m, penulisDetail: u } = catatan;
   const p = palet(m.warna);
   return (
-    <article className="group relative flex gap-4 rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)] transition-shadow hover:shadow-[0_14px_30px_-18px_rgba(0,0,0,.3)]">
+    <article className="group relative flex overflow-hidden rounded-2xl bg-lembar shadow-kertas transition-transform duration-300 ease-out hover:-translate-y-1">
       <div
-        className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl leading-none"
-        style={{ background: p.soft, color: p.dark }}
+        className="relative flex w-[72px] shrink-0 flex-col items-center justify-center overflow-hidden text-kertas sm:w-28"
+        style={{ background: p.dark }}
       >
-        <span className="text-[9px] font-semibold tracking-wider">PERT.</span>
-        <span className="text-lg font-extrabold">{catatan.pertemuan}</span>
+        <span className="text-xs font-semibold">
+          <span aria-hidden>Pert.</span>
+          <span className="sr-only">Pertemuan</span>
+        </span>
+        <span className="mt-1 font-poster text-[40px] leading-none sm:text-[60px]">{catatan.pertemuan}</span>
+        <span aria-hidden className="poster-kusut" />
       </div>
-      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+      <div className="min-w-0 flex-1 p-4 [overflow-wrap:anywhere] sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           {tampilkanMatkul && (
             <span className="text-xs font-semibold" style={{ color: p.dark }}>
@@ -42,13 +46,13 @@ export function KartuCatatan({
             </span>
           )}
           {catatan.tipeBerkas && (
-            <span className="rounded-full bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-soft uppercase">
+            <span className="rounded-[3px] bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-soft uppercase">
               {catatan.tipeBerkas}
             </span>
           )}
           <StatusPill status={catatan.status} />
         </div>
-        <h3 className="mt-1.5 text-base leading-snug font-bold">
+        <h3 className="mt-2 font-serif text-lg leading-snug font-bold tracking-tight sm:text-[22px]">
           {/* seluruh kartu bisa diklik lewat pseudo-element */}
           <Link
             href={`/catatan/${catatan.id}`}
@@ -73,7 +77,7 @@ export function KartuCatatan({
             <Eye aria-hidden /> {formatAngka(catatan.dibaca)}
           </span>
           <span className="flex items-center gap-1">
-            <Heart aria-hidden weight="fill" className="text-[#e5483b]" />
+            <Heart aria-hidden weight="fill" className="text-[#c43a28]" />
             {catatan.disukai}
             <span className="sr-only">menilai bermanfaat</span>
           </span>

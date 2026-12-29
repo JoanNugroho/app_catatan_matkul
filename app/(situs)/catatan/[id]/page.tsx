@@ -13,8 +13,8 @@ import {
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { IsiCatatan } from "@/components/isi-catatan";
-import { Sparkle } from "@/components/pastel";
 import { PenampilBerkas } from "@/components/penampil-berkas";
+import { PosterCatatan } from "@/components/poster";
 import { TombolBermanfaat } from "@/components/tombol-bermanfaat";
 import { TombolLapor } from "@/components/tombol-lapor";
 import { TombolUnduh } from "@/components/tombol-unduh";
@@ -73,77 +73,67 @@ export default async function CatatanPage({
   const lain = semuaDiMatkul.filter((x) => x.id !== c.id).slice(0, 4);
 
   return (
-    <div className="bg-canvas pb-20">
-      <div className="mx-auto max-w-6xl px-5 pt-8">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-ink-soft">
-          <Link href="/matkul" className="hover:text-ink">
+    <div className="halaman-malam">
+      <div className="mx-auto max-w-[1320px] px-5 pt-10 pb-28 sm:px-8 sm:pt-14 sm:pb-36">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-kertas-soft">
+          <Link href="/matkul" className="underline-offset-4 hover:text-kertas hover:underline">
             Mata kuliah
           </Link>
           <CaretRight size={12} aria-hidden />
-          <Link href={`/matkul/${m.slug}`} className="hover:text-ink">
+          <Link href={`/matkul/${m.slug}`} className="underline-offset-4 hover:text-kertas hover:underline">
             {m.nama}
           </Link>
           <CaretRight size={12} aria-hidden />
-          <span className="text-ink">Pertemuan {c.pertemuan}</span>
+          <span className="text-kertas">Pertemuan {c.pertemuan}</span>
         </nav>
+        <header className="mt-7 grid gap-12 lg:grid-cols-[minmax(0,1fr)_200px] lg:gap-16">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm font-semibold text-lampu">
+                {m.kode} · Pertemuan {c.pertemuan}
+              </span>
+              <StatusPill status={c.status} />
+            </div>
+            <h1 className="mt-4 max-w-[20ch] text-[34px] leading-[1.06] font-bold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-[56px] lg:text-[64px]">
+              {c.judul}
+            </h1>
+            {keterangan && (
+              <p className="mt-5 max-w-[60ch] whitespace-pre-line text-kertas-soft [overflow-wrap:anywhere] sm:text-lg">{keterangan}</p>
+            )}
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-kertas-soft">
+              <Link
+                href={`/profil/${u.username}`}
+                className="flex items-center gap-2 font-semibold text-kertas underline-offset-4 hover:underline [overflow-wrap:anywhere]"
+              >
+                <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
+                {u.nama}
+              </Link>
+              <span className="flex items-center gap-1.5">
+                <CalendarBlank aria-hidden /> {formatTanggal(c.tanggal)}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Eye aria-hidden /> {formatAngka(c.dibaca)} dibaca
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Heart aria-hidden weight="fill" className="text-lampu" />
+                {formatAngka(c.disukai)} bermanfaat
+              </span>
+              {berkas && (
+                <span className="flex items-center gap-1.5">
+                  <DownloadSimple aria-hidden /> {formatAngka(c.jumlahUnduhan)} unduhan
+                </span>
+              )}
+            </div>
+          </div>
+          <div aria-hidden className="relative hidden aspect-[2/3] w-full rotate-3 self-start lg:block">
+            <PosterCatatan c={c} varian={0} />
+          </div>
+        </header>
+      </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <article className="min-w-0 overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)]">
-            <header
-              className="relative overflow-hidden px-6 pt-8 pb-7 sm:px-10"
-              style={{ background: p.soft }}
-            >
-              <div className="relative z-10 max-w-2xl sm:pr-32">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider text-white"
-                    style={{ background: p.dark }}
-                  >
-                    {m.kode} · P{c.pertemuan}
-                  </span>
-                  <StatusPill status={c.status} />
-                </div>
-                <h1 className="mt-4 text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl [overflow-wrap:anywhere]">
-                  {c.judul}
-                </h1>
-                {keterangan && (
-                  <p className="mt-3 whitespace-pre-line text-ink-soft [overflow-wrap:anywhere]">{keterangan}</p>
-                )}
-                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
-                  <Link
-                    href={`/profil/${u.username}`}
-                    className="flex items-center gap-2 font-semibold text-ink hover:underline [overflow-wrap:anywhere]"
-                  >
-                    <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
-                    {u.nama}
-                  </Link>
-                  <span className="flex items-center gap-1.5">
-                    <CalendarBlank aria-hidden /> {formatTanggal(c.tanggal)}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Eye aria-hidden /> {formatAngka(c.dibaca)} dibaca
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Heart aria-hidden weight="fill" className="text-[#e5483b]" />
-                    {formatAngka(c.disukai)} bermanfaat
-                  </span>
-                  {berkas && (
-                    <span className="flex items-center gap-1.5">
-                      <DownloadSimple aria-hidden /> {formatAngka(c.jumlahUnduhan)} unduhan
-                    </span>
-                  )}
-                </div>
-              </div>
-              <Sparkle
-                className="pointer-events-none absolute top-8 right-10 hidden size-16 sm:block"
-                color={p.light}
-              />
-              <Sparkle
-                className="pointer-events-none absolute right-28 bottom-8 hidden size-7 sm:block"
-                color={p.base}
-              />
-            </header>
-
+      <div className="bg-kertas pb-24 text-ink sm:pb-32">
+        <div className="relative -top-16 mx-auto grid max-w-[1320px] grid-cols-1 gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <article className="min-w-0 overflow-hidden rounded-2xl bg-lembar shadow-kertas">
             <div className="px-6 py-8 sm:px-10">
               <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                 <p className="text-sm text-ink-soft sm:pt-3">
@@ -154,7 +144,7 @@ export default async function CatatanPage({
                   {milikSaya && (
                     <Link
                       href={`/catatan/${c.id}/ubah`}
-                      className="flex h-11 items-center justify-center rounded-full border border-line bg-white px-5 text-sm font-semibold hover:border-ink"
+                      className="flex h-11 items-center justify-center rounded-[3px] border border-line bg-lembar px-5 text-sm font-semibold hover:border-ink"
                     >
                       Ubah catatan
                     </Link>
@@ -166,7 +156,7 @@ export default async function CatatanPage({
                   {berkas && !masuk && bolehPratinjau && (
                     <Link
                       href={keMasuk}
-                      className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-black"
+                      className="flex h-11 items-center justify-center rounded-[3px] bg-ink px-5 text-sm font-semibold text-white hover:bg-lampu hover:text-malam"
                     >
                       Masuk untuk mengunduh
                     </Link>
@@ -185,12 +175,12 @@ export default async function CatatanPage({
                       teks={`Pratinjau dan unduhan ${berkas.tipe.toUpperCase()} ini (${formatUkuran(berkas.ukuran)}) hanya untuk pengguna yang sudah masuk. Belum punya akun? Buat dulu, gratis.`}
                       aksi={
                         <div className="flex flex-wrap justify-center gap-3">
-                          <Link href={keMasuk} className="rounded-full border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+                          <Link href={keMasuk} className="rounded-[3px] border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
                             Masuk
                           </Link>
                           <Link
                             href="/daftar"
-                            className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-semibold hover:border-ink"
+                            className="rounded-[3px] border border-line bg-lembar px-5 py-2.5 text-sm font-semibold hover:border-ink"
                           >
                             Buat akun
                           </Link>
@@ -206,7 +196,7 @@ export default async function CatatanPage({
                 {c.tag.map((t) => (
                   <li
                     key={t}
-                    className="rounded-full border border-line px-3 py-1 text-xs font-medium text-ink-soft"
+                    className="rounded-[3px] border border-line px-3 py-1 text-xs font-medium text-ink-soft"
                   >
                     #{t}
                   </li>
@@ -217,14 +207,12 @@ export default async function CatatanPage({
 
           <aside className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
             {/* kartu penulis */}
-            <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.05)]">
-              <div className="h-16 bg-ink" />
+            <div className="overflow-hidden rounded-[4px] bg-lembar shadow-kertas">
+              <div className="h-16" style={{ background: p.dark }} />
               <div className="-mt-8 px-5 pb-5">
                 <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="lg" ring />
-                <p className="mt-3 text-xs font-semibold tracking-wider text-muted">
-                  DITULIS OLEH
-                </p>
-                <p className="text-lg font-bold">{u.nama}</p>
+                <p className="mt-3 text-sm text-muted">Ditulis oleh</p>
+                <p className="font-serif text-xl font-bold">{u.nama}</p>
                 <p className="text-sm text-ink-soft">
                   {[u.prodi, u.angkatan > 0 && `Angkatan ${u.angkatan}`].filter(Boolean).join(" · ")}
                 </p>
@@ -243,7 +231,7 @@ export default async function CatatanPage({
                 </dl>
                 <Link
                   href={`/profil/${u.username}`}
-                  className="mt-4 flex min-h-10 items-center justify-center rounded-full bg-ink px-4 py-2 text-center text-sm font-semibold text-white hover:bg-black"
+                  className="mt-4 flex min-h-10 items-center justify-center rounded-[3px] bg-ink px-4 py-2 text-center text-sm font-semibold text-white hover:bg-lampu hover:text-malam"
                 >
                   Lihat profil {u.nama.split(" ")[0]}
                 </Link>
@@ -253,8 +241,8 @@ export default async function CatatanPage({
             {!milikSaya && <TombolLapor catatan={c.id} masuk={masuk} />}
 
             {lain.length > 0 && (
-              <div className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
-                <h2 className="font-bold">Lainnya di {m.nama}</h2>
+              <div className="rounded-[4px] bg-lembar p-5 shadow-kertas">
+                <h2 className="text-xl leading-tight font-bold">Lainnya di {m.nama}</h2>
                 <ul className="mt-3 space-y-1">
                   {lain.map((x) => (
                     <li key={x.id}>

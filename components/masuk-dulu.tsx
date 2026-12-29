@@ -9,7 +9,7 @@ export function MasukDulu({ teks, lanjut }: { teks: string; lanjut: string }) {
       judul="Masuk dulu"
       teks={teks}
       aksi={
-        <Link href={urlMasuk(lanjut)} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+        <Link href={urlMasuk(lanjut)} className="rounded-[3px] bg-ink px-5 py-2.5 text-sm font-semibold text-white">
           Masuk
         </Link>
       }

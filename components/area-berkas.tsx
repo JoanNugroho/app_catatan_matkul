@@ -7,7 +7,7 @@ import { formatUkuran } from "@/lib/format";
 const TERIMA = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 
 const tombol =
-  "inline-flex h-9 cursor-pointer items-center rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-ink";
+  "inline-flex h-9 cursor-pointer items-center rounded-[3px] border border-line bg-lembar px-4 text-sm font-semibold hover:border-ink";
 
 /**
  * Area seret-lepas untuk satu berkas catatan (UI-06, AB-04). Input berkasnya input asli yang hanya
@@ -92,7 +92,7 @@ export function AreaBerkas({
       </label>
       <div
         className={`relative mt-1.5 rounded-xl border-2 border-dashed transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#1597f0] ${
-          seret && !nonaktif ? "border-ink bg-canvas" : galat ? "border-[#e5483b]" : "border-isian"
+          seret && !nonaktif ? "border-ink bg-canvas" : galat ? "border-[#c43a28]" : "border-isian"
         }`}
       >
         <input

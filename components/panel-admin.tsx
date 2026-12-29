@@ -73,7 +73,7 @@ type GrupLaporan = {
 
 /* ---------------- warna ---------------- */
 
-const tint = (w: Warna, persen: number) => `color-mix(in oklab, ${palet(w).base} ${persen}%, white)`;
+const tint = (w: Warna, persen: number) => `color-mix(in oklab, ${palet(w).base} ${persen}%, #fffaf0)`;
 const teksPastel = (w: Warna) => `color-mix(in oklab, ${palet(w).dark} 55%, #1c1c1e)`;
 
 const WARNA_KATEGORI: Record<Laporan["kategori"], Warna> = {
@@ -99,18 +99,18 @@ const MENU = [
   { href: "/admin/semester", label: "Semester", Icon: CalendarBlank },
 ] as const;
 
-const tombolIkon = "grid size-9 place-items-center rounded-full text-ink-soft transition-colors hover:bg-white hover:text-ink";
+const tombolIkon = "grid size-9 place-items-center rounded-[3px] text-kertas-soft transition-colors hover:bg-kertas/10 hover:text-kertas";
 
 export function MemuatShell() {
   return (
-    <div className="min-h-screen bg-mist p-3" role="status">
+    <div className="min-h-screen bg-malam p-3" role="status">
       <span className="sr-only">Memuat dashboard…</span>
-      <div className="h-[calc(100vh-24px)] animate-pulse rounded-[28px] bg-white/70 lg:ml-[260px]" />
+      <div className="h-[calc(100vh-24px)] animate-pulse rounded-[4px] bg-lembar/10 lg:ml-[260px]" />
     </div>
   );
 }
 
-/** Kerangka dashboard: sidebar lavender + panel putih, terpisah dari navbar/footer situs. */
+/** Kerangka dashboard: sidebar malam + panel kertas, terpisah dari navbar/footer situs. */
 export function ShellAdmin({ nama, children }: { nama: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -151,10 +151,10 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
   }
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(165deg,var(--color-mist-deep)_0%,var(--color-mist)_42%,#f6f6f8_100%)] lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="flex flex-col px-4 pt-4 pb-3 lg:sticky lg:top-0 lg:h-screen lg:px-5 lg:pt-7 lg:pb-6">
+    <div className="min-h-screen bg-malam lg:grid lg:grid-cols-[260px_1fr]">
+      <aside className="flex text-kertas flex-col px-4 pt-4 pb-3 lg:sticky lg:top-0 lg:h-screen lg:px-5 lg:pt-7 lg:pb-6">
         <div className="flex items-center justify-between px-1">
-          <Logo />
+          <Logo terang />
           <div className="flex gap-1 lg:hidden">
             <Link href="/cari" aria-label="Cari catatan" title="Cari catatan" className={tombolIkon}>
               <MagnifyingGlass size={18} aria-hidden />
@@ -168,9 +168,9 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
         <Form
           role="search"
           action="/cari"
-          className="mt-6 hidden h-10 items-center gap-2 rounded-full border border-isian bg-white px-3.5 focus-within:outline-2 focus-within:outline-ink lg:flex"
+          className="mt-6 hidden h-10 items-center gap-2 rounded-[3px] border border-kertas/40 bg-malam-2 px-3.5 focus-within:outline-2 focus-within:outline-lampu lg:flex"
         >
-          <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-ink-soft" />
+          <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-kertas-soft" />
           <input
             name="q"
             type="search"
@@ -178,11 +178,11 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
             maxLength={120}
             aria-label="Cari catatan"
             placeholder="Cari catatan"
-            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none!"
+            className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none! placeholder:text-kertas-soft/80"
           />
         </Form>
 
-        <p className="mt-7 hidden px-3 text-xs font-medium text-ink-soft lg:block">Menu utama</p>
+        <p className="mt-7 hidden px-3 text-xs font-medium text-kertas-soft/80 lg:block">Menu utama</p>
         <nav aria-label="Dashboard" className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-3 lg:px-0">
           <ul className="flex gap-1 lg:flex-col">
             {MENU.map((m) => {
@@ -193,14 +193,14 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
                   <Link
                     href={m.href}
                     aria-current={aktif ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm whitespace-nowrap text-ink transition-[background-color,box-shadow] duration-200 ${
-                      aktif ? "bg-white font-semibold shadow-[0_6px_16px_-8px_rgba(48,36,84,.35)]" : "hover:bg-white/60"
+                    className={`flex items-center gap-3 rounded-[3px] px-3.5 py-2.5 text-sm whitespace-nowrap transition-[background-color,box-shadow] duration-200 ${
+                      aktif ? "bg-kertas font-semibold text-malam" : "hover:bg-kertas/10"
                     }`}
                   >
                     <m.Icon size={18} aria-hidden weight={aktif ? "fill" : "regular"} />
                     {m.label}
                     {n > 0 && (
-                      <span className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[10px] font-bold text-white tabular-nums">
+                      <span className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-[3px] bg-lampu px-1.5 text-[11px] font-bold text-malam tabular-nums">
                         <span aria-hidden>{n}</span>
                         <span className="sr-only">, {n} menunggu</span>
                       </span>
@@ -213,19 +213,19 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
         </nav>
 
         <div className="mt-auto hidden lg:block">
-          <p className="px-3 text-xs font-medium text-ink-soft">Situs</p>
+          <p className="px-3 text-xs font-medium text-kertas-soft/80">Situs</p>
           <Link
             href="/"
-            className="mt-2 flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm text-ink transition-colors hover:bg-white/60"
+            className="mt-2 flex items-center gap-3 rounded-[3px] px-3.5 py-2.5 text-sm transition-colors hover:bg-kertas/10"
           >
             <ArrowSquareOut size={18} aria-hidden /> Lihat situs
           </Link>
-          <p className="mt-7 px-3 text-xs font-medium text-ink-soft">Akun</p>
+          <p className="mt-7 px-3 text-xs font-medium text-kertas-soft/80">Akun</p>
           <div className="mt-3 flex items-center gap-3 px-2">
             <Avatar nama={nama} warna="violet" size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{nama}</p>
-              <p className="text-xs text-ink-soft">Admin</p>
+              <p className="text-xs text-kertas-soft/80">Admin</p>
             </div>
             <button type="button" onClick={keluar} aria-label="Keluar" title="Keluar" className={tombolIkon}>
               <SignOut size={18} aria-hidden />
@@ -236,7 +236,7 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
 
       {/* ruang tambahan selama ada pesan mengambang, supaya tombol terbawah tetap bisa digulir ke atasnya */}
       <main tabIndex={-1} className="min-w-0 outline-none! has-[[data-pesan]]:pb-28 lg:py-3 lg:pr-3">
-        <div className="min-h-[calc(100vh-24px)] rounded-t-[28px] bg-white shadow-[0_18px_50px_-30px_rgba(48,36,84,.45)] lg:rounded-[28px]">
+        <div className="min-h-[calc(100vh-24px)] rounded-t-[4px] bg-lembar shadow-[0_18px_50px_-30px_rgb(0_0_0/.6)] lg:rounded-[4px]">
           {children}
         </div>
         <PesanMengambang pesan={gagalKeluar} tutup={tutupGagalKeluar} />
@@ -281,7 +281,7 @@ export function HalamanAdmin({ judul, sub, children }: { judul: string; sub: str
     <>
       <RemahAdmin judul={judul} />
       <header className="border-b border-line px-6 pt-6 pb-7 sm:px-10">
-        <h1 className="text-[26px] font-bold tracking-tight text-balance">{judul}</h1>
+        <h1 className="text-[34px] leading-tight font-bold tracking-tight text-balance">{judul}</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] text-ink-soft">{sub}</p>
       </header>
       {children}
@@ -304,7 +304,7 @@ export function Bagian({
   return (
     <section aria-labelledby={id} className="border-b border-line last:border-b-0">
       <div className="flex min-h-[68px] items-center justify-between gap-3 px-6 py-3 sm:px-10">
-        <h2 id={id} className="text-lg font-semibold tracking-tight">
+        <h2 id={id} className="text-[22px] font-bold tracking-tight">
           {judul}
         </h2>
         {aksi}
@@ -316,7 +316,7 @@ export function Bagian({
 }
 
 const tombolKepala =
-  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-expanded:border-ink";
+  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[3px] border border-line bg-lembar px-3.5 text-xs font-semibold text-ink transition-colors hover:border-ink aria-expanded:border-ink";
 
 function Chips<T extends string>({
   label,
@@ -337,7 +337,7 @@ function Chips<T extends string>({
           type="button"
           aria-pressed={nilai === o.v}
           onClick={() => ubah(o.v)}
-          className={`h-9 shrink-0 rounded-full px-5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
+          className={`h-9 shrink-0 rounded-[3px] px-5 text-xs font-semibold whitespace-nowrap transition-colors duration-200 ${
             nilai === o.v ? "bg-ink text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,.55)]" : "bg-chip text-ink-soft hover:bg-[#e8e8ec] hover:text-ink"
           }`}
         >
@@ -353,7 +353,7 @@ function Memuat() {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="status">
       <span className="sr-only">Memuat…</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[178px] animate-pulse rounded-[20px] bg-chip" />
+        <div key={i} className="h-[178px] animate-pulse rounded-[4px] bg-chip" />
       ))}
     </div>
   );
@@ -446,11 +446,11 @@ function KartuPastel({
   return (
     <article
       onKeyDown={(e) => e.key === "Escape" && buka && tutup()}
-      className="flex flex-col overflow-hidden rounded-[20px]"
+      className="flex flex-col overflow-hidden rounded-[4px]"
       style={{ background: tint(warna, 30) }}
     >
       <header className="flex items-center gap-3 px-3 pt-3 pb-2.5">
-        <span className="grid h-10 min-w-10 shrink-0 place-items-center rounded-xl bg-white px-2 text-xs font-bold text-ink tabular-nums shadow-[0_1px_2px_rgba(0,0,0,.06)]">
+        <span className="grid h-10 min-w-10 shrink-0 place-items-center rounded-xl bg-lembar px-2 text-xs font-bold text-ink tabular-nums shadow-kertas">
           {label}
         </span>
         <div className="min-w-0">
@@ -460,7 +460,7 @@ function KartuPastel({
           </p>
         </div>
       </header>
-      <div className="mx-2.5 mb-2.5 flex gap-3 rounded-2xl bg-white p-3">
+      <div className="mx-2.5 mb-2.5 flex gap-3 rounded-2xl bg-lembar p-3">
         <span
           className="grid size-9 shrink-0 place-items-center rounded-lg"
           style={{ background: tint(warna, 16), color: palet(warna).dark }}
@@ -486,7 +486,7 @@ function KartuPastel({
               setBuka((v) => !v);
               setMinta(null);
             }}
-            className="ml-auto grid size-8 place-items-center rounded-full text-ink transition-colors hover:bg-white/70 aria-expanded:bg-white"
+            className="ml-auto grid size-8 place-items-center rounded-[3px] text-ink transition-colors hover:bg-lembar/70 aria-expanded:bg-lembar"
           >
             <DotsThree size={20} weight="bold" aria-hidden />
           </button>
@@ -494,7 +494,7 @@ function KartuPastel({
         {buka && minta && (
           <form
             id={menuId}
-            className="mt-2 rounded-2xl bg-white p-3"
+            className="mt-2 rounded-2xl bg-lembar p-3"
             onSubmit={(e) => {
               e.preventDefault();
               const alasan = String(new FormData(e.currentTarget).get("alasan")).trim();
@@ -513,19 +513,19 @@ function KartuPastel({
               rows={2}
               maxLength={300}
               onInput={wajibBeralasan}
-              className="mt-1.5 w-full rounded-xl border border-isian bg-white px-3 py-2 text-xs outline-none focus:border-ink"
+              className="mt-1.5 w-full rounded-xl border border-isian bg-lembar px-3 py-2 text-xs outline-none focus:border-ink"
             />
             <div className="mt-2 flex gap-1.5">
               <button
                 type="submit"
-                className={`h-8 rounded-full px-3 text-xs font-semibold text-white ${minta.bahaya ? "bg-danger" : "bg-ink"}`}
+                className={`h-8 rounded-[3px] px-3 text-xs font-semibold text-white ${minta.bahaya ? "bg-danger" : "bg-ink"}`}
               >
                 {minta.label}
               </button>
               <button
                 type="button"
                 onClick={tutup}
-                className="h-8 rounded-full border border-line px-3 text-xs font-semibold text-ink"
+                className="h-8 rounded-[3px] border border-line px-3 text-xs font-semibold text-ink"
               >
                 Batal
               </button>
@@ -545,7 +545,7 @@ function KartuPastel({
                   tutup();
                   m.jalankan("");
                 }}
-                className={`h-8 rounded-full bg-white px-3 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45 ${
+                className={`h-8 rounded-[3px] bg-lembar px-3 text-xs font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45 ${
                   m.bahaya ? "text-danger hover:bg-danger hover:text-white" : "text-ink hover:bg-ink hover:text-white"
                 }`}
               >
@@ -573,7 +573,7 @@ export function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; 
   const n = NADA[status];
   const Icon = n === "ok" ? CheckCircle : n === "wait" ? Clock : XCircle;
   return (
-    <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[11px] font-semibold whitespace-nowrap text-ink">
+    <span className="inline-flex h-7 items-center gap-1 rounded-[3px] bg-lembar px-2.5 text-[11px] font-semibold whitespace-nowrap text-ink">
       <Icon size={14} weight="fill" aria-hidden className={n === "ok" ? "text-ok" : n === "wait" ? "text-wait" : "text-danger"} />
       {awalan}
       {status}
@@ -586,7 +586,7 @@ function TautanCatatan({ id, judul, label }: { id: string; judul: string; label:
     <Link
       href={`/admin/catatan/${id}`}
       aria-label={`${label} ${judul}`}
-      className="grid h-7 place-items-center rounded-full bg-ink px-3 text-[11px] font-semibold text-white transition-colors hover:bg-black"
+      className="grid h-7 place-items-center rounded-[3px] bg-ink px-3 text-[11px] font-semibold text-white transition-colors hover:bg-lampu hover:text-malam"
     >
       {label}
     </Link>
@@ -831,7 +831,7 @@ function PesanForm({ galat }: { galat: Galat }) {
 /* ---------------- Mata kuliah ---------------- */
 
 const masukan =
-  "mt-1.5 h-10 w-full rounded-xl border border-isian bg-white px-3 text-sm font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger";
+  "mt-1.5 h-10 w-full rounded-xl border border-isian bg-lembar px-3 text-sm font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger";
 
 function Isian({ label, name, galat, children }: { label: string; name: string; galat?: string; children: React.ReactNode }) {
   return (
@@ -961,7 +961,7 @@ export function KelolaMatkul() {
           key={edit?.slug ?? "baru"}
           onSubmit={simpan}
           noValidate
-          className="mb-6 grid scroll-mt-4 gap-4 rounded-[20px] border border-line bg-[#fafafb] p-5 sm:grid-cols-2 lg:grid-cols-4"
+          className="mb-6 grid scroll-mt-4 gap-4 rounded-[4px] border border-line bg-[#f9efdd] p-5 sm:grid-cols-2 lg:grid-cols-4"
         >
           <h3 className="text-base font-semibold sm:col-span-2 lg:col-span-4">{edit ? `Ubah ${edit.nama}` : "Mata kuliah baru"}</h3>
           {isian("kode", "Kode", { placeholder: "SIF3251301 atau TI407" })}
@@ -990,10 +990,10 @@ export function KelolaMatkul() {
           </div>
           <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
             <PesanForm galat={galat} />
-            <button type="submit" disabled={proses} className="h-10 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-black disabled:opacity-60">
+            <button type="submit" disabled={proses} className="h-10 rounded-[3px] bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-lampu hover:text-malam disabled:opacity-60">
               {proses ? "Menyimpan…" : edit ? "Simpan perubahan" : "Tambah mata kuliah"}
             </button>
-            <button type="button" onClick={() => buka(null)} className="h-10 rounded-full border border-line bg-white px-5 text-sm font-semibold transition-colors hover:border-ink">
+            <button type="button" onClick={() => buka(null)} className="h-10 rounded-[3px] border border-line bg-lembar px-5 text-sm font-semibold transition-colors hover:border-ink">
               Batal
             </button>
           </div>
@@ -1022,7 +1022,7 @@ export function KelolaMatkul() {
                       isiJudul={m.dosen}
                       isiSub={m.deskripsi}
                       kaki={
-                        <span className="inline-flex h-7 items-center rounded-full bg-white px-2.5 text-[11px] font-semibold text-ink">
+                        <span className="inline-flex h-7 items-center rounded-[3px] bg-lembar px-2.5 text-[11px] font-semibold text-ink">
                           {m.aktif === false ? "Nonaktif" : m.prodi}
                         </span>
                       }
@@ -1059,7 +1059,7 @@ export function KelolaMatkul() {
 
 /* ---------------- Semester ---------------- */
 
-const kecil = "h-9 rounded-full px-4 text-xs font-semibold transition-colors";
+const kecil = "h-9 rounded-[3px] px-4 text-xs font-semibold transition-colors";
 
 export function KelolaSemester() {
   const q = useData<Semester[]>("/api/semester");
@@ -1101,7 +1101,7 @@ export function KelolaSemester() {
 
       {tambah && (
         <form
-          className="mb-5 flex flex-wrap items-start gap-3 rounded-[20px] border border-line bg-[#fafafb] p-4"
+          className="mb-5 flex flex-wrap items-start gap-3 rounded-[4px] border border-line bg-[#f9efdd] p-4"
           onSubmit={async (e) => {
             e.preventDefault();
             const d = Object.fromEntries(new FormData(e.currentTarget));
@@ -1111,7 +1111,7 @@ export function KelolaSemester() {
         >
           <div className="w-24">{isian("nomor", "Nomor", { type: "number", min: 1, max: 14, inputMode: "numeric" })}</div>
           <div className="min-w-44 flex-1">{isian("nama", "Nama", { placeholder: "mis. Semester 9" })}</div>
-          <button type="submit" className={`${kecil} mt-[26px] h-10 bg-ink px-5 text-white hover:bg-black`}>
+          <button type="submit" className={`${kecil} mt-[26px] h-10 bg-ink px-5 text-white hover:bg-lampu hover:text-malam`}>
             Simpan
           </button>
           <PesanForm galat={galat} />
@@ -1148,9 +1148,9 @@ function BarisSemester({ s, q }: { s: Semester; q: { aksi: Aksi; tutupPesan: () 
           aria-label={`Nama semester ${s.nomor}`}
           aria-invalid={Boolean(galat.nama)}
           aria-describedby={galat.nama ? galatId : undefined}
-          className="h-9 w-full max-w-60 rounded-full border border-isian bg-white px-4 text-sm outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-60"
+          className="h-9 w-full max-w-60 rounded-[3px] border border-isian bg-lembar px-4 text-sm outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-60"
         />
-        <span className="inline-flex h-7 items-center rounded-full bg-chip px-2.5 text-[11px] font-semibold text-ink-soft">
+        <span className="inline-flex h-7 items-center rounded-[3px] bg-chip px-2.5 text-[11px] font-semibold text-ink-soft">
           {s.jumlahMatkul} mata kuliah
         </span>
         <span className="ml-auto flex gap-1">

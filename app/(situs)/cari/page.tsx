@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { KartuCatatan } from "@/components/kartu-catatan";
+import { HalamanKertas } from "@/components/halaman-kertas";
 import { Kerangka } from "@/components/kerangka";
 import { Paginasi } from "@/components/paginasi";
 import { PanelCari } from "@/components/panel-cari";
@@ -21,25 +22,20 @@ export const metadata: Metadata = {
 
 export default function CariPage({ searchParams }: PageProps<"/cari">) {
   return (
-    <div className="min-h-[70vh] bg-canvas">
-      <div className="mx-auto max-w-4xl px-5 pt-12 pb-20">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Cari catatan</h1>
-        <div className="mt-6">
+    <HalamanKertas judul="Cari catatan" lebar="max-w-4xl">
           <Suspense
             fallback={
               <>
-                <Kerangka className="h-[190px] bg-white" />
+                <Kerangka className="h-[190px] bg-lembar" />
                 <div className="mt-10 space-y-3">
-                  <Kerangka jumlah={4} className="h-[150px] bg-white" />
+                  <Kerangka jumlah={4} className="h-[150px] bg-lembar" />
                 </div>
               </>
             }
           >
             <Hasil searchParams={searchParams} />
           </Suspense>
-        </div>
-      </div>
-    </div>
+    </HalamanKertas>
   );
 }
 
@@ -68,7 +64,7 @@ async function Hasil({ searchParams }: Pick<PageProps<"/cari">, "searchParams">)
         semester={[...new Set(matkul.map((m) => m.semester))].sort((a, b) => a - b)}
         tahunAjaran={[...new Set([...daftarTahunAjaran(new Date()), filter.tahunAjaran ?? ""])].filter(Boolean)}
       />
-      <h2 aria-live="polite" className="mt-10 text-sm font-semibold text-ink-soft [overflow-wrap:anywhere]">
+      <h2 aria-live="polite" className="mt-10 font-sans text-base font-semibold text-ink-soft [overflow-wrap:anywhere]">
         {filter.q
           ? hasil.total
             ? `${hasil.total} catatan cocok dengan “${filter.q}”`
@@ -103,7 +99,7 @@ async function Hasil({ searchParams }: Pick<PageProps<"/cari">, "searchParams">)
                 <Link
                   key={m.slug}
                   href={`/matkul/${m.slug}`}
-                  className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:border-ink"
+                  className="rounded-[3px] border border-line bg-lembar px-4 py-2 text-sm font-semibold hover:border-ink"
                 >
                   {m.nama} <span className="font-normal text-ink-soft">({m.jumlahCatatan})</span>
                 </Link>
@@ -111,14 +107,14 @@ async function Hasil({ searchParams }: Pick<PageProps<"/cari">, "searchParams">)
               {disaring && (
                 <Link
                   href={urlCari({ q: filter.q })}
-                  className="rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:border-ink"
+                  className="rounded-[3px] border border-line bg-lembar px-4 py-2 text-sm font-semibold hover:border-ink"
                 >
                   Hapus saringan
                 </Link>
               )}
               <Link
                 href={hasil.saran?.tautanJelajah ?? "/matkul"}
-                className="rounded-full border border-ink bg-ink px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-[3px] border border-ink bg-ink px-4 py-2 text-sm font-semibold text-white"
               >
                 Lihat semua mata kuliah
               </Link>

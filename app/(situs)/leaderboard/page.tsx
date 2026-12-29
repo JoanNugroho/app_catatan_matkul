@@ -18,22 +18,16 @@ export const metadata: Metadata = {
 
 export default function LeaderboardPage({ searchParams }: PageProps<"/leaderboard">) {
   return (
-    <div className="min-h-[70vh] bg-canvas">
-      <div className="mx-auto max-w-3xl px-5 pt-12 pb-20">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Leaderboard</h1>
-        <p className="mt-2 text-ink-soft">
+    <div className="halaman-malam">
+      <div className="mx-auto max-w-5xl px-5 pt-10 pb-24 sm:pt-14 sm:pb-32">
+        <h1 className="text-[40px] leading-[1.05] font-bold tracking-tight sm:text-[72px]">Leaderboard</h1>
+        <p className="mt-3 text-kertas-soft/85 sm:text-lg">
           Sepuluh kontributor teratas tiap bulan.{" "}
-          <Link href="/kontributor" className="font-semibold text-ink underline underline-offset-2">
+          <Link href="/kontributor" className="font-semibold text-kertas underline underline-offset-4">
             Lihat semua kontributor
           </Link>
         </p>
-        <Suspense
-          fallback={
-            <div className="mt-8 space-y-2.5">
-              <Kerangka jumlah={6} className="h-[76px] bg-white" />
-            </div>
-          }
-        >
+        <Suspense fallback={<Kerangka jumlah={6} className="mt-3 h-[92px] bg-kertas/5" />}>
           <Peringkat searchParams={searchParams} />
         </Suspense>
       </div>
@@ -41,8 +35,7 @@ export default function LeaderboardPage({ searchParams }: PageProps<"/leaderboar
   );
 }
 
-const MEDALI = ["bg-[#f6b928]", "bg-[#d5d8de]", "bg-[#e0a273]"];
-const tombolBulan = "grid size-10 place-items-center rounded-full border border-line bg-white";
+const tombolBulan = "grid size-11 place-items-center rounded-[3px] border";
 
 /** 10 besar per bulan dari catatan Disetujui (SKPL-F-23, AB-13). */
 async function Peringkat({ searchParams }: Pick<PageProps<"/leaderboard">, "searchParams">) {
@@ -58,67 +51,60 @@ async function Peringkat({ searchParams }: Pick<PageProps<"/leaderboard">, "sear
 
   return (
     <>
-      <nav aria-label="Pilih bulan" className="mt-8 flex items-center justify-between gap-3">
+      <nav aria-label="Pilih bulan" className="mt-10 flex items-center justify-between gap-3">
         <Link
           href={`/leaderboard?bulan=${geserBulan(bulan, -1)}`}
           aria-label={`Bulan sebelumnya, ${namaBulan(geserBulan(bulan, -1))}`}
-          className={`${tombolBulan} hover:border-ink`}
+          className={`${tombolBulan} border-kertas/30 transition-colors hover:border-lampu hover:text-lampu`}
         >
           <CaretLeft aria-hidden />
         </Link>
-        <h2 className="text-lg font-bold">{namaBulan(bulan)}</h2>
+        <h2 className="text-2xl font-bold sm:text-[32px]">{namaBulan(bulan)}</h2>
         {bulan < kini ? (
           <Link
             href={`/leaderboard?bulan=${geserBulan(bulan, 1)}`}
             aria-label={`Bulan berikutnya, ${namaBulan(geserBulan(bulan, 1))}`}
-            className={`${tombolBulan} hover:border-ink`}
+            className={`${tombolBulan} border-kertas/30 transition-colors hover:border-lampu hover:text-lampu`}
           >
             <CaretRight aria-hidden />
           </Link>
         ) : (
-          <span aria-hidden className={`${tombolBulan} text-line`}>
+          <span aria-hidden className={`${tombolBulan} border-kertas/10 text-kertas/25`}>
             <CaretRight />
           </span>
         )}
       </nav>
       {peringkat.length ? (
         <>
-          <ol className="mt-5 space-y-2.5">
+          <ol className="mt-6 border-b border-kertas/15">
             {peringkat.map((k) => (
-              <li key={k.username}>
-                <Link
-                  href={`/profil/${k.username}`}
-                  className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,.05)] transition-transform hover:-translate-y-0.5 sm:gap-4 sm:px-5"
-                >
-                  <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${MEDALI[k.posisi - 1] ?? "text-ink-soft"}`}
-                  >
+              <li key={k.username} className="border-t border-kertas/15">
+                <Link href={`/profil/${k.username}`} className="baris-peringkat">
+                  <span className="w-[1.15em] shrink-0 font-poster text-[40px] leading-none text-lampu sm:text-[64px]">
                     <span className="sr-only">Peringkat </span>
                     {k.posisi}
                   </span>
-                  <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="sm" />
+                  <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="md" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold">{k.nama}</span>
-                    <span className="block truncate text-xs text-ink-soft">
+                    <span className="block truncate font-serif text-lg font-bold sm:text-[28px]">{k.nama}</span>
+                    <span className="mt-0.5 block truncate text-sm text-kertas-soft/85">
                       {labelProdi({ prodi: k.prodi, angkatan: k.angkatan ?? 0 })}
                     </span>
-                    <span className="mt-0.5 block text-xs text-ink-soft">
+                    <span className="mt-0.5 block text-sm text-kertas-soft/85">
                       {k.jumlahCatatan} catatan · {formatAngka(k.jumlahRating)} bermanfaat ·{" "}
                       {formatAngka(k.jumlahUnduhan)} unduhan
                       {k.badge.length > 0 && ` · ${k.badge.length} badge`}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block text-lg leading-tight font-extrabold tabular-nums">
-                      {formatAngka(k.skor)}
-                    </span>
-                    <span className="block text-xs text-ink-soft">poin</span>
+                    <span className="block font-poster text-[28px] leading-none tabular-nums sm:text-[44px]">{formatAngka(k.skor)}</span>
+                    <span className="mt-1 block text-sm text-kertas-soft/85">poin</span>
                   </span>
                 </Link>
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-xs text-ink-soft">
+          <p className="mt-6 text-sm text-kertas-soft/85">
             Poin: {bobot.catatan} per catatan disetujui, {bobot.rating} per tanda bermanfaat, {bobot.unduhan} per
             unduhan. Hanya catatan yang disetujui yang dihitung.
           </p>
@@ -130,7 +116,7 @@ async function Peringkat({ searchParams }: Pick<PageProps<"/leaderboard">, "sear
           teks={bulan === kini ? "Unggah catatanmu. Begitu disetujui, namamu masuk di sini." : "Coba buka bulan lain."}
           aksi={
             bulan === kini && (
-              <Link href="/kirim" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">
+              <Link href="/kirim" className="rounded-[3px] bg-ink px-5 py-2.5 text-sm font-semibold text-white">
                 Unggah Catatan
               </Link>
             )

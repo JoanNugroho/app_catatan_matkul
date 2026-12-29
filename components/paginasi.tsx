@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { nomorHalaman } from "@/lib/cari";
 
-const kotak = "grid h-10 min-w-10 place-items-center rounded-full px-3 text-sm font-semibold tabular-nums";
+const kotak = "grid h-10 min-w-10 place-items-center rounded-[3px] px-3 text-sm font-semibold tabular-nums";
 
 /** Navigasi halaman: pakai `href` kalau halamannya ada di alamat, atau `onPilih` kalau disimpan di komponen. */
 export function Paginasi({
@@ -18,7 +18,7 @@ export function Paginasi({
 }) {
   if (total <= 1) return null;
   const tombol = (n: number, isi: React.ReactNode, label: string) => {
-    const gaya = `${kotak} border border-line bg-white hover:border-ink`;
+    const gaya = `${kotak} border border-line bg-lembar hover:border-ink`;
     return href ? (
       <Link href={href(n)} aria-label={label} className={gaya}>
         {isi}

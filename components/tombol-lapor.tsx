@@ -16,7 +16,7 @@ export const LABEL_KATEGORI: Record<(typeof KATEGORI_LAPORAN)[number], string> =
   lainnya: "Lainnya",
 };
 
-const kartu = "rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]";
+const kartu = "rounded-[4px] bg-lembar p-5 shadow-kertas";
 const pemicuGaya = "flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-[#c43a28]";
 
 /** Laporkan catatan (SKPL-F-15). Tamu diminta masuk sebelum mengisi apa pun (AB-06). */
@@ -84,7 +84,7 @@ export function TombolLapor({ catatan, masuk }: { catatan: string; masuk: boolea
               autoFocus
               value={kategori}
               onChange={(e) => setKategori(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-xl border border-isian bg-white px-3 text-sm outline-none focus:border-ink"
+              className="mt-1.5 h-10 w-full rounded-xl border border-isian bg-lembar px-3 text-sm outline-none focus:border-ink"
             >
               <option value="" disabled>
                 Pilih alasan
@@ -106,7 +106,7 @@ export function TombolLapor({ catatan, masuk }: { catatan: string; masuk: boolea
               rows={3}
               required={kategori === "lainnya"}
               maxLength={300}
-              className="mt-1.5 w-full rounded-xl border border-isian bg-white px-3 py-2 text-sm outline-none focus:border-ink"
+              className="mt-1.5 w-full rounded-xl border border-isian bg-lembar px-3 py-2 text-sm outline-none focus:border-ink"
             />
           </div>
           {galat && (
@@ -129,7 +129,7 @@ export function TombolLapor({ catatan, masuk }: { catatan: string; masuk: boolea
             <button
               type="submit"
               aria-disabled={proses}
-              className="h-9 rounded-full bg-ink px-4 text-sm font-semibold text-white aria-disabled:opacity-60"
+              className="h-9 rounded-[3px] bg-ink px-4 text-sm font-semibold text-white aria-disabled:opacity-60"
             >
               {proses ? "Mengirim…" : "Kirim laporan"}
             </button>
@@ -137,7 +137,7 @@ export function TombolLapor({ catatan, masuk }: { catatan: string; masuk: boolea
               type="button"
               disabled={proses}
               onClick={tutup}
-              className="h-9 rounded-full border border-line px-4 text-sm font-semibold disabled:opacity-60"
+              className="h-9 rounded-[3px] border border-line px-4 text-sm font-semibold disabled:opacity-60"
             >
               Batal
             </button>

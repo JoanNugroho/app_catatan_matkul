@@ -15,22 +15,22 @@ export function RakBadge({ badge, milikSaya }: { badge: BadgeProfil[]; milikSaya
         {daftar.map((b) => {
           const Icon = IKON[b.metrik];
           return (
-            <li key={b.kode} className={`flex gap-3 rounded-2xl p-4 ${b.didapat ? "bg-[#fdf0dc]" : "bg-canvas"}`}>
+            <li key={b.kode} className={`flex gap-3 rounded-2xl p-4 ${b.didapat ? "bg-lampu text-malam" : "bg-lembar shadow-kertas"}`}>
               <span
                 className={`grid size-10 shrink-0 place-items-center rounded-full ${
-                  b.didapat ? "bg-[#f6b928] text-ink" : "bg-white text-muted"
+                  b.didapat ? "bg-malam text-lampu" : "bg-canvas text-muted"
                 }`}
               >
                 <Icon size={20} weight={b.didapat ? "fill" : "regular"} aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold">{b.nama}</p>
-                <p className="mt-0.5 text-xs text-ink-soft">{b.syarat}</p>
+                <p className="mt-0.5 text-xs">{b.syarat}</p>
                 {!b.didapat && (
                   <div className="mt-2.5 flex items-center gap-2">
                     <div aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
                       <div
-                        className="h-full rounded-full bg-[#f6b928]"
+                        className="h-full rounded-full bg-lampu-deep"
                         style={{ width: `${(b.capaian / b.target) * 100}%` }}
                       />
                     </div>

@@ -10,8 +10,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Avatar } from "@/components/avatar";
 import { DaftarCatatan } from "@/components/daftar-catatan";
-import { PastelDecor, gradienPastel } from "@/components/pastel";
-import { IkonMatkulIcon } from "@/components/ikon-matkul";
+import { PosterMatkul } from "@/components/poster";
 import { JUDUL_TIDAK_DITEMUKAN } from "@/components/tidak-ditemukan";
 import { labelProdi, labelSks } from "@/lib/format";
 import { catatanByMatkul, getMatkul, kontributorMatkul } from "@/lib/kueri";
@@ -43,70 +42,59 @@ export default async function MatkulDetailPage({
   const pertemuanTerisi = new Set(daftar.map((c) => c.pertemuan)).size;
 
   return (
-    <div className="bg-canvas pb-20">
-      <div className="mx-auto max-w-6xl px-5 pt-8">
+    <div className="halaman-malam">
+      <div className="mx-auto max-w-[1320px] px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20">
         <Link
           href="/matkul"
-          className="inline-flex items-center gap-1 text-sm font-medium text-ink-soft hover:text-ink"
+          className="inline-flex items-center gap-1 text-sm font-medium text-kertas-soft underline-offset-4 hover:text-kertas hover:underline"
         >
           <CaretLeft aria-hidden /> Semua mata kuliah
         </Link>
-
-        {/* banner berwarna bergaya kartu unggulan gambar 3 */}
-        <header
-          className="relative mt-4 overflow-hidden rounded-[28px] px-6 py-8 sm:px-10 sm:py-10"
-          style={{
-            background: gradienPastel(m.warna, true),
-            color: p.pekat,
-            boxShadow: `0 30px 50px -30px ${p.glow}`,
-          }}
-        >
-          <div className="relative z-10 max-w-xl">
-            <span
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold tracking-wider"
-              style={{ background: p.soft, color: p.dark }}
-            >
-              <IkonMatkulIcon ikon={m.ikon} weight="fill" />
-              {[m.kode, `SEMESTER ${m.semester}`, labelSks(m)].filter(Boolean).join(" · ")}
-            </span>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-[42px] sm:leading-tight">
+        <header className="mt-6 grid gap-10 md:grid-cols-[minmax(0,1fr)_240px] md:gap-16 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col">
+            <p className="text-sm font-semibold text-lampu">
+              {[m.kode, `Semester ${m.semester}`, labelSks(m)].filter(Boolean).join(" · ")}
+            </p>
+            <h1 className="mt-3 text-[40px] leading-[1.02] font-bold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-[64px] lg:text-[84px]">
               {m.nama}
             </h1>
-            <p className="mt-2">{m.deskripsi}</p>
+            <p className="mt-5 max-w-[56ch] text-lg text-kertas-soft">{m.deskripsi}</p>
             {m.dosen && (
-              <p className="mt-4 flex items-center gap-2 text-sm">
-                <ChalkboardTeacher size={18} aria-hidden /> {m.dosen}
+              <p className="mt-3 flex items-center gap-2 text-kertas-soft/85">
+                <ChalkboardTeacher size={20} aria-hidden /> {m.dosen}
               </p>
             )}
-            <dl className="mt-6 flex gap-8">
-              <div className="flex flex-col-reverse">
-                <dt className="text-xs">catatan</dt>
-                <dd className="text-2xl font-extrabold">{daftar.length}</dd>
-              </div>
-              <div className="flex flex-col-reverse">
-                <dt className="text-xs">pertemuan tercatat</dt>
-                <dd className="text-2xl font-extrabold">{pertemuanTerisi}</dd>
-              </div>
-              <div className="flex flex-col-reverse">
-                <dt className="text-xs">kontributor</dt>
-                <dd className="text-2xl font-extrabold">{kontributor.length}</dd>
-              </div>
+            <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-6 md:mt-auto md:pt-10">
+              {[
+                { n: daftar.length, l: "catatan" },
+                { n: pertemuanTerisi, l: "pertemuan tercatat" },
+                { n: kontributor.length, l: "kontributor" },
+              ].map((x) => (
+                <div key={x.l} className="flex flex-col-reverse">
+                  <dt className="mt-2 text-sm text-kertas-soft/85">{x.l}</dt>
+                  <dd className="font-poster text-[52px] leading-none sm:text-[72px]">{x.n}</dd>
+                </div>
+              ))}
             </dl>
           </div>
-          <PastelDecor warna={m.warna} varian={1} terang />
+          <div aria-hidden className="relative mx-auto hidden aspect-[2/3] w-full rotate-3 md:block">
+            <PosterMatkul m={m} varian={0} />
+          </div>
         </header>
+      </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="min-h-[45vh] bg-kertas text-ink">
+        <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-12 px-5 pt-14 pb-24 sm:px-8 sm:pt-20 sm:pb-32 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section aria-labelledby="judul-daftar">
-            <h2 id="judul-daftar" className="mb-4 text-xl font-bold">
+            <h2 id="judul-daftar" className="mb-6 text-[32px] leading-tight font-bold tracking-tight sm:text-[44px]">
               Rak catatan
             </h2>
             <DaftarCatatan daftar={daftar} />
           </section>
 
-          <aside className="space-y-5">
-            <div className="rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
-              <h2 className="font-bold">Kontributor di sini</h2>
+          <aside className="space-y-6 lg:pt-[76px]">
+            <div className="rounded-2xl bg-lembar p-5 shadow-kertas">
+              <h2 className="text-xl font-bold">Kontributor di sini</h2>
               {kontributor.length ? (
                 <ul className="mt-4 space-y-3">
                   {kontributor.map((u) => {
@@ -140,19 +128,18 @@ export default async function MatkulDetailPage({
             {/* matkul nonaktif tidak menerima catatan baru */}
             {m.aktif && (
               <div
-                className="rounded-2xl p-5"
-                style={{ background: p.soft }}
+                className="relative overflow-hidden rounded-2xl p-5"
+                style={{ background: p.pekat, color: "#f6ecd9" }}
               >
-                <h2 className="font-bold" style={{ color: p.dark }}>
+                <h2 className="text-xl font-bold">
                   Punya catatan {m.nama}?
                 </h2>
-                <p className="mt-1 text-sm text-ink-soft">
+                <p className="mt-1.5 text-sm">
                   Isi pertemuan yang belum ada catatannya.
                 </p>
                 <Link
                   href={`/kirim?matkul=${m.slug}`}
-                  className="mt-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white"
-                  style={{ background: p.dark }}
+                  className="mt-5 inline-flex h-11 items-center gap-2 rounded-[3px] bg-lampu px-4 text-sm font-semibold text-malam transition-colors hover:bg-kertas"
                 >
                   <NotePencil weight="bold" aria-hidden /> Kirim catatan
                 </Link>

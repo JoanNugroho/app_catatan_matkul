@@ -192,9 +192,9 @@ function Isi({ c }: { c: CatatanTinjau }) {
   );
 }
 
-const tombol = "grid h-11 flex-1 place-items-center rounded-full px-6 text-sm font-semibold whitespace-nowrap disabled:opacity-60 sm:flex-none";
-const tombolUtama = `${tombol} bg-ink text-white hover:bg-black`;
-const tombolBiasa = `${tombol} border border-line bg-white hover:border-ink`;
+const tombol = "grid h-11 flex-1 place-items-center rounded-[3px] px-6 text-sm font-semibold whitespace-nowrap disabled:opacity-60 sm:flex-none";
+const tombolUtama = `${tombol} bg-ink text-white hover:bg-lampu hover:text-malam`;
+const tombolBiasa = `${tombol} border border-line bg-lembar hover:border-ink`;
 
 function Keputusan({
   c,
@@ -227,7 +227,7 @@ function Keputusan({
     <div
       ref={bilah}
       tabIndex={-1}
-      className="sticky bottom-0 z-10 border-t border-line bg-white px-5 py-3 outline-none sm:px-10 lg:rounded-b-[28px] lg:px-5"
+      className="sticky bottom-0 z-10 border-t border-line bg-lembar px-5 py-3 outline-none sm:px-10 lg:rounded-b-[4px] lg:px-5"
     >
       {c.status !== "Menunggu" ? (
         <div className="flex flex-wrap items-center justify-end gap-3">
@@ -265,7 +265,7 @@ function Keputusan({
                 maxLength={300}
                 placeholder="Contoh: fotonya buram, halaman 2 tidak terbaca. Foto ulang lalu unggah lagi."
                 onInput={wajibBeralasan}
-                className="mt-1.5 block w-full rounded-xl border border-isian bg-white px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
+                className="mt-1.5 block w-full rounded-xl border border-isian bg-lembar px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
               />
               <div className="mt-3 flex justify-end gap-3">
                 <button

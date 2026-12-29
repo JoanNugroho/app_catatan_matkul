@@ -1,71 +1,47 @@
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { MataKuliah } from "@/lib/data";
+import { labelSks } from "@/lib/format";
 import { palet } from "@/lib/warna";
 import { IkonMatkulIcon } from "./ikon-matkul";
-import { PastelDecor, gradienPastel } from "./pastel";
 
-/** Kartu mata kuliah: sampul pastel bertekstur seperti kartu di hero. */
-export function MatkulCard({
-  matkul,
-  jumlah,
-  varian = 0,
-}: {
-  matkul: MataKuliah;
-  jumlah: number;
-  varian?: number;
-}) {
+/** Kartu indeks mata kuliah: kertas bergaris dengan kepala berwarna, seperti kartu katalog perpustakaan. */
+export function MatkulCard({ matkul, jumlah }: { matkul: MataKuliah; jumlah: number }) {
   const p = palet(matkul.warna);
-  // teks di sampul selalu di atas pil lembut: gradiennya terlalu terang untuk teks putih (NF-09)
-  const pil = { background: p.soft, color: p.dark };
   return (
-    <Link
-      href={`/matkul/${matkul.slug}`}
-      className="group flex flex-col rounded-[24px] bg-white p-2 ring-1 ring-line transition-[transform,box-shadow] duration-200 hover:-translate-y-1"
-      style={{ boxShadow: `0 24px 40px -30px ${p.glow}` }}
-    >
-      <div
-        className="relative h-36 overflow-hidden rounded-[18px] p-4 text-white"
-        style={{ background: gradienPastel(matkul.warna) }}
+    <div className="muncul flex">
+      <Link
+        href={`/matkul/${matkul.slug}`}
+        className="kartu-indeks group flex min-w-0 flex-1 flex-col rounded-[4px] text-ink"
       >
-        <PastelDecor warna={matkul.warna} varian={varian} />
-        <div className="relative flex items-center justify-between">
-          <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide" style={pil}>
-            {matkul.kode}
-          </span>
-          <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold" style={pil}>
-            Semester {matkul.semester}
-          </span>
-        </div>
-        <span className="absolute bottom-4 left-4 grid size-12 place-items-center rounded-2xl bg-white/25 ring-1 ring-white/50 backdrop-blur-sm">
-          <IkonMatkulIcon ikon={matkul.ikon} size={26} weight="bold" />
+        <span
+          className="flex items-center gap-3 rounded-t-[4px] px-5 py-3 text-[13px] font-bold text-white"
+          style={{ background: p.dark }}
+        >
+          <IkonMatkulIcon ikon={matkul.ikon} size={20} weight="fill" className="shrink-0" />
+          <span className="truncate">{matkul.kode}</span>
+          <span className="ml-auto shrink-0">Semester {matkul.semester}</span>
         </span>
-      </div>
-
-      <div className="flex flex-1 flex-col px-3 pt-4 pb-3">
-        <h3 className="text-lg leading-snug font-bold">{matkul.nama}</h3>
-        <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-          {matkul.deskripsi}
-        </p>
-        <div className="mt-auto flex items-center justify-between pt-5">
-          <span className="text-sm text-muted">
-            <span className="font-semibold text-ink">{jumlah}</span> catatan
-            {matkul.sks > 0 && ` · ${matkul.sks} SKS`}
-          </span>
-          <span
-            className="grid size-9 place-items-center rounded-full bg-[var(--s)] text-[var(--d)] transition-colors group-hover:bg-[var(--d)] group-hover:text-white"
-            style={
-              { "--s": p.soft, "--d": p.dark } as React.CSSProperties
-            }
-          >
+        <span className="flex flex-1 flex-col px-5 pt-5 pb-4">
+          <h3 className="font-serif text-[22px] leading-[1.15] font-bold tracking-tight [overflow-wrap:anywhere]">
+            {matkul.nama}
+          </h3>
+          <span className="mt-2 text-sm leading-relaxed text-ink-soft">{matkul.deskripsi}</span>
+          <span className="mt-auto flex items-center justify-between pt-6 text-sm text-ink-soft">
+            <span>
+              <span className="font-bold text-ink">{jumlah}</span> catatan
+              {matkul.sks > 0 && ` · ${labelSks(matkul)}`}
+            </span>
             <ArrowRight
+              size={18}
               weight="bold"
               aria-hidden
-              className="transition-transform group-hover:translate-x-0.5"
+              className="transition-transform group-hover:translate-x-1"
+              style={{ color: p.dark }}
             />
           </span>
-        </div>
-      </div>
-    </Link>
+        </span>
+      </Link>
+    </div>
   );
 }

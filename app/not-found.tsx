@@ -10,7 +10,7 @@ export default function NotFound() {
   return (
     <>
       <Navbar />
-      <main className="flex-1 bg-canvas">
+      <main className="flex-1 bg-malam">
         <TidakDitemukan />
       </main>
       <Footer />
