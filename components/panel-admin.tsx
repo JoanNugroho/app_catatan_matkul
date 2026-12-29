@@ -27,6 +27,7 @@ import { Avatar } from "./avatar";
 import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { Logo } from "./navbar";
+import { Paginasi } from "./paginasi";
 import { api, GagalMuat, KotakPesan, UBAH, useData, type Aksi, type Galat } from "./data-klien";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
@@ -333,7 +334,9 @@ function Memuat() {
   );
 }
 
-/** Memuat / gagal / kosong / isi untuk daftar kartu. */
+const PER_HALAMAN = 20;
+
+/** Memuat / gagal / kosong / isi untuk daftar kartu. `batas` = cuplikan tanpa paginasi. */
 function Daftar<T>({
   q,
   kosong,
@@ -345,10 +348,23 @@ function Daftar<T>({
   batas?: number;
   children: (item: T) => React.ReactNode;
 }) {
-  if (q.gagal && !q.data) return <GagalMuat pesan={q.gagal} muat={q.muat} />;
+  const [halaman, setHalaman] = useState(1);
+  const total = Math.max(1, Math.ceil((q.data?.length ?? 0) / PER_HALAMAN));
+  // isi halaman terakhir baru saja habis
+  if (q.data && halaman > total) setHalaman(total);
+
+  if (q.gagal) return <GagalMuat pesan={q.gagal} muat={q.muat} />;
   if (!q.data) return <Memuat />;
   if (!q.data.length) return <EmptyState judul={kosong.judul} teks={kosong.teks} />;
-  return <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{q.data.slice(0, batas).map(children)}</div>;
+  const awal = batas ? 0 : (halaman - 1) * PER_HALAMAN;
+  return (
+    <>
+      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {q.data.slice(awal, awal + (batas ?? PER_HALAMAN)).map(children)}
+      </div>
+      {!batas && <Paginasi halaman={halaman} total={total} onPilih={setHalaman} />}
+    </>
+  );
 }
 
 /* ---------------- kartu pastel ---------------- */
@@ -714,7 +730,7 @@ export function ModerasiLaporan() {
       }
     >
       <KotakPesan pesan={q.pesan} />
-      <Daftar q={q} kosong={{ judul: "Tidak ada laporan di sini", teks: "Pilih status lain untuk melihat laporan yang sudah ditangani." }}>
+      <Daftar key={status} q={q} kosong={{ judul: "Tidak ada laporan di sini", teks: "Pilih status lain untuk melihat laporan yang sudah ditangani." }}>
         {(g) => <KartuLaporan key={g.catatan.id} g={g} aksi={q.aksi} />}
       </Daftar>
     </Bagian>
@@ -739,7 +755,7 @@ export function ModerasiCatatan() {
       }
     >
       <KotakPesan pesan={q.pesan} />
-      <Daftar q={q} kosong={{ judul: "Tidak ada catatan di sini", teks: "Pilih status lain, atau tunggu kiriman catatan baru." }}>
+      <Daftar key={status} q={q} kosong={{ judul: "Tidak ada catatan di sini", teks: "Pilih status lain, atau tunggu kiriman catatan baru." }}>
         {(c) => <KartuCatatan key={c.id} c={c} aksi={q.aksi} />}
       </Daftar>
     </Bagian>
