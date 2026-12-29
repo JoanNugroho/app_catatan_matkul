@@ -15,13 +15,14 @@ import { EmptyState } from "@/components/empty-state";
 import { IsiCatatan } from "@/components/isi-catatan";
 import { Sparkle } from "@/components/pastel";
 import { PenampilBerkas } from "@/components/penampil-berkas";
+import { TombolBermanfaat } from "@/components/tombol-bermanfaat";
 import { TombolLapor } from "@/components/tombol-lapor";
 import { TombolUnduh } from "@/components/tombol-unduh";
 import { StatusPill } from "@/components/ui";
 import { penggunaSaatIni } from "@/lib/auth";
 import { pratinjauTamuDiizinkan } from "@/lib/berkas";
 import { formatAngka, formatTanggal, formatUkuran } from "@/lib/format";
-import { catatanByMatkul, getCatatan, getPengguna, statistikPengguna } from "@/lib/kueri";
+import { catatanByMatkul, getCatatan, getPengguna, statistikPengguna, sudahMenilai } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
 /**
@@ -31,7 +32,7 @@ import { palet } from "@/lib/warna";
 const muatCatatan = cache(async (id: string) => {
   await connection();
   const u = await penggunaSaatIni();
-  return { c: await getCatatan(id, u), masuk: Boolean(u) };
+  return { c: await getCatatan(id, u), saya: u };
 });
 
 export async function generateMetadata({
@@ -48,19 +49,22 @@ export default async function CatatanPage({
   params,
 }: PageProps<"/catatan/[id]">) {
   const { id } = await params;
-  const { c, masuk } = await muatCatatan(id);
+  const { c, saya } = await muatCatatan(id);
   if (!c) notFound();
 
   const { berkas } = c;
+  const masuk = Boolean(saya);
+  const milikSaya = saya?.username === c.penulis;
   const bolehPratinjau = masuk || pratinjauTamuDiizinkan(); // aturan yang sama dengan API-nya (AB-06)
   // catatan berkas tanpa deskripsi memakai judulnya sebagai ringkasan: tidak perlu ditulis dua kali
   const keterangan = c.deskripsi || (c.ringkasan === c.judul ? "" : c.ringkasan);
   const m = c.matkulDetail;
   const p = palet(m.warna);
-  const [penulis, st, semuaDiMatkul] = await Promise.all([
+  const [penulis, st, semuaDiMatkul, sudah] = await Promise.all([
     getPengguna(c.penulis),
     statistikPengguna(c.penulis),
     catatanByMatkul(m.slug),
+    saya ? sudahMenilai(c.id, saya.id) : false,
   ]);
   const u = penulis!; // dijamin ada oleh foreign key
   const lain = semuaDiMatkul.filter((x) => x.id !== c.id).slice(0, 4);
@@ -118,7 +122,7 @@ export default async function CatatanPage({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Heart aria-hidden weight="fill" className="text-[#e5483b]" />
-                    {c.disukai} suka
+                    {formatAngka(c.disukai)} bermanfaat
                   </span>
                   {berkas && (
                     <span className="flex items-center gap-1.5">
@@ -138,26 +142,36 @@ export default async function CatatanPage({
             </header>
 
             <div className="px-6 py-8 sm:px-10">
+              <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+                <p className="text-sm text-ink-soft sm:pt-3">
+                  Semester {c.semester}
+                  {c.tahunAjaran && ` · Tahun ajaran ${c.tahunAjaran}`}
+                </p>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  {milikSaya && (
+                    <Link
+                      href={`/catatan/${c.id}/ubah`}
+                      className="flex h-11 items-center justify-center rounded-full border border-line bg-white px-5 text-sm font-semibold hover:border-ink"
+                    >
+                      Ubah catatan
+                    </Link>
+                  )}
+                  {!milikSaya && c.status === "Disetujui" && (
+                    <TombolBermanfaat key={`${c.id}-${saya?.id}`} id={c.id} jumlah={c.disukai} sudah={sudah} masuk={masuk} />
+                  )}
+                  {berkas && masuk && <TombolUnduh id={c.id} {...berkas} saran={SARAN} />}
+                  {berkas && !masuk && bolehPratinjau && (
+                    <Link
+                      href="/masuk"
+                      className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-black"
+                    >
+                      Masuk untuk mengunduh
+                    </Link>
+                  )}
+                </div>
+              </div>
               {berkas && (
                 <>
-                  <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <p className="text-sm text-ink-soft sm:pt-3">
-                      Semester {c.semester}
-                      {c.tahunAjaran && ` · Tahun ajaran ${c.tahunAjaran}`}
-                    </p>
-                    {masuk ? (
-                      <TombolUnduh id={c.id} {...berkas} saran={SARAN} />
-                    ) : (
-                      bolehPratinjau && (
-                        <Link
-                          href="/masuk"
-                          className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-black"
-                        >
-                          Masuk untuk mengunduh
-                        </Link>
-                      )
-                    )}
-                  </div>
                   {bolehPratinjau ? (
                     <div className="-mx-4 sm:mx-0">
                       <PenampilBerkas key={c.id} id={c.id} judul={c.judul} {...berkas} saran={SARAN} />
@@ -233,7 +247,7 @@ export default async function CatatanPage({
               </div>
             </div>
 
-            <TombolLapor catatan={c.id} />
+            {!milikSaya && <TombolLapor catatan={c.id} />}
 
             {lain.length > 0 && (
               <div className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,.05)]">
