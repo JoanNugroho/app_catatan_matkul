@@ -61,8 +61,9 @@ type Galat = Record<string, string>;
 type Data<S> = { [K in keyof S]: S[K] extends Aturan<infer T> ? T : never };
 export type Hasil<T> = { ok: true; data: T } | { ok: false; galat: Galat };
 
+// form multipart mengirim baris baru sebagai \r\n: samakan dulu supaya hitungannya sama dengan di form
 const teks = (min: number, max: number): Aturan<string> => (v) => {
-  const s = typeof v === "string" ? v.trim() : v == null ? "" : null;
+  const s = typeof v === "string" ? v.replace(/\r\n?/g, "\n").trim() : v == null ? "" : null;
   if (s === null) return "Harus berupa teks.";
   return s.length >= min && s.length <= max ? { v: s } : `Panjang ${min}–${max} karakter.`;
 };

@@ -1,10 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { deteksiTipeBerkas, MAKS_UKURAN_BERKAS, pesanTerlaluBesar } from "./cek-berkas";
 import type { TipeBerkas } from "./validasi";
-
-/** Batas ukuran berkas sesuai SKPL-F-06 / AB-03: tepat 10 MB. */
-export const MAKS_UKURAN_BERKAS = 10 * 1024 * 1024; // 10.485.760 byte
 
 /** Dimensi maksimal sisi panjang gambar hasil kompresi agar tulisan tetap tajam terbaca (SKPL-F-08). */
 const MAKS_DIMENSI_GAMBAR = 2400;
@@ -32,51 +30,6 @@ export type HasilProsesBerkas =
       namaAsli: string;
     }
   | { ok: false; pesan: string; status?: number };
-
-/** Format ukuran byte ke MB agar pesan galat mudah dipahami pengguna (SKPL 6.1). */
-export function formatMB(bytes: number) {
-  return (bytes / (1024 * 1024)).toFixed(1).replace(".", ",");
-}
-
-/**
- * Deteksi tipe berkas dari magic bytes (isi berkas), bukan dari ekstensi atau header MIME.
- * Menegakkan SKPL-NF-14 dan AB-03.
- */
-export function deteksiTipeBerkas(buf: Buffer | Uint8Array): TipeBerkas | null {
-  if (buf.length < 8) return null;
-
-  // PDF: "%PDF-" (25 50 44 46 2D)
-  if (
-    buf[0] === 0x25 &&
-    buf[1] === 0x50 &&
-    buf[2] === 0x44 &&
-    buf[3] === 0x46 &&
-    buf[4] === 0x2d
-  ) {
-    return "pdf";
-  }
-
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    buf[0] === 0x89 &&
-    buf[1] === 0x50 &&
-    buf[2] === 0x4e &&
-    buf[3] === 0x47 &&
-    buf[4] === 0x0d &&
-    buf[5] === 0x0a &&
-    buf[6] === 0x1a &&
-    buf[7] === 0x0a
-  ) {
-    return "png";
-  }
-
-  // JPEG/JPG: FF D8 FF
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
-    return "jpg";
-  }
-
-  return null;
-}
 
 /** Bersihkan nama berkas agar aman untuk header Content-Disposition dan penyimpanan. */
 export function bersihkanNamaBerkas(nama: string | null | undefined, tipe: TipeBerkas) {
@@ -143,7 +96,7 @@ export async function validasiDanProsesBerkas(file: File): Promise<HasilProsesBe
   if (file.size > MAKS_UKURAN_BERKAS) {
     return {
       ok: false,
-      pesan: `Ukuran berkas ${formatMB(file.size)} MB melebihi batas 10 MB. Kompres atau pilih berkas yang lebih kecil.`,
+      pesan: pesanTerlaluBesar(file.size),
       status: 413,
     };
   }
@@ -159,7 +112,7 @@ export async function validasiDanProsesBerkas(file: File): Promise<HasilProsesBe
   if (asli.byteLength > MAKS_UKURAN_BERKAS) {
     return {
       ok: false,
-      pesan: `Ukuran berkas ${formatMB(asli.byteLength)} MB melebihi batas 10 MB. Kompres atau pilih berkas yang lebih kecil.`,
+      pesan: pesanTerlaluBesar(asli.byteLength),
       status: 413,
     };
   }
@@ -193,7 +146,7 @@ export async function validasiDanProsesBerkas(file: File): Promise<HasilProsesBe
   if (buffer.byteLength > MAKS_UKURAN_BERKAS) {
     return {
       ok: false,
-      pesan: `Ukuran berkas ${formatMB(buffer.byteLength)} MB melebihi batas 10 MB.`,
+      pesan: pesanTerlaluBesar(buffer.byteLength),
       status: 413,
     };
   }

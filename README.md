@@ -49,10 +49,10 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 
 | Prioritas | ✅ Selesai | 🟡 Sebagian | ❌ Belum | Jumlah |
 | --- | --- | --- | --- | --- |
-| M (wajib) | 6 | 9 | 0 | 15 |
+| M (wajib) | 7 | 8 | 0 | 15 |
 | S (sebaiknya) | 1 | 5 | 0 | 6 |
 | C (bila sempat) | 0 | 3 | 0 | 3 |
-| **Total** | **7** | **17** | **0** | **24** |
+| **Total** | **8** | **16** | **0** | **24** |
 
 > **Yang tersisa:** semua halaman publik sudah membaca database, jadi sisa pekerjaannya ada di tampilan: membuat halaman dan form untuk API yang sudah tersedia (kolom "Masih kurang").
 
@@ -62,7 +62,7 @@ Dicek ke kode pada 28 Desember 2026 (gabungan `dev-joan` dan `dev-sultan`). Pato
 | --- | --- | --- | --- | --- |
 | F-01 | Registrasi | ✅ | Prodi, angkatan, email unik, sandi minimal 8 karakter berisi huruf dan angka, centang S&K | - |
 | F-03 | Login/logout | ✅ | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif, logout per perangkat | - |
-| F-06 | Unggah catatan | 🟡 | API unggah berkas PDF/JPG/PNG ≤ 10 MB dengan cek magic bytes, metadata baru, pernyataan karya sendiri | Area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah di frontend |
+| F-06 | Unggah catatan | ✅ | Form unggah di `/kirim`: area seret-lepas, berkas PDF/JPG/PNG ≤ 10 MB dicek magic bytes-nya di klien dan server, metadata, pernyataan karya sendiri, progres unggah, dan bisa diulang tanpa isi ulang kalau koneksi putus | - |
 | F-07 | Edit/hapus milik sendiri | 🟡 | API `GET /api/catatan/saya`, edit metadata, ganti berkas atau isi (kembali ke antrean moderasi), hapus catatan; berkasnya dibersihkan setelah 30 hari | Halaman Catatan Saya, form edit, tombol hapus di frontend |
 | F-09 | Jelajah per matkul/semester | ✅ | Daftar 200 matkul, saring per semester, jumlah catatan disetujui dihitung dari DB di halaman publik, API `/api/matkul`, dan `/api/semester` | - |
 | F-10 | Pencarian kata kunci | 🟡 | API pencarian DB (`GET /api/catatan/cari` & `/api/catatan?q=`) lintas judul, deskripsi, tag, dan matkul + saran saat kosong | Kotak pencarian di header dan halaman hasil di frontend |
@@ -121,7 +121,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 | --- | --- | --- | --- |
 | Joan | 13 | 0 | 13 |
 | Sultan | 15 | 0 | 15 |
-| Rifki | 9 | 18 | 27 |
+| Rifki | 10 | 17 | 27 |
 
 ### Joan (backend)
 
@@ -162,7 +162,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 - [x] **Dasar (kerjakan pertama):** pakai query `lib/kueri.ts` di semua halaman publik
 - [x] **F-01 (M):** isian prodi dan angkatan di form daftar
 - [x] **F-03 (M):** pesan akun terkunci
-- [ ] **F-06 (M):** area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah
+- [x] **F-06 (M):** area seret-lepas, isian metadata, pernyataan karya sendiri, progres unggah
 - [ ] **F-07 (M):** halaman Catatan Saya, form edit, tombol hapus
 - [x] **F-09 (M):** tampilkan jumlah catatan dari database
 - [ ] **F-10 (M):** kotak pencarian di header, halaman hasil
@@ -289,7 +289,7 @@ Belum diputuskan; jangan diasumsikan di kode sebelum ada keputusan PM:
 ## Database, Auth & Admin
 
 - **Database**: Drizzle ORM + PostgreSQL. Isi `DATABASE_URL` (mis. Supabase) di `.env.local`; kalau kosong, otomatis pakai PGlite lokal di `.data/pglite`. Migrasi (`drizzle/`) dijalankan, data contoh di-seed otomatis, serta 200 matkul FKI UMS dan definisi badge disinkronkan saat DB dibuka.
-- **Penyimpanan berkas**: Berkas catatan PDF/JPG/PNG disimpan di folder `STORAGE_DIR` (bawaan `.data/berkas`). Gambar JPG/PNG otomatis dikompresi dengan `sharp` saat unggah/ganti berkas.
+- **Penyimpanan berkas**: Berkas catatan PDF/JPG/PNG disimpan di folder `STORAGE_DIR` (bawaan `.data/berkas`). Gambar JPG/PNG otomatis dikompresi dengan `sharp` saat unggah/ganti berkas. Batas ukuran dan cek magic bytes ada di `lib/cek-berkas.ts`, dipakai form dan server sekaligus.
 - **Ubah skema**: edit `lib/db/schema.ts` lalu `npm run db:generate`. Kamus data acuan ada di [SKPL bagian 7](docs/SKPL.md#7-kebutuhan-data).
 - **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`, lalu buka tautan verifikasinya; setelah itu akunnya berperan admin. Panel di `/admin`.
 - **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`.
