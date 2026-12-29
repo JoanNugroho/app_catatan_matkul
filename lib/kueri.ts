@@ -111,6 +111,10 @@ export async function semuaMatkul(): Promise<MatkulDenganJumlah[]> {
   return pilihMatkul([]);
 }
 
+export async function daftarSemester() {
+  return (await db()).select().from(schema.semester).orderBy(asc(schema.semester.nomor));
+}
+
 /** Termasuk yang nonaktif, supaya halaman catatan lamanya tetap terbuka. */
 export async function getMatkul(slug: string): Promise<MataKuliah | undefined> {
   return (await (await db()).select().from(m).where(eq(m.slug, slug)))[0];

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Heart } from "@phosphor-icons/react/dist/ssr";
 import { formatAngka } from "@/lib/format";
+import { urlMasuk } from "@/lib/lanjut";
 import { api } from "./data-klien";
 
 const gaya =
@@ -36,7 +37,7 @@ export function TombolBermanfaat({
 
   if (!masuk) {
     return (
-      <Link href="/masuk" className={`${gaya} border-line bg-white hover:border-ink`}>
+      <Link href={urlMasuk(`/catatan/${id}`)} className={`${gaya} border-line bg-white hover:border-ink`}>
         <Heart size={18} aria-hidden /> Masuk untuk menilai
       </Link>
     );

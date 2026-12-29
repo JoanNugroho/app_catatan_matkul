@@ -37,7 +37,7 @@ export async function RakMatkul() {
   const items: ItemRak[] = semua.slice(0, 8).map((m, i) => ({
     key: m.slug,
     href: `/matkul/${m.slug}`,
-    label: `${m.nama}, semester ${m.semester}, ${m.jumlahCatatan} catatan`,
+    label: `Semester ${m.semester} ${m.nama}, ${m.jumlahCatatan} catatan`,
     warna: palet(m.warna).dark,
     judul: m.nama,
     sub: [`Semester ${m.semester}`, labelSks(m)].filter(Boolean).join(" · "),
@@ -48,7 +48,7 @@ export async function RakMatkul() {
   items.push({
     key: "semua",
     href: "/matkul",
-    label: `Semua mata kuliah (${semua.length})`,
+    label: `${semua.length} Semua Mata Kuliah, koleksi lengkap`,
     warna: MALAM,
     judul: "Semua Mata Kuliah",
     sub: "Koleksi lengkap",
@@ -137,7 +137,7 @@ function Sampul({ m, varian }: { m: MataKuliah; varian: number }) {
           <path d="M0 122 Q42 106 82 120 T120 116 V160 H0Z" fill={MALAM} fillOpacity=".7" />
         </svg>
         <Teks>
-          <Meta m={m} warna="rgb(246 236 217 / .8)" />
+          <Meta m={m} warna="rgb(246 236 217 / .8)" />{" "}
           <Judul nama={m.nama} warna={KERTAS} lebar={0.74} />
         </Teks>
       </Kulit>
@@ -155,7 +155,7 @@ function Sampul({ m, varian }: { m: MataKuliah; varian: number }) {
           className="absolute top-[8%] right-[8%] left-[15%] block shadow-[0_1px_2px_rgb(0_0_0/.25)]"
           style={{ background: KERTAS, padding: u(0.07) }}
         >
-          <Meta m={m} warna={p.dark} />
+          <Meta m={m} warna={p.dark} />{" "}
           <Judul nama={m.nama} warna={INK} lebar={0.6} />
         </span>
       </Kulit>
@@ -177,7 +177,7 @@ function Sampul({ m, varian }: { m: MataKuliah; varian: number }) {
           ))}
         </span>
         <Teks>
-          <Meta m={m} warna={p.dark} />
+          <Meta m={m} warna={p.dark} />{" "}
           <Judul nama={m.nama} warna={INK} lebar={0.74} />
         </Teks>
       </Kulit>
@@ -199,7 +199,7 @@ function Sampul({ m, varian }: { m: MataKuliah; varian: number }) {
         style={{ width: u(0.34), height: u(0.34), right: u(0.04), bottom: u(0.3), color: KERTAS }}
       />
       <Teks>
-        <Meta m={m} warna={p.light} />
+        <Meta m={m} warna={p.light} />{" "}
         <Judul nama={m.nama} warna={KERTAS} lebar={0.74} />
       </Teks>
     </Kulit>
@@ -226,7 +226,7 @@ function SampulSemua({ jumlah }: { jumlah: number }) {
         }}
       >
         {jumlah}
-      </span>
+      </span>{" "}
       <Teks>
         <span
           className="mt-[0.2em] block font-serif leading-[0.98] font-black text-malam italic"
@@ -237,7 +237,7 @@ function SampulSemua({ jumlah }: { jumlah: number }) {
           Mata
           <br />
           Kuliah
-        </span>
+        </span>{" "}
         <span
           className="mt-[0.6em] block font-semibold tracking-[0.1em] whitespace-nowrap text-malam/70 uppercase"
           style={{ fontSize: `max(8px, ${u(0.072)})` }}

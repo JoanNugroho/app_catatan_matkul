@@ -64,13 +64,13 @@ Dicek ke kode di `main` pada 29 Desember 2026, setelah PR #10 dan #11 digabung. 
 | F-03 | Login/logout | ✅ | Kunci 15 menit setelah 5 kali gagal, sesi habis setelah 7 hari tidak aktif, logout per perangkat | - |
 | F-06 | Unggah catatan | ✅ | Form unggah di `/kirim`: area seret-lepas, berkas PDF/JPG/PNG ≤ 10 MB dicek magic bytes-nya di klien dan server, metadata, pernyataan karya sendiri, progres unggah, dan bisa diulang tanpa isi ulang kalau koneksi putus | - |
 | F-07 | Edit/hapus milik sendiri | ✅ | Halaman `/catatan-saya` (saring status, alasan penolakan, hapus dengan konfirmasi) dan `/catatan/[id]/ubah` (metadata langsung berlaku; ganti berkas kembali ke antrean moderasi). Berkas catatan yang dihapus dibersihkan setelah 30 hari | - |
-| F-09 | Jelajah per matkul/semester | ✅ | Daftar 200 matkul, saring per semester, jumlah catatan disetujui dihitung dari DB di halaman publik, API `/api/matkul`, dan `/api/semester` | - |
+| F-09 | Jelajah per matkul/semester | ✅ | Daftar 200 matkul, saring per semester, jumlah catatan disetujui dihitung dari DB di halaman publik, API `/api/matkul`, dan `/api/semester`. Beranda menautkan tiap semester ke `/matkul?semester=<n>`. | - |
 | F-10 | Pencarian kata kunci | ✅ | Kotak cari di header semua halaman dan halaman hasil `/cari`, lintas judul, deskripsi, tag, dan matkul, dengan saran mata kuliah saat kosong | - |
-| F-11 | Filter dan urutan | ✅ | Di `/cari`: saring matkul, semester, tahun ajaran, dan tipe berkas; urut terbaru/rating/unduhan; 20 per halaman. Semua pilihan ada di alamatnya, jadi hasilnya bisa dibagikan | - |
+| F-11 | Filter dan urutan | ✅ | Di `/cari`: saring matkul, semester, tahun ajaran, dan tipe berkas; urut terbaru/rating/unduhan; 20 per halaman. Semua pilihan ada di alamatnya, jadi hasilnya bisa dibagikan. Rak `/matkul/[slug]` dan daftar catatan di profil juga 20 per halaman. | - |
 | F-12 | Pratinjau | ✅ | Semua halaman PDF atau gambar tampil di halaman detail tanpa mengunduh, bisa diperbesar, beserta metadata, kontributor, jumlah suka, dan jumlah unduhan. Tamu mendapat ajakan masuk (mengikuti `IZINKAN_PRATINJAU_TAMU`). API `GET /api/catatan/[id]/berkas` | - |
 | F-13 | Unduh | ✅ | Tombol unduh dengan jenis dan ukuran berkas, jumlah unduhan di halaman langsung bertambah, API `GET /api/catatan/[id]/unduh`, penghitung `jumlahUnduhan`, dan tabel `riwayat_unduhan` | - |
 | F-14 | Rating "bermanfaat" | ✅ | Tombol beri/batal di halaman detail, satu per pengguna per catatan, tidak tersedia untuk catatan sendiri | - |
-| F-15 | Lapor catatan | ✅ | Kategori SKPL, satu laporan per pengguna per catatan, keterangan wajib untuk "lainnya" | - |
+| F-15 | Lapor catatan | ✅ | Kategori SKPL, satu laporan per pengguna per catatan, tidak untuk catatan sendiri, keterangan wajib untuk "lainnya" | - |
 | F-16 | Antrean moderasi | ✅ | Pratinjau berkas, metadata, dan riwayat keputusan satu layar dengan tombol Setujui dan Tolak (`/admin/catatan/[id]`), alasan penolakan wajib, log keputusan, urut dari yang terlama | - |
 | F-17 | Penanganan laporan | ✅ | Kelompok per catatan, sembunyi otomatis saat ≥ 3 laporan, alasan wajib, notifikasi ke pelapor dan kontributor | - |
 | F-19 | Kelola matkul/semester | ✅ | Tambah, ubah, nonaktifkan; matkul yang punya catatan tidak bisa dihapus | - |
@@ -201,7 +201,7 @@ Centang `[x]` berarti sudah ada di `main`. Ganti `[ ]` jadi `[x]` di PR yang men
 - Berkas maksimal **10 MB**, format **PDF, JPG, JPEG, PNG**; tipe diperiksa dari isi berkas, bukan hanya ekstensi.
 - Hanya catatan buatan sendiri; konten buatan chatbot AI dan materi berhak cipta pihak lain dilarang.
 - Catatan baru dan catatan yang berkasnya diganti wajib lewat moderasi sebelum tampil publik. Kalau penulis mengubah catatan saat admin meninjau, keputusan admin ditolak (409) sampai versi terbarunya dilihat.
-- Satu rating dan satu laporan per pengguna per catatan; kontributor tidak bisa menilai catatannya sendiri.
+- Satu rating dan satu laporan per pengguna per catatan; kontributor tidak bisa menilai atau melaporkan catatannya sendiri.
 - Catatan dengan **≥ 3 laporan terbuka** otomatis disembunyikan sampai ditinjau admin.
 - Penolakan, penyembunyian, dan penghapusan oleh admin wajib disertai alasan.
 - Mata kuliah yang masih punya catatan hanya bisa dinonaktifkan, tidak dihapus.
@@ -300,8 +300,10 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 - **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`, lalu buka tautan verifikasinya; setelah itu akunnya berperan admin. Panel di `/admin`.
 - **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`.
 - **Halaman publik**: pakai fungsi di `lib/kueri.ts`; `lib/data.ts` hanya berisi tipe dan data awal untuk seed. Panggil setelah `await connection()`, di komponen yang dibungkus `<Suspense>` atau halaman yang punya `loading.tsx`, supaya database tidak dibaca saat build. Hanya catatan Disetujui yang keluar, dan email tidak pernah ikut.
-- **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
+- **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `rating`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
 - **Tes**: `npm test`. Tes aturan memakai PGlite di memori lewat `lib/uji/db.mjs`.
+
+Semua metode tulis (POST, PUT, PATCH, DELETE) menolak permintaan dari situs lain dengan 403 (NF-13, `tolakLintasSitus` di `lib/api.ts`); panggil di baris pertama handler baru yang tidak memakai `bacaBody`/`bacaBodyParsial`.
 
 | Endpoint | Metode | Akses |
 | --- | --- | --- |
@@ -322,10 +324,10 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | `/api/semester/[nomor]` | PATCH / DELETE | admin |
 | `/api/matkul` (`?semester=&prodi=&q=`) | GET / POST | publik (dengan `jumlahCatatan`; admin juga melihat yang nonaktif) / admin |
 | `/api/matkul/[slug]` | GET / PATCH (termasuk `aktif`) / DELETE | publik (dengan `jumlahCatatan`) / admin / admin |
-| `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (admin lihat semua) / login dan email terverifikasi (multipart berkas atau JSON) |
+| `/api/catatan` (`?status=&q=&matkul=&semester=&tahunAjaran=&tipeBerkas=&urut=&halaman=&batas=`) | GET / POST | publik (hanya Disetujui; `status` lain dari non-admin dijawab 403; admin lihat semua) / login dan email terverifikasi (hanya `multipart/form-data` berisi berkas) |
 | `/api/catatan/cari` | GET | publik (paginasi 20/halaman + saran saat kosong) |
 | `/api/catatan/saya` (`?status=&halaman=&batas=`) | GET | login (semua catatan milik sendiri, beserta alasan penolakan) |
-| `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas) / penulis |
+| `/api/catatan/[id]` | GET / PATCH / DELETE | publik* / penulis atau admin (edit & ganti berkas; berkas pengganti wajib disertai `pernyataanKaryaSendiri`; catatan Dihapus tidak bisa diubah) / penulis |
 | `/api/catatan/[id]/moderasi` (`{ aksi, alasan, versi }`; `versi` = `diperbarui` catatan yang dilihat, wajib untuk `setujui` dan `tolak`) | GET riwayat / POST `setujui`, `tolak`, `sembunyikan`, `hapus`, `pulihkan` | admin |
 | `/api/catatan/[id]/laporan` (`{ aksi, alasan }`) | POST `tolak`, `sembunyikan`, `hapus` | admin |
 | `/api/catatan/[id]/berkas` | GET | login* (pratinjau inline; tamu mengikuti `IZINKAN_PRATINJAU_TAMU`) |
@@ -335,6 +337,6 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 | `/api/pengguna/[username]/badge` | GET | publik (badge & progres, tanpa email) |
 | `/api/leaderboard` (`?bulan=YYYY-MM&periode=semua&batas=10`) | GET | publik (10 besar bulanan, hanya catatan disetujui) |
 | `/api/admin/statistik` (`?hari=30`) | GET | admin |
-| `/api/laporan` (`?status=`) | GET per catatan / POST | admin / login |
+| `/api/laporan` (`?status=`) | GET per catatan / POST | admin / login (bukan untuk catatan sendiri) |
 
 \* catatan yang belum disetujui hanya bisa dibaca admin dan penulisnya; yang dihapus hanya admin.

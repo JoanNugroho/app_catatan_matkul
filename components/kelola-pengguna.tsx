@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { labelProdi } from "@/lib/format";
-import { api, GagalMuat, KotakPesan, useData, type Aksi } from "./data-klien";
+import { DaftarBerhalaman } from "./daftar-berhalaman";
+import { api, GagalMuat, PesanMengambang, useData, type Aksi } from "./data-klien";
 import { EmptyState } from "./empty-state";
-import { Paginasi } from "./paginasi";
 import { Bagian } from "./panel-admin";
 
 type Pengguna = {
@@ -58,10 +58,10 @@ export function KelolaPengguna() {
           value={ketikan}
           onChange={(e) => setKetikan(e.target.value)}
           placeholder="Nama, username, atau email"
-          className="h-11 w-full rounded-full border border-line bg-white pr-4 pl-11 text-base outline-none focus:border-ink sm:text-sm"
+          className="h-11 w-full rounded-full border border-isian bg-white pr-4 pl-11 text-base outline-none focus:border-ink sm:text-sm"
         />
       </div>
-      <KotakPesan pesan={q.pesan} />
+      <PesanMengambang pesan={q.pesan} tutup={q.tutupPesan} />
       {q.gagal && !q.data ? (
         <GagalMuat pesan={q.gagal} muat={q.muat} />
       ) : !q.data ? (
@@ -69,18 +69,18 @@ export function KelolaPengguna() {
           <span className="sr-only">Memuat pengguna…</span>
         </div>
       ) : q.data.daftar.length ? (
-        <>
+        <DaftarBerhalaman
+          halaman={cari.halaman}
+          total={Math.ceil(q.data.total / q.data.perHalaman)}
+          onPilih={(halaman) => setCari((c) => ({ ...c, halaman }))}
+          className="scroll-mt-4"
+        >
           <ul className="divide-y divide-line border-y border-line">
             {q.data.daftar.map((u) => (
               <Baris key={u.id} u={u} sendiri={u.username === saya?.username} aksi={q.aksi} />
             ))}
           </ul>
-          <Paginasi
-            halaman={cari.halaman}
-            total={Math.ceil(q.data.total / q.data.perHalaman)}
-            onPilih={(halaman) => setCari((c) => ({ ...c, halaman }))}
-          />
-        </>
+        </DaftarBerhalaman>
       ) : (
         <EmptyState
           judul="Tidak ada pengguna yang cocok"
@@ -101,7 +101,7 @@ function Baris({ u, sendiri, aksi }: { u: Pengguna; sendiri: boolean; aksi: Aksi
   }
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-      <div className="min-w-0 flex-1 basis-64">
+      <div className="min-w-0 flex-1 basis-64 [overflow-wrap:anywhere]">
         <p className="flex flex-wrap items-center gap-1.5">
           <Link href={`/profil/${u.username}`} className="text-sm font-semibold hover:underline">
             {u.nama}

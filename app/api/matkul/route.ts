@@ -1,10 +1,10 @@
 import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { bacaBody, FK, konflik, UNIK } from "@/lib/api";
+import { bacaBody, FK, idAngka, konflik, UNIK } from "@/lib/api";
 import { penggunaSaatIni, wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { escapeLike } from "@/lib/pencarian";
-import { SKEMA, slugify } from "@/lib/validasi";
+import { SKEMA, slugify, tanpaNul } from "@/lib/validasi";
 
 const { mataKuliah: m, catatan: c } = schema;
 
@@ -14,13 +14,13 @@ const { mataKuliah: m, catatan: c } = schema;
  */
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const sem = Number(sp.get("semester"));
-  const prodi = sp.get("prodi")?.trim();
-  const q = sp.get("q")?.trim();
+  const sem = idAngka(sp.get("semester") ?? "");
+  const prodi = tanpaNul(sp.get("prodi") ?? "").trim();
+  const q = tanpaNul(sp.get("q") ?? "").trim();
 
   const kondisi: SQL[] = [];
   if ((await penggunaSaatIni())?.peran !== "admin") kondisi.push(eq(m.aktif, true));
-  if (Number.isInteger(sem) && sem > 0) kondisi.push(eq(m.semester, sem));
+  if (sem) kondisi.push(eq(m.semester, sem));
   if (prodi) kondisi.push(eq(m.prodi, prodi));
   if (q) {
     const pola = `%${escapeLike(q)}%`;

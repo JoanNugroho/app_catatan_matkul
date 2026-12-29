@@ -1,4 +1,4 @@
-import { asc, count, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, ilike, or } from "drizzle-orm";
 import { db, schema } from "./db";
 import { GalatAturan, tidakDitemukan } from "./galat";
 import type { DataAturPengguna } from "./validasi";
@@ -40,6 +40,17 @@ export async function cariPengguna(cari: string, halaman: number) {
 /** Aktif/nonaktifkan akun, beri/cabut peran admin. */
 export async function aturPengguna(adminId: number, username: string, d: Partial<DataAturPengguna>) {
   return (await db()).transaction(async (tx) => {
+    // dua admin yang saling mencabut bersamaan antre di kunci ini, lalu yang kedua sudah bukan admin;
+    // diurutkan id supaya tidak saling mengunci
+    const admin = await tx
+      .select({ id: p.id })
+      .from(p)
+      .where(and(eq(p.peran, "admin"), eq(p.aktif, true)))
+      .orderBy(asc(p.id))
+      .for("update");
+    if (!admin.some((a) => a.id === adminId)) {
+      throw new GalatAturan(403, "Akunmu sudah bukan admin aktif. Muat ulang halaman, atau minta admin lain memulihkannya.");
+    }
     const [row] = await tx.update(p).set(d).where(eq(p.username, username)).returning(KOLOM);
     if (!row) throw tidakDitemukan("Pengguna");
     // selalu ada admin tersisa: yang mengubah tidak bisa mencabut dirinya

@@ -34,7 +34,7 @@ export function KartuCatatan({
         <span className="text-[9px] font-semibold tracking-wider">PERT.</span>
         <span className="text-lg font-extrabold">{catatan.pertemuan}</span>
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-center gap-2">
           {tampilkanMatkul && (
             <span className="text-xs font-semibold" style={{ color: p.dark }}>

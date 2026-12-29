@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { jalurAman, urlDaftar, urlMasuk } from "@/lib/lanjut";
 
 const input =
-  "mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
+  "mt-1.5 h-11 w-full rounded-xl border border-isian bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
 
 const FIELD = {
   nama: { label: "Nama lengkap", type: "text", autoComplete: "name" },
@@ -15,6 +16,19 @@ const FIELD = {
   email: { label: "Email", type: "email", autoComplete: "email" },
   password: { label: "Sandi", type: "password", autoComplete: "current-password" },
 } as const;
+
+/** Tautan ke form satunya, membawa `?lanjut=` yang sedang dipakai. */
+function TautanLain({ daftar, lanjut }: { daftar: boolean; lanjut: string | null }) {
+  return (
+    <Link href={daftar ? urlMasuk(lanjut) : urlDaftar(lanjut)} className="font-semibold text-ink hover:underline">
+      {daftar ? "Masuk" : "Daftar"}
+    </Link>
+  );
+}
+
+function TautanLainBerlanjut({ daftar }: { daftar: boolean }) {
+  return <TautanLain daftar={daftar} lanjut={useSearchParams().get("lanjut")} />;
+}
 
 /** Form registrasi & login; keduanya memanggil /api/auth/<mode>. */
 export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
@@ -26,19 +40,28 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setProses(true);
     const res = await fetch(`/api/auth/${mode}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
-    });
-    const body = await res.json().catch(() => ({}));
+      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) ?? {};
     setProses(false);
-    if (!res.ok) {
-      setGalat({ _: body.pesan ?? "Terjadi kesalahan.", ...body.galat });
+    if (!res?.ok) {
+      setGalat(
+        res
+          ? { _: body.pesan ?? "Terjadi kesalahan.", ...body.galat }
+          : { _: "Koneksi terputus. Periksa internetmu, lalu coba lagi." },
+      );
       return;
     }
-    router.push(daftar ? "/verifikasi" : body.peran === "admin" ? "/admin" : "/");
+    // halaman ini tetap tersimpan setelah ditinggalkan (cacheComponents): sandinya tidak boleh tertinggal
+    form.reset();
+    setGalat({});
+    const lanjut = jalurAman(new URLSearchParams(location.search).get("lanjut"));
+    router.push(daftar ? "/verifikasi" : (lanjut ?? (body.peran === "admin" ? "/admin" : "/")));
     router.refresh();
   }
 
@@ -127,9 +150,9 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
 
       <p className="text-center text-sm text-ink-soft">
         {daftar ? "Sudah punya akun? " : "Belum punya akun? "}
-        <Link href={daftar ? "/masuk" : "/daftar"} className="font-semibold text-ink hover:underline">
-          {daftar ? "Masuk" : "Daftar"}
-        </Link>
+        <Suspense fallback={<TautanLain daftar={daftar} lanjut={null} />}>
+          <TautanLainBerlanjut daftar={daftar} />
+        </Suspense>
       </p>
     </form>
   );

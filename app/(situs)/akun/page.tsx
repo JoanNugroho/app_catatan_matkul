@@ -29,7 +29,7 @@ export default function AkunPage() {
 async function Isi() {
   await connection();
   const u = await penggunaSaatIni();
-  if (!u) return <MasukDulu teks="Masuk untuk mengubah akunmu." />;
+  if (!u) return <MasukDulu lanjut="/akun" teks="Masuk untuk mengubah akunmu." />;
   const [profil, publik] = await Promise.all([profilSaya(u.id), getPengguna(u.username)]);
   return <PengaturanAkun key={u.id} awal={profil} warna={publik!.warna} />;
 }

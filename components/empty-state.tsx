@@ -5,11 +5,13 @@ export function EmptyState({
   teks,
   aksi,
   className = "",
+  tingkat: Judul = "p",
 }: {
   judul: string;
   teks: string;
   aksi?: React.ReactNode;
   className?: string;
+  tingkat?: "p" | "h1";
 }) {
   return (
     <div
@@ -19,8 +21,8 @@ export function EmptyState({
         <Sparkle className="absolute top-0 left-3 size-11" color="#38cbf3" />
         <Sparkle className="absolute right-0 bottom-0 size-7" color="#f3b4bd" />
       </div>
-      <p className="mt-5 font-bold">{judul}</p>
-      <p className="mt-1 max-w-sm text-sm text-ink-soft">{teks}</p>
+      <Judul className="mt-5 font-bold">{judul}</Judul>
+      <p className="mt-1 max-w-sm text-sm text-ink-soft [overflow-wrap:anywhere]">{teks}</p>
       {aksi && <div className="mt-5">{aksi}</div>}
     </div>
   );

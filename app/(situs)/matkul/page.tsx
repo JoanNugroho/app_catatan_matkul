@@ -3,14 +3,15 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Kerangka } from "@/components/kerangka";
 import { MatkulExplorer } from "@/components/matkul-explorer";
-import { semuaMatkul } from "@/lib/kueri";
+import { semesterDari } from "@/lib/cari";
+import { daftarSemester, semuaMatkul } from "@/lib/kueri";
 
 export const metadata: Metadata = {
   title: "Mata Kuliah",
   description: "Semua mata kuliah beserta rak catatannya.",
 };
 
-export default function MatkulPage() {
+export default function MatkulPage({ searchParams }: PageProps<"/matkul">) {
   return (
     <div className="min-h-[70vh] bg-canvas">
       <div className="mx-auto max-w-6xl px-5 pt-12 pb-20">
@@ -23,7 +24,7 @@ export default function MatkulPage() {
         </p>
         <div className="mt-8">
           <Suspense fallback={<DaftarMemuat />}>
-            <DaftarMatkul />
+            <DaftarMatkul searchParams={searchParams} />
           </Suspense>
         </div>
       </div>
@@ -31,9 +32,12 @@ export default function MatkulPage() {
   );
 }
 
-async function DaftarMatkul() {
+async function DaftarMatkul({ searchParams }: Pick<PageProps<"/matkul">, "searchParams">) {
   await connection();
-  return <MatkulExplorer daftar={await semuaMatkul()} />;
+  const [daftar, semester, { semester: diminta }] = await Promise.all([semuaMatkul(), daftarSemester(), searchParams]);
+  const awal = semesterDari(diminta, semester.map((s) => s.nomor));
+  // key: tautan semester lain memulai saringannya dari awal
+  return <MatkulExplorer key={awal ?? "semua"} daftar={daftar} semesterAwal={awal} />;
 }
 
 function DaftarMemuat() {

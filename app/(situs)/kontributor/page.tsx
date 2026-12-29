@@ -74,9 +74,9 @@ async function DaftarKontributor() {
                 <p className="truncate font-bold">{k.nama}</p>
                 <p className="text-sm text-muted">{labelProdi(k)}</p>
               </div>
-              <span className="text-sm font-extrabold text-line">#{i + 1}</span>
+              <span className="text-sm font-extrabold text-muted">#{i + 1}</span>
             </div>
-            <p className="mt-4 line-clamp-2 text-sm text-ink-soft">{k.bio}</p>
+            <p className="mt-4 line-clamp-2 text-sm text-ink-soft [overflow-wrap:anywhere]">{k.bio}</p>
             <p className="mt-3 line-clamp-2 text-xs text-muted">{k.namaMatkul.join(" · ")}</p>
             <div className="relative z-10 mt-auto flex items-end justify-between pt-6">
               <div className="text-sm">

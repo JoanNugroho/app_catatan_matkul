@@ -3,6 +3,8 @@ import { HalamanAdmin, KelolaSemester } from "@/components/panel-admin";
 
 export const metadata: Metadata = { title: "Semester" };
 
+export const instant = false; // lihat Penjaga di app/admin/layout.tsx
+
 export default function AdminKelolaSemesterPage() {
   return (
     <HalamanAdmin judul="Semester" sub="Kelola daftar semester untuk mengelompokkan mata kuliah.">

@@ -9,7 +9,7 @@ import type { AKSI_MODERASI, TipeBerkas } from "@/lib/validasi";
 import { palet, type Warna } from "@/lib/warna";
 import { IsiCatatan } from "./isi-catatan";
 import { GagalMuat, KotakPesan, useData } from "./data-klien";
-import { moderasi, PilStatus, RemahAdmin, type StatusCatatan } from "./panel-admin";
+import { moderasi, PilStatus, RemahAdmin, wajibBeralasan, type StatusCatatan } from "./panel-admin";
 import { PenampilBerkas } from "./penampil-berkas";
 
 type CatatanTinjau = {
@@ -51,6 +51,7 @@ export function TinjauCatatan({ id }: { id: string }) {
         </>
       ) : q.gagal ? (
         <div className="p-3">
+          <h1 className="mb-3 px-3 text-xl font-bold tracking-tight">Catatan tidak bisa dibuka</h1>
           <GagalMuat pesan={q.gagal} muat={q.muat} />
         </div>
       ) : (
@@ -263,11 +264,8 @@ function Keputusan({
                 rows={3}
                 maxLength={300}
                 placeholder="Contoh: fotonya buram, halaman 2 tidak terbaca. Foto ulang lalu unggah lagi."
-                onInput={(e) => {
-                  const t = e.currentTarget;
-                  t.setCustomValidity(t.value.trim() ? "" : "Isi alasannya dulu. Alasan ini dikirim ke kontributor.");
-                }}
-                className="mt-1.5 block w-full rounded-xl border border-line bg-white px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
+                onInput={wajibBeralasan}
+                className="mt-1.5 block w-full rounded-xl border border-isian bg-white px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
               />
               <div className="mt-3 flex justify-end gap-3">
                 <button

@@ -1,5 +1,6 @@
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { evaluasiBadgePengguna } from "./badge";
+import { kunciCatatanTerlihat } from "./catatan";
 import { db, schema, type Db } from "./db";
 import { GalatAturan, tidakDitemukan } from "./galat";
 import { kirimNotifikasi, type NotifikasiBaru } from "./notifikasi";
@@ -67,19 +68,23 @@ export async function catatKeputusan(
 }
 
 /** Tutup semua laporan yang masih terbuka dan beri tahu pelapornya (SKPL-F-17). */
-export async function tutupLaporan(tx: Db, catatan: { id: string; judul: string }, status: "Ditindaklanjuti" | "Ditolak") {
+export async function tutupLaporan(
+  tx: Db,
+  catatan: { id: string; judul: string },
+  status: "Ditindaklanjuti" | "Ditolak",
+  hasil = status === "Ditolak" ? "Admin tidak menemukan pelanggaran." : "Admin sudah menindaklanjutinya.",
+) {
   const rows = await tx
     .update(lap)
     .set({ status })
     .where(and(eq(lap.catatan, catatan.id), eq(lap.status, "Terbuka")))
     .returning({ pelapor: lap.pelapor });
-  const hasil = status === "Ditolak" ? "tidak menemukan pelanggaran" : "sudah menindaklanjutinya";
   await kirimNotifikasi(
     tx,
     rows.map((r) => ({
       pengguna: r.pelapor,
       jenis: "laporan_selesai" as const,
-      pesan: `Laporanmu untuk catatan "${catatan.judul}" selesai ditinjau. Admin ${hasil}.`,
+      pesan: `Laporanmu untuk catatan "${catatan.judul}" selesai ditinjau. ${hasil}`,
       catatan: catatan.id,
     })),
   );
@@ -142,15 +147,11 @@ export async function moderasi(adminId: number, catatanId: string, aksi: AksiMod
 /** Penulis menghapus catatannya sendiri: disembunyikan dari semua orang, barisnya tetap ada (SKPL 7.3). */
 export async function hapusSendiri(penggunaId: number, catatanId: string) {
   await (await db()).transaction(async (tx) => {
-    const [row] = await tx
-      .select({ id: c.id, judul: c.judul, penulis: c.penulis })
-      .from(c)
-      .where(and(eq(c.id, catatanId), ne(c.status, "Dihapus")))
-      .for("update");
-    if (!row) throw tidakDitemukan("Catatan");
+    const row = await kunciCatatanTerlihat(tx, catatanId, penggunaId);
+    if (row.status === "Dihapus") throw tidakDitemukan("Catatan");
     if (row.penulis !== penggunaId) throw new GalatAturan(403, "Kamu hanya bisa menghapus catatanmu sendiri.");
     await tx.update(c).set({ status: "Dihapus", diperbarui: new Date() }).where(eq(c.id, catatanId));
-    await tutupLaporan(tx, row, "Ditindaklanjuti");
+    await tutupLaporan(tx, row, "Ditindaklanjuti", "Catatannya sudah dihapus oleh penulisnya.");
   });
 }
 

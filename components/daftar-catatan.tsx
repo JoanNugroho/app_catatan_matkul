@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
+import { potongHalaman } from "@/lib/cari";
 import type { CatatanRingkas } from "@/lib/kueri";
+import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { KartuCatatan } from "./kartu-catatan";
 import { EmptyState } from "./empty-state";
 
@@ -15,6 +17,8 @@ const URUTAN = {
 export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
   const [q, setQ] = useState("");
   const [urut, setUrut] = useState<keyof typeof URUTAN>("pertemuan");
+
+  const [halaman, setHalaman] = useState(1);
 
   const hasil = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -33,6 +37,7 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
           : b.disukai - a.disukai,
     );
   }, [daftar, q, urut]);
+  const hal = potongHalaman(hasil, halaman);
 
   return (
     <div>
@@ -49,17 +54,23 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
             id="cari-catatan"
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setHalaman(1);
+            }}
             placeholder="Cari judul atau topik"
-            className="h-11 w-full rounded-xl border border-line bg-white pr-3 pl-10 text-sm outline-none placeholder:text-muted focus:border-ink"
+            className="h-11 w-full rounded-xl border border-isian bg-white pr-3 pl-10 text-sm outline-none placeholder:text-muted focus:border-ink"
           />
         </div>
         <label className="flex items-center gap-2 text-sm text-ink-soft">
           <span className="shrink-0">Urutkan</span>
           <select
             value={urut}
-            onChange={(e) => setUrut(e.target.value as keyof typeof URUTAN)}
-            className="h-11 rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-ink"
+            onChange={(e) => {
+              setUrut(e.target.value as keyof typeof URUTAN);
+              setHalaman(1);
+            }}
+            className="h-11 rounded-xl border border-isian bg-white px-3 text-sm font-medium text-ink outline-none focus:border-ink"
           >
             {Object.entries(URUTAN).map(([k, v]) => (
               <option key={k} value={k}>
@@ -71,11 +82,14 @@ export function DaftarCatatan({ daftar }: { daftar: CatatanRingkas[] }) {
       </div>
 
       {hasil.length ? (
-        <div className="mt-5 space-y-3">
-          {hasil.map((c) => (
-            <KartuCatatan key={c.id} catatan={c} />
-          ))}
-        </div>
+        // jarak gulirnya menyisakan tempat untuk isian cari dan urutan di atas daftar
+        <DaftarBerhalaman halaman={hal.halaman} total={hal.total} onPilih={setHalaman} className="mt-5 scroll-mt-40">
+          <div className="space-y-3">
+            {hal.data.map((c) => (
+              <KartuCatatan key={c.id} catatan={c} />
+            ))}
+          </div>
+        </DaftarBerhalaman>
       ) : (
         <EmptyState
           className="mt-5"

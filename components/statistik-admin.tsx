@@ -58,7 +58,7 @@ function Isi({ s }: { s: Statistik }) {
         <Kartu
           label="Catatan masuk"
           n={dalamPeriode.semua}
-          sub={`${angka(total.Disetujui)} sudah tampil`}
+          sub={`${angka(dalamPeriode.Disetujui)} sudah tampil`}
           tren={s.trenHarian}
           kolom="catatanBaru"
         />

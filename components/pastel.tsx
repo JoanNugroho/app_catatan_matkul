@@ -19,10 +19,11 @@ export function Sparkle({
   );
 }
 
-export function gradienPastel(w: Warna, kuat = false) {
+/** `terang` untuk bidang yang langsung ditulisi: teksnya memakai warna `pekat` (NF-09). */
+export function gradienPastel(w: Warna, terang = false) {
   const p = palet(w);
-  return kuat
-    ? `linear-gradient(160deg, ${p.base} 0%, ${p.base} 40%, ${p.light} 135%)`
+  return terang
+    ? `linear-gradient(160deg, ${p.light} 0%, ${p.light} 40%, ${p.soft} 135%)`
     : `linear-gradient(160deg, ${p.base} 0%, ${p.light} 100%)`;
 }
 
@@ -30,14 +31,18 @@ export function gradienPastel(w: Warna, kuat = false) {
 export function PastelDecor({
   warna,
   varian = 0,
+  terang = false,
   sparkle = true,
 }: {
   warna: Warna;
   varian?: number;
+  /** pasangan gradienPastel terang */
+  terang?: boolean;
   /** matikan bila kartu penuh teks, supaya sparkle tidak menimpa tulisan */
   sparkle?: boolean;
 }) {
   const p = palet(warna);
+  const [muda, tua] = terang ? [p.soft, p.base] : [p.light, p.dark];
   const v = varian % 3;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -45,11 +50,11 @@ export function PastelDecor({
         <>
           <span
             className="absolute -top-16 -right-12 size-52 rounded-full opacity-60"
-            style={{ background: p.light }}
+            style={{ background: muda }}
           />
           <span
             className="absolute -bottom-20 -left-14 size-48 rounded-[45%] opacity-40"
-            style={{ background: p.dark }}
+            style={{ background: tua }}
           />
           {sparkle && <Sparkle className="absolute top-[38%] right-6 size-12 opacity-70" />}
           {sparkle && <Sparkle className="absolute top-[30%] right-20 size-5 opacity-60" />}
@@ -59,11 +64,11 @@ export function PastelDecor({
         <>
           <span
             className="absolute -top-10 -right-16 h-56 w-40 rotate-12 rounded-[48%] opacity-70"
-            style={{ background: p.light }}
+            style={{ background: muda }}
           />
           <span
             className="absolute -bottom-24 left-10 size-48 rounded-full opacity-35"
-            style={{ background: p.dark }}
+            style={{ background: tua }}
           />
           {sparkle && <Sparkle className="absolute top-[42%] right-8 size-9 opacity-80" />}
         </>
@@ -72,11 +77,11 @@ export function PastelDecor({
         <>
           <span
             className="absolute -top-12 -right-10 size-56 rounded-[42%] opacity-55"
-            style={{ background: p.light }}
+            style={{ background: muda }}
           />
           <span
             className="absolute -bottom-20 -left-8 h-44 w-64 rounded-[50%] opacity-40"
-            style={{ background: p.dark }}
+            style={{ background: tua }}
           />
           {sparkle && <Sparkle className="absolute top-[34%] right-16 size-6" color={p.dark} />}
           {sparkle && <Sparkle className="absolute top-[46%] right-5 size-10 opacity-75" />}

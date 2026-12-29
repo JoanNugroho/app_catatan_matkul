@@ -84,7 +84,7 @@ export function SampulCatatan({ catatan, className = "" }: { catatan: CatatanRin
         >
           {matkul.kode} · P{catatan.pertemuan}
         </span>
-        <span className="mt-1 line-clamp-3 text-[9px] leading-tight font-bold text-ink">
+        <span className="mt-1 line-clamp-3 text-[9px] leading-tight font-bold text-ink [overflow-wrap:anywhere]">
           {catatan.judul}
         </span>
         <span className="mt-1.5 space-y-1">

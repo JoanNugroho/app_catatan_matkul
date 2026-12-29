@@ -16,7 +16,7 @@ import { daftarTahunAjaran } from "@/lib/unggah";
 
 export const metadata: Metadata = {
   title: "Cari Catatan",
-  description: "Cari catatan kuliah dari judul, isi, tag, atau nama mata kuliahnya.",
+  description: "Cari catatan kuliah dari judul, deskripsi, tag, atau nama mata kuliahnya.",
 };
 
 export default function CariPage({ searchParams }: PageProps<"/cari">) {

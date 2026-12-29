@@ -17,7 +17,7 @@ import { Kerangka } from "@/components/kerangka";
 import { formatAngka, formatTanggal } from "@/lib/format";
 import { db } from "@/lib/db";
 import { ambilLeaderboard } from "@/lib/leaderboard";
-import { catatanTerbaru, catatanTerpopuler, kontributorTeratas } from "@/lib/kueri";
+import { catatanTerbaru, catatanTerpopuler, daftarSemester, kontributorTeratas } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
 export default function Home() {
@@ -29,6 +29,10 @@ export default function Home() {
         <LampuLed />
         <SeksiKomunitas />
         <SeksiCaraKerja />
+        {/* di bawah #cara-kerja: isinya menyusul dari server, jadi tidak boleh menggeser tujuan tautan itu */}
+        <Suspense>
+          <SeksiSemester />
+        </Suspense>
         <SeksiAjakan />
       </div>
     </>
@@ -78,7 +82,7 @@ function SeksiKomunitas() {
           </Suspense>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
           {/* baru masuk */}
           <div className="panel-malam min-w-0 p-6 sm:p-7">
             <div className="flex items-center justify-between">
@@ -131,7 +135,7 @@ async function CatatanUnggulan() {
       <Link
         key={c.id}
         href={`/catatan/${c.id}`}
-        className="kertas-catatan flex h-[270px] flex-col py-6 pr-6 pl-[68px] text-ink"
+        className="kertas-catatan flex h-[270px] flex-col py-6 pr-6 pl-[68px] text-ink [overflow-wrap:anywhere]"
         style={miring(MIRING_UNGGULAN[i])}
       >
         <span aria-hidden className="selotip" />
@@ -152,7 +156,7 @@ async function CatatanUnggulan() {
             <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
             <span className="truncate">{u.nama}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#c2452f]">
+          <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#a6321f]">
             <Heart weight="fill" aria-hidden /> {c.disukai}
           </span>
         </span>
@@ -177,7 +181,7 @@ async function BaruMasuk() {
             >
               <IkonMatkulIcon ikon={m.ikon} size={20} weight="bold" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <Link href={`/catatan/${c.id}`} className="line-clamp-1 font-semibold text-kertas hover:text-lampu">
                 {c.judul}
               </Link>
@@ -230,6 +234,34 @@ async function KontributorTeratas() {
         ))}
       </ol>
     </>
+  );
+}
+
+/* ---------------- Semester ---------------- */
+
+/** Jalan pintas ke mata kuliah per semester (SKPL-F-09, UI-01). */
+async function SeksiSemester() {
+  await connection();
+  const semester = await daftarSemester();
+  if (!semester.length) return null;
+  return (
+    <section id="semester" className="relative border-t border-kertas/10 py-20 sm:py-28">
+      <div className="mx-auto max-w-6xl px-5">
+        <JudulSeksi label="Rak per semester" judul="Kamu semester berapa?" sub="Langsung ke mata kuliah di semestermu." />
+        <ul className="mt-10 flex flex-wrap justify-center gap-x-4 gap-y-5">
+          {semester.map((s) => (
+            <li key={s.nomor}>
+              <Link
+                href={`/matkul?semester=${s.nomor}`}
+                className="label-kertas label-nav inline-flex h-11 items-center px-5 text-sm font-bold"
+              >
+                Semester {s.nomor}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 

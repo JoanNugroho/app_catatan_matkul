@@ -6,7 +6,7 @@ import { cocokSandi, hashSandi } from "./sandi";
 import { hashToken } from "./sesi";
 import type { DataProfil } from "./validasi";
 
-const { pengguna: p, sesi: s, fotoProfil: f } = schema;
+const { pengguna: p, sesi: s, fotoProfil: f, tokenEmail: t } = schema;
 
 export const MAKS_FOTO = 2 * 1024 * 1024;
 
@@ -34,7 +34,7 @@ export async function ubahProfil(id: number, d: Partial<DataProfil>) {
   return profilSaya(id);
 }
 
-/** Perangkat yang dipakai tetap masuk, yang lain dikeluarkan. */
+/** Perangkat yang dipakai tetap masuk, yang lain dikeluarkan, dan tautan reset lama dimatikan. */
 export async function gantiSandi(id: number, tokenIni: string, sandiLama: string, sandiBaru: string) {
   const conn = await db();
   const [u] = await conn.select({ sandiHash: p.sandiHash }).from(p).where(eq(p.id, id));
@@ -45,6 +45,8 @@ export async function gantiSandi(id: number, tokenIni: string, sandiLama: string
   await conn.transaction(async (tx) => {
     await tx.update(p).set({ sandiHash }).where(eq(p.id, id));
     await tx.delete(s).where(and(eq(s.pengguna, id), ne(s.tokenHash, hashToken(tokenIni))));
+    // tautan reset yang diminta sebelumnya tidak boleh menimpa sandi baru ini
+    await tx.delete(t).where(and(eq(t.pengguna, id), eq(t.jenis, "reset")));
   });
 }
 

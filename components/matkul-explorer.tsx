@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react/dist/ssr";
 import { urlCari } from "@/lib/cari";
 import type { CatatanRingkas, MatkulDenganJumlah } from "@/lib/kueri";
@@ -20,13 +20,32 @@ type HasilCari = {
   })[];
 };
 
-export function MatkulExplorer({ daftar }: { daftar: MatkulDenganJumlah[] }) {
+export function MatkulExplorer({
+  daftar,
+  semesterAwal,
+}: {
+  daftar: MatkulDenganJumlah[];
+  /** Dari `?semester=`, mis. tautan di beranda. */
+  semesterAwal: number | null;
+}) {
   const [q, setQ] = useState("");
-  const [sem, setSem] = useState<number | null>(null);
+  const [sem, setSem] = useState(semesterAwal);
   const [hasil, setHasil] = useState<HasilCari | null>(null);
 
+  // halaman yang disimpan cacheComponents: tautan semester yang sama harus menyaring semester itu lagi
+  useLayoutEffect(
+    () => () => {
+      if (semesterAwal !== null) setSem(semesterAwal);
+    },
+    [semesterAwal],
+  );
+
   const kata = q.trim().toLowerCase();
-  const semester = useMemo(() => [...new Set(daftar.map((m) => m.semester))].sort((a, b) => a - b), [daftar]);
+  // semester yang ditautkan bisa belum punya matkul; chipnya tetap ada supaya terlihat apa yang disaring
+  const semester = useMemo(
+    () => [...new Set([...daftar.map((m) => m.semester), ...(semesterAwal === null ? [] : [semesterAwal])])].sort((a, b) => a - b),
+    [daftar, semesterAwal],
+  );
 
   const matkul = useMemo(
     () =>
@@ -88,7 +107,7 @@ export function MatkulExplorer({ daftar }: { daftar: MatkulDenganJumlah[] }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="mis. normalisasi, kalkulus, TI407"
-            className="h-12 w-full rounded-xl border border-line bg-white pr-10 pl-11 text-sm shadow-[0_1px_2px_rgba(0,0,0,.04)] outline-none placeholder:text-muted focus:border-ink"
+            className="h-12 w-full rounded-xl border border-isian bg-white pr-10 pl-11 text-sm shadow-[0_1px_2px_rgba(0,0,0,.04)] outline-none placeholder:text-muted focus:border-ink"
           />
           {q && (
             <button
@@ -172,11 +191,8 @@ export function MatkulExplorer({ daftar }: { daftar: MatkulDenganJumlah[] }) {
 
       {matkul.length > 0 && (
         <>
-          {kata && (
-            <h2 className="mt-10 text-sm font-semibold text-ink-soft">
-              Mata kuliah
-            </h2>
-          )}
+          {/* tanpa pencarian judulnya hanya untuk pembaca layar, supaya kartu tidak meloncat dari h1 ke h3 */}
+          <h2 className={kata ? "mt-10 text-sm font-semibold text-ink-soft" : "sr-only"}>Mata kuliah</h2>
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {matkul.map((m, i) => (
               <MatkulCard
