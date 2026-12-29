@@ -300,7 +300,7 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 - **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`, lalu buka tautan verifikasinya; setelah itu akunnya berperan admin. Panel di `/admin`.
 - **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`.
 - **Halaman publik**: pakai fungsi di `lib/kueri.ts`; `lib/data.ts` hanya berisi tipe dan data awal untuk seed. Panggil setelah `await connection()`, di komponen yang dibungkus `<Suspense>` atau halaman yang punya `loading.tsx`, supaya database tidak dibaca saat build. Hanya catatan Disetujui yang keluar, dan email tidak pernah ikut.
-- **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
+- **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `rating`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
 - **Tes**: `npm test`. Tes aturan memakai PGlite di memori lewat `lib/uji/db.mjs`.
 
 Semua metode tulis (POST, PUT, PATCH, DELETE) menolak permintaan dari situs lain dengan 403 (NF-13, `tolakLintasSitus` di `lib/api.ts`); panggil di baris pertama handler baru yang tidak memakai `bacaBody`/`bacaBodyParsial`.
