@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { balas } from "@/lib/api";
+import { balas, tolakLintasSitus } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { buatKunciBerkas, hapusBerkas, simpanBerkas, validasiDanProsesBerkas } from "@/lib/berkas";
 import { pastikanMatkulAktif, pastikanTerverifikasi, simpanCatatanBaru } from "@/lib/catatan";
@@ -77,6 +77,8 @@ export async function GET(req: NextRequest) {
  * Hanya multipart/form-data: berkas PDF/JPG/PNG ≤ 10 MB + metadata wajib + pernyataan karya sendiri.
  */
 export async function POST(req: Request) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const u = await wajibLogin();
   return u instanceof Response ? u : balas(() => unggah(req, u.id));
 }

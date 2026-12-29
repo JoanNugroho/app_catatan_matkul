@@ -1,6 +1,6 @@
 import { and, count, eq } from "drizzle-orm";
 import { after } from "next/server";
-import { balas, tidakAda } from "@/lib/api";
+import { balas, tidakAda, tolakLintasSitus } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import {
   buatKunciBerkas,
@@ -87,6 +87,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]">)
  * Keputusan moderasi lewat /api/catatan/[id]/moderasi.
  */
 export async function PATCH(req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const u = await wajibLogin();
   if (u instanceof Response) return u;
   const { id } = await ctx.params;
@@ -315,7 +317,9 @@ function statusSetelahDiganti(status: (typeof STATUS_CATATAN)[number]) {
 const statusBerubah = () => new GalatAturan(409, "Status catatan baru saja berubah. Muat ulang lalu coba lagi.");
 
 /** Penulis menghapus catatannya sendiri. Admin memakai /api/catatan/[id]/moderasi karena wajib beralasan. */
-export async function DELETE(_req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
+export async function DELETE(req: Request, ctx: RouteContext<"/api/catatan/[id]">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const u = await wajibLogin();
   if (u instanceof Response) return u;
   after(emailkanNotifikasi);

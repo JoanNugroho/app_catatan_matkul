@@ -303,6 +303,8 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 - **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
 - **Tes**: `npm test`. Tes aturan memakai PGlite di memori lewat `lib/uji/db.mjs`.
 
+Semua metode tulis (POST, PUT, PATCH, DELETE) menolak permintaan dari situs lain dengan 403 (NF-13, `tolakLintasSitus` di `lib/api.ts`); panggil di baris pertama handler baru yang tidak memakai `bacaBody`/`bacaBodyParsial`.
+
 | Endpoint | Metode | Akses |
 | --- | --- | --- |
 | `/api/auth/daftar`, `/api/auth/masuk`, `/api/auth/keluar` | POST | publik |

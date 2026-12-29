@@ -1,6 +1,6 @@
 import { and, count, eq } from "drizzle-orm";
 import { after } from "next/server";
-import { balas, tidakAda } from "@/lib/api";
+import { balas, tidakAda, tolakLintasSitus } from "@/lib/api";
 import { penggunaSaatIni, wajibLogin } from "@/lib/auth";
 import { bolehLihat } from "@/lib/catatan";
 import { db, schema } from "@/lib/db";
@@ -42,7 +42,9 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catatan/[id]/ra
  * Beri rating "Bermanfaat" (SKPL-F-14, AB-06, AB-07).
  * Maksimal 1 rating per pengguna per catatan, dan tidak boleh menilai catatan sendiri.
  */
-export async function POST(_req: Request, ctx: RouteContext<"/api/catatan/[id]/rating">) {
+export async function POST(req: Request, ctx: RouteContext<"/api/catatan/[id]/rating">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const u = await wajibLogin();
   if (u instanceof Response) return u;
 
@@ -55,7 +57,9 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/catatan/[id]/r
 }
 
 /** Batalkan rating "Bermanfaat" milik pengguna yang sedang login (SKPL-F-14). */
-export async function DELETE(_req: Request, ctx: RouteContext<"/api/catatan/[id]/rating">) {
+export async function DELETE(req: Request, ctx: RouteContext<"/api/catatan/[id]/rating">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const u = await wajibLogin();
   if (u instanceof Response) return u;
 

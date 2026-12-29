@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { bacaBodyParsial, konflik, masihDipakai, tidakAda } from "@/lib/api";
+import { bacaBodyParsial, konflik, masihDipakai, tidakAda, tolakLintasSitus } from "@/lib/api";
 import { wajibAdmin } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { SKEMA } from "@/lib/validasi";
@@ -18,7 +18,9 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/semester/[nomo
   return row ? Response.json(row) : tidakAda();
 }
 
-export async function DELETE(_req: Request, ctx: RouteContext<"/api/semester/[nomor]">) {
+export async function DELETE(req: Request, ctx: RouteContext<"/api/semester/[nomor]">) {
+  const tolak = tolakLintasSitus(req);
+  if (tolak) return tolak;
   const admin = await wajibAdmin();
   if (admin instanceof Response) return admin;
   const nomor = Number((await ctx.params).nomor);
