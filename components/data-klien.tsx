@@ -104,25 +104,65 @@ export function KotakPesan({ pesan }: { pesan: Pesan }) {
   );
 }
 
+/** Hanya satu pesan mengambang sekaligus: yang baru muncul menutup yang lain. */
+const PESAN_TAMPIL = "pesan:tampil";
+
 /**
  * Hasil aksi di panel admin: menempel di bawah layar supaya terlihat di posisi gulir mana pun.
- * Wadahnya selalu ada supaya isinya dibacakan pembaca layar.
+ * Pesan sukses hilang sendiri, pesan galat tetap sampai ditutup.
  */
 export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => void }) {
+  const [disorot, setDisorot] = useState(false);
+  const [difokus, setDifokus] = useState(false);
+  // kotak yang ditutup tidak sempat mengirim pointerleave/blur
+  if (!pesan && (disorot || difokus)) {
+    setDisorot(false);
+    setDifokus(false);
+  }
+  const tahan = disorot || difokus;
+
   // halaman yang disimpan cacheComponents tidak memunculkan lagi pesan lama saat dibuka kembali
   useEffect(() => tutup, [tutup]);
+
+  useEffect(() => {
+    if (!pesan) return;
+    window.dispatchEvent(new CustomEvent(PESAN_TAMPIL, { detail: tutup }));
+    const diganti = (e: Event) => (e as CustomEvent).detail !== tutup && tutup();
+    window.addEventListener(PESAN_TAMPIL, diganti);
+    return () => window.removeEventListener(PESAN_TAMPIL, diganti);
+  }, [pesan, tutup]);
+
+  useEffect(() => {
+    if (!pesan || pesan.galat || tahan) return;
+    const jeda = setTimeout(tutup, 6000);
+    return () => clearTimeout(jeda);
+  }, [pesan, tahan, tutup]);
+
   const Icon = pesan?.galat ? WarningCircle : CheckCircle;
+  // daerah siaran selalu ada supaya isinya dibacakan; yang kosong dikeluarkan dari tata letak
+  const siaran = "min-w-0 flex-1 [overflow-wrap:anywhere] empty:absolute";
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex justify-center lg:left-[272px]">
-      {pesan && (
-        <div
-          data-pesan
-          className={`pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-2xl py-2 pr-2 pl-4 text-sm shadow-lg ${pesan.galat ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"}`}
-        >
-          <Icon size={18} weight="fill" aria-hidden className="mt-1.5 shrink-0" />
-          <p role={pesan.galat ? "alert" : undefined} className="min-w-0 flex-1 py-1.5 [overflow-wrap:anywhere]">
-            {pesan.teks}
-          </p>
+    <div className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex justify-center lg:left-[272px]">
+      <div
+        data-pesan={pesan ? "" : undefined}
+        onPointerEnter={() => setDisorot(true)}
+        onPointerLeave={() => setDisorot(false)}
+        onFocus={() => setDifokus(true)}
+        onBlur={() => setDifokus(false)}
+        className={
+          pesan
+            ? `pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-2xl py-2 pr-2 pl-4 text-sm shadow-lg ${pesan.galat ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"}`
+            : undefined
+        }
+      >
+        {pesan && <Icon size={18} weight="fill" aria-hidden className="mt-1.5 shrink-0" />}
+        <div role="status" className={siaran}>
+          {pesan && !pesan.galat && <p className="py-1.5">{pesan.teks}</p>}
+        </div>
+        <div role="alert" className={siaran}>
+          {pesan?.galat && <p className="py-1.5">{pesan.teks}</p>}
+        </div>
+        {pesan && (
           <button
             type="button"
             onClick={tutup}
@@ -131,8 +171,8 @@ export function PesanMengambang({ pesan, tutup }: { pesan: Pesan; tutup: () => v
           >
             <X size={16} weight="bold" aria-hidden />
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

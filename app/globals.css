@@ -52,6 +52,11 @@ html {
   scroll-behavior: smooth;
 }
 
+/* selama pesan mengambang tampil, gulir ke fokus papan ketik berhenti di atasnya */
+html:has([data-pesan]) {
+  scroll-padding-bottom: 7rem;
+}
+
 body {
   background: #ffffff;
   color: var(--color-ink);

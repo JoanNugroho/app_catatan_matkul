@@ -786,6 +786,35 @@ export function ModerasiCatatan() {
   );
 }
 
+/** Simpan form: galat per isian tinggal di form, galat lain dan keberhasilan lewat pesan mengambang. */
+async function simpanForm(
+  q: { aksi: Aksi; tutupPesan: () => void },
+  setGalat: (g: Galat) => void,
+  kirim: () => Promise<unknown>,
+  ok: string,
+) {
+  setGalat({});
+  q.tutupPesan();
+  try {
+    await kirim();
+  } catch (e) {
+    const { galat } = e as { galat?: Galat };
+    if (!galat) return q.aksi(() => Promise.reject(e), ok);
+    setGalat(galat);
+    return false;
+  }
+  return q.aksi(async () => {}, ok);
+}
+
+function PesanForm({ galat }: { galat: Galat }) {
+  if (!Object.keys(galat).length) return null;
+  return (
+    <p role="alert" className="w-full text-xs font-semibold text-danger">
+      Periksa isian yang ditandai.
+    </p>
+  );
+}
+
 /* ---------------- Mata kuliah ---------------- */
 
 const masukan =
@@ -842,15 +871,12 @@ export function KelolaMatkul() {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(e.currentTarget));
     setProses(true);
-    setGalat({});
-    const ok = await q.aksi(async () => {
-      try {
-        await (edit ? api(`/api/matkul/${edit.slug}`, "PATCH", d) : api("/api/matkul", "POST", d));
-      } catch (err) {
-        setGalat((err as { galat?: Galat }).galat ?? {});
-        throw err;
-      }
-    }, edit ? `${edit.nama} diperbarui.` : "Mata kuliah ditambahkan.");
+    const ok = await simpanForm(
+      q,
+      setGalat,
+      () => (edit ? api(`/api/matkul/${edit.slug}`, "PATCH", d) : api("/api/matkul", "POST", d)),
+      edit ? `${edit.nama} diperbarui.` : "Mata kuliah ditambahkan.",
+    );
     setProses(false);
     if (ok) setForm(null);
   }
@@ -949,7 +975,8 @@ export function KelolaMatkul() {
               />
             </Isian>
           </div>
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
+          <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+            <PesanForm galat={galat} />
             <button type="submit" disabled={proses} className="h-10 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-black disabled:opacity-60">
               {proses ? "Menyimpan…" : edit ? "Simpan perubahan" : "Tambah mata kuliah"}
             </button>
@@ -1021,19 +1048,6 @@ export function KelolaMatkul() {
 
 const kecil = "h-9 rounded-full px-4 text-xs font-semibold transition-colors";
 
-/** `aksi` untuk simpan semester; pesan per isian dari server ditaruh di `setGalat`. */
-const simpanSemester = (aksi: Aksi, setGalat: (g: Galat) => void, kirim: () => Promise<unknown>, ok: string) => {
-  setGalat({});
-  return aksi(async () => {
-    try {
-      await kirim();
-    } catch (e) {
-      setGalat((e as { galat?: Galat }).galat ?? {});
-      throw e;
-    }
-  }, ok);
-};
-
 export function KelolaSemester() {
   const q = useData<Semester[]>("/api/semester");
   const [tambah, setTambah] = useState(false);
@@ -1078,7 +1092,7 @@ export function KelolaSemester() {
           onSubmit={async (e) => {
             e.preventDefault();
             const d = Object.fromEntries(new FormData(e.currentTarget));
-            const ok = await simpanSemester(q.aksi, setGalat, () => api("/api/semester", "POST", d), "Semester ditambahkan.");
+            const ok = await simpanForm(q, setGalat, () => api("/api/semester", "POST", d), "Semester ditambahkan.");
             if (ok) setTambah(false);
           }}
         >
@@ -1087,6 +1101,7 @@ export function KelolaSemester() {
           <button type="submit" className={`${kecil} mt-[26px] h-10 bg-ink px-5 text-white hover:bg-black`}>
             Simpan
           </button>
+          <PesanForm galat={galat} />
         </form>
       )}
 
@@ -1095,13 +1110,13 @@ export function KelolaSemester() {
       ) : !q.data ? (
         <Memuat />
       ) : (
-        q.data.map((s) => <BarisSemester key={s.nomor} s={s} aksi={q.aksi} />)
+        q.data.map((s) => <BarisSemester key={s.nomor} s={s} q={q} />)
       )}
     </Bagian>
   );
 }
 
-function BarisSemester({ s, aksi }: { s: Semester; aksi: Aksi }) {
+function BarisSemester({ s, q }: { s: Semester; q: { aksi: Aksi; tutupPesan: () => void } }) {
   const [galat, setGalat] = useState<Galat>({});
   const galatId = useId();
   return (
@@ -1111,7 +1126,7 @@ function BarisSemester({ s, aksi }: { s: Semester; aksi: Aksi }) {
         onSubmit={(e) => {
           e.preventDefault();
           const nama = new FormData(e.currentTarget).get("nama");
-          simpanSemester(aksi, setGalat, () => api(`/api/semester/${s.nomor}`, "PATCH", { nama }), `Nama semester ${s.nomor} disimpan.`);
+          simpanForm(q, setGalat, () => api(`/api/semester/${s.nomor}`, "PATCH", { nama }), `Nama semester ${s.nomor} disimpan.`);
         }}
       >
         <input
@@ -1133,12 +1148,13 @@ function BarisSemester({ s, aksi }: { s: Semester; aksi: Aksi }) {
             type="button"
             disabled={s.jumlahMatkul > 0}
             title={s.jumlahMatkul > 0 ? "Pindahkan atau hapus mata kuliahnya dulu" : undefined}
-            onClick={() => confirm(`Hapus ${s.nama}?`) && aksi(() => api(`/api/semester/${s.nomor}`, "DELETE"), `${s.nama} dihapus.`)}
+            onClick={() => confirm(`Hapus ${s.nama}?`) && q.aksi(() => api(`/api/semester/${s.nomor}`, "DELETE"), `${s.nama} dihapus.`)}
             className={`${kecil} text-danger hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-40`}
           >
             Hapus
           </button>
         </span>
+        <PesanForm galat={galat} />
         {galat.nama && (
           <p id={galatId} className="w-full text-xs text-danger">
             {galat.nama}
