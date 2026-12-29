@@ -5,6 +5,7 @@ import Image from "next/image";
 import Form from "next/form";
 import { usePathname, useRouter } from "next/navigation";
 import { sfx } from "@/lib/suara";
+import { AKUN_UBAH } from "./data-klien";
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Bell,
@@ -26,6 +27,23 @@ const LINKS = [
 ];
 
 type Saya = { username: string; nama: string; peran: string; emailTerverifikasi: boolean } | null;
+
+const MENU_AKUN = [
+  { href: "/catatan-saya", label: "Catatan saya", Icon: Notebook },
+  { href: "/notifikasi", label: "Notifikasi", Icon: Bell },
+  { href: "/akun", label: "Pengaturan akun", Icon: GearSix },
+];
+
+/** Jumlah notifikasi yang belum dibaca. */
+function Jumlah({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <span className="ml-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-[#c43a28] px-1.5 font-sans text-[11px] leading-none font-bold text-white tabular-nums">
+      <span aria-hidden>{n > 99 ? "99+" : n}</span>
+      <span className="sr-only">{n} notifikasi belum dibaca</span>
+    </span>
+  );
+}
 
 /** Logo teks, dipakai juga di footer & panel admin (latar terang). */
 export function Logo({ terang = false }: { terang?: boolean }) {
@@ -148,6 +166,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const [menuAkun, setMenuAkun] = useState(false);
   const [saya, setSaya] = useState<Saya>(null);
+  const [belumDibaca, setBelumDibaca] = useState(0);
   const akunRef = useRef<HTMLDivElement>(null);
 
   const beranda = pathname === "/";
@@ -162,9 +181,20 @@ function IsiNavbar({ pathname }: { pathname: string }) {
 
   // dicek ulang tiap pindah halaman supaya ikut berubah setelah masuk/keluar
   useEffect(() => {
-    fetch("/api/auth/saya")
-      .then((r) => r.json())
-      .then(setSaya, () => setSaya(null));
+    let batal = false;
+    async function muat() {
+      const u: Saya = await fetch("/api/auth/saya").then((r) => r.json(), () => null);
+      const n = u ? await fetch("/api/notifikasi").then((r) => (r.ok ? r.json() : null), () => null) : null;
+      if (batal) return;
+      setSaya(u);
+      setBelumDibaca(n?.belumDibaca ?? 0);
+    }
+    muat().catch(() => {});
+    window.addEventListener(AKUN_UBAH, muat);
+    return () => {
+      batal = true;
+      window.removeEventListener(AKUN_UBAH, muat);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -266,6 +296,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                         className="kartu inline-flex items-center gap-1.5"
                       >
                         <UserCircle size={16} aria-hidden /> {namaDepan}
+                        <Jumlah n={belumDibaca} />
                         <CaretDown size={11} weight="bold" aria-hidden />
                       </button>
                       {menuAkun && (
@@ -283,6 +314,17 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                           >
                             <UserCircle aria-hidden /> Profil saya
                           </Link>
+                          {MENU_AKUN.map(({ href, label, Icon }) => (
+                            <Link
+                              key={href}
+                              role="menuitem"
+                              href={href}
+                              className="flex items-center gap-2 px-3 py-2 hover:bg-kertas/10"
+                            >
+                              <Icon aria-hidden /> {label}
+                              {href === "/notifikasi" && <Jumlah n={belumDibaca} />}
+                            </Link>
+                          ))}
                           {saya.peran === "admin" && (
                             <Link
                               role="menuitem"
@@ -335,6 +377,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
               <List size={18} aria-hidden />
             )}
             {open ? "Tutup" : "Menu"}
+            {!open && <Jumlah n={belumDibaca} />}
           </button>
         </div>
 
@@ -380,6 +423,17 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                 >
                   Profil saya ({saya.nama})
                 </Link>
+                {MENU_AKUN.map(({ href, label }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center gap-2 text-lg text-kertas"
+                  >
+                    {label}
+                    {href === "/notifikasi" && <Jumlah n={belumDibaca} />}
+                  </Link>
+                ))}
                 {saya.peran === "admin" && (
                   <Link
                     href="/admin"
@@ -409,7 +463,16 @@ function IsiNavbar({ pathname }: { pathname: string }) {
           </div>
         </nav>
       </header>
-      {beranda && <DindingCatatan saya={saya} />}
+      {/* pengingat (SKPL-F-02); di beranda tidak menutupi video, dan dua halaman ini sudah membahasnya sendiri */}
+      {saya && !saya.emailTerverifikasi && !beranda && !aktif("/verifikasi") && !aktif("/kirim") && (
+        <p className="bg-[#fdf0dc] px-5 py-2.5 text-center text-sm text-[#6b4409]">
+          Emailmu belum terverifikasi, jadi kamu belum bisa mengunggah catatan.{" "}
+          <Link href="/verifikasi" className="font-semibold whitespace-nowrap underline underline-offset-2">
+            Verifikasi sekarang
+          </Link>
+        </p>
+      )}
+      {beranda && <DindingCatatan saya={saya} belumDibaca={belumDibaca} />}
     </>
   );
 }
@@ -469,7 +532,7 @@ const posisi = (t: Tempel) =>
     "--hadap": `${t.hadap}deg`,
   }) as CSSProperties;
 
-function DindingCatatan({ saya }: { saya: Saya }) {
+function DindingCatatan({ saya, belumDibaca }: { saya: Saya; belumDibaca: number }) {
   const akun: Tempel = saya
     ? {
         ...AKUN,
@@ -491,6 +554,7 @@ function DindingCatatan({ saya }: { saya: Saya }) {
               <span aria-hidden className="paku-payung" />
               <Link href={t.href} className="tempel-kertas">
                 {t.label}
+                {t === akun && <Jumlah n={belumDibaca} />}
               </Link>
             </li>
           ))}
