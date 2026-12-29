@@ -521,8 +521,22 @@ export function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; 
   );
 }
 
+function TautanCatatan({ id, judul, label }: { id: string; judul: string; label: string }) {
+  return (
+    <Link
+      href={`/admin/catatan/${id}`}
+      aria-label={`${label} ${judul}`}
+      className="grid h-7 place-items-center rounded-full bg-ink px-3 text-[11px] font-semibold text-white transition-colors hover:bg-black"
+    >
+      {label}
+    </Link>
+  );
+}
+
 function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
   const { catatan, laporan, terbuka } = g;
+  // sama dengan aturan moderasi: hanya catatan yang tampil (atau sudah disembunyikan) yang bisa disembunyikan
+  const bisaSembunyi = catatan.status === "Disetujui" || catatan.status === "Disembunyikan";
   const tangani = (a: (typeof AKSI_LAPORAN)[number], ok: string) => (alasan: string) =>
     aksi(() => api(`/api/catatan/${catatan.id}/laporan`, "POST", { aksi: a, alasan }), ok);
   return (
@@ -534,12 +548,17 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
       ikon={<NoteBlank size={18} weight="bold" aria-hidden />}
       isiJudul={catatan.judul}
       isiSub={terbuka ? `${terbuka} belum ditangani` : "Sudah ditangani"}
-      kaki={<PilStatus status={catatan.status} awalan="Catatan " />}
+      kaki={
+        <>
+          <PilStatus status={catatan.status} awalan="Catatan " />
+          <TautanCatatan id={catatan.id} judul={catatan.judul} label="Lihat" />
+        </>
+      }
       menu={[
         { label: "Tolak laporan", nonaktif: !terbuka, jalankan: tangani("tolak", "Laporan ditolak, catatan tetap tampil.") },
         {
           label: catatan.status === "Disembunyikan" ? "Tetap sembunyikan" : "Sembunyikan catatan",
-          nonaktif: !terbuka,
+          nonaktif: !terbuka || !bisaSembunyi,
           butuhAlasan: true,
           jalankan: tangani("sembunyikan", "Catatan disembunyikan dan laporan ditindaklanjuti."),
         },
@@ -552,14 +571,29 @@ function KartuLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
         },
       ]}
     >
-      <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto border-t border-line pt-2 text-xs leading-relaxed text-ink-soft">
-        {laporan.map((l) => (
-          <li key={l.id}>
-            <span className="font-semibold text-ink">{LABEL_KATEGORI[l.kategori]}</span> · {l.pelapor.nama} · {l.status}
-            {l.keterangan && <span className="block">“{l.keterangan}”</span>}
-          </li>
-        ))}
-      </ul>
+      {terbuka > 0 && (catatan.status === "Menunggu" || catatan.status === "Ditolak") && (
+        <p className="mt-2 text-xs leading-relaxed text-ink">
+          Catatan ini sedang tidak tampil, jadi tidak perlu disembunyikan.{" "}
+          <Link href={`/admin/catatan/${catatan.id}`} className="font-semibold underline underline-offset-2">
+            {catatan.status === "Menunggu" ? "Tinjau catatannya" : "Lihat tinjauannya"}
+          </Link>
+        </p>
+      )}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={`Daftar laporan untuk ${catatan.judul}`}
+        className="mt-2 max-h-48 overflow-y-auto border-t border-line pt-2 focus-visible:-outline-offset-2!"
+      >
+        <ul className="space-y-2 text-xs leading-relaxed text-ink-soft">
+          {laporan.map((l) => (
+            <li key={l.id}>
+              <span className="font-semibold text-ink">{LABEL_KATEGORI[l.kategori]}</span> · {l.pelapor.nama} · {l.status}
+              {l.keterangan && <span className="block">“{l.keterangan}”</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
     </KartuPastel>
   );
 }
@@ -585,13 +619,7 @@ function KartuCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
       kaki={
         <>
           <PilStatus status={c.status} />
-          <Link
-            href={`/admin/catatan/${c.id}`}
-            aria-label={`${c.status === "Menunggu" ? "Tinjau" : "Lihat"} ${c.judul}`}
-            className="grid h-7 place-items-center rounded-full bg-ink px-3 text-[11px] font-semibold text-white transition-colors hover:bg-black"
-          >
-            {c.status === "Menunggu" ? "Tinjau" : "Lihat"}
-          </Link>
+          <TautanCatatan id={c.id} judul={c.judul} label={c.status === "Menunggu" ? "Tinjau" : "Lihat"} />
         </>
       }
       menu={[
