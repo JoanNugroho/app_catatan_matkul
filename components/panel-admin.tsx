@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowSquareOut,
   Books,
@@ -17,7 +17,6 @@ import {
   Plus,
   SignOut,
   SquaresFour,
-  WarningCircle,
   XCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import type { IkonMatkul, MataKuliah } from "@/lib/data";
@@ -27,6 +26,7 @@ import { Avatar } from "./avatar";
 import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
 import { Logo } from "./navbar";
+import { api, GagalMuat, KotakPesan, UBAH, useData, type Aksi, type Galat } from "./data-klien";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
 type Semester = { nomor: number; nama: string; jumlahMatkul: number };
@@ -55,71 +55,6 @@ type GrupLaporan = {
   terbuka: number;
   laporan: Laporan[];
 };
-type Galat = Record<string, string>;
-type Pesan = { teks: string; galat: boolean } | null;
-type Aksi = (fn: () => Promise<unknown>, ok: string) => Promise<boolean>;
-
-/* ---------------- data ---------------- */
-
-// semua daftar di dashboard memuat ulang saat event ini dikirim (setelah aksi apa pun)
-const UBAH = "admin:ubah";
-
-/** fetch JSON; Error membawa pesan API plus `galat` per field bila ada. */
-async function api(url: string, method = "GET", body?: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: body ? { "content-type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  }).catch(() => {
-    throw new Error("Koneksi terputus. Periksa internetmu, lalu coba lagi.");
-  });
-  const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) {
-    const galat: Galat | undefined = data?.galat;
-    const teks = galat
-      ? "Periksa isian yang ditandai."
-      : res.status === 401
-        ? "Sesimu sudah berakhir. Masuk lagi di tab baru, lalu coba lagi."
-        : (data?.pesan ?? `Gagal (${res.status}). Coba lagi.`);
-    throw Object.assign(new Error(teks), { galat, status: res.status });
-  }
-  return data;
-}
-
-export function useData<T>(url: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [gagal, setGagal] = useState("");
-  const [pesan, setPesan] = useState<Pesan>(null);
-  const muat = useCallback(
-    () =>
-      api(url).then(
-        (d) => {
-          setData(d);
-          setGagal("");
-        },
-        (e: Error) => setGagal(e.message),
-      ),
-    [url],
-  );
-  useEffect(() => {
-    muat();
-    window.addEventListener(UBAH, muat);
-    return () => window.removeEventListener(UBAH, muat);
-  }, [muat]);
-  const aksi: Aksi = async (fn, ok) => {
-    setPesan(null);
-    try {
-      await fn();
-      window.dispatchEvent(new Event(UBAH));
-      setPesan({ teks: ok, galat: false });
-      return true;
-    } catch (e) {
-      setPesan({ teks: (e as Error).message, galat: true });
-      return false;
-    }
-  };
-  return { data, gagal, pesan, aksi, muat };
-}
 
 /* ---------------- warna ---------------- */
 
@@ -381,32 +316,6 @@ function Chips<T extends string>({
           {o.l}
         </button>
       ))}
-    </div>
-  );
-}
-
-export function KotakPesan({ pesan }: { pesan: Pesan }) {
-  if (!pesan) return null;
-  const Icon = pesan.galat ? WarningCircle : CheckCircle;
-  return (
-    <p
-      role={pesan.galat ? "alert" : "status"}
-      className={`mb-5 flex items-start gap-2 rounded-2xl px-4 py-3 text-sm ${pesan.galat ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"}`}
-    >
-      <Icon size={18} weight="fill" aria-hidden className="mt-px shrink-0" />
-      {pesan.teks}
-    </p>
-  );
-}
-
-export function GagalMuat({ pesan, muat }: { pesan: string; muat: () => unknown }) {
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
-      <WarningCircle size={18} weight="fill" aria-hidden />
-      Gagal memuat: {pesan}
-      <button type="button" onClick={() => muat()} className="ml-auto h-8 rounded-full bg-white px-3 text-xs font-semibold text-ink">
-        Coba lagi
-      </button>
     </div>
   );
 }
