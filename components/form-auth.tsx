@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { jalurAman } from "@/lib/lanjut";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { jalurAman, urlDaftar, urlMasuk } from "@/lib/lanjut";
 
 const input =
   "mt-1.5 h-11 w-full rounded-xl border border-isian bg-white px-3.5 text-sm outline-none placeholder:text-muted focus:border-ink aria-[invalid=true]:border-[#e5483b]";
@@ -16,6 +16,19 @@ const FIELD = {
   email: { label: "Email", type: "email", autoComplete: "email" },
   password: { label: "Sandi", type: "password", autoComplete: "current-password" },
 } as const;
+
+/** Tautan ke form satunya, membawa `?lanjut=` yang sedang dipakai. */
+function TautanLain({ daftar, lanjut }: { daftar: boolean; lanjut: string | null }) {
+  return (
+    <Link href={daftar ? urlMasuk(lanjut) : urlDaftar(lanjut)} className="font-semibold text-ink hover:underline">
+      {daftar ? "Masuk" : "Daftar"}
+    </Link>
+  );
+}
+
+function TautanLainBerlanjut({ daftar }: { daftar: boolean }) {
+  return <TautanLain daftar={daftar} lanjut={useSearchParams().get("lanjut")} />;
+}
 
 /** Form registrasi & login; keduanya memanggil /api/auth/<mode>. */
 export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
@@ -137,9 +150,9 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
 
       <p className="text-center text-sm text-ink-soft">
         {daftar ? "Sudah punya akun? " : "Belum punya akun? "}
-        <Link href={daftar ? "/masuk" : "/daftar"} className="font-semibold text-ink hover:underline">
-          {daftar ? "Masuk" : "Daftar"}
-        </Link>
+        <Suspense fallback={<TautanLain daftar={daftar} lanjut={null} />}>
+          <TautanLainBerlanjut daftar={daftar} />
+        </Suspense>
       </p>
     </form>
   );

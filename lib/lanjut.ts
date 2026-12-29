@@ -6,7 +6,10 @@ export function jalurAman(s: string | null | undefined): string | null {
   return new URL(s, "http://situs.invalid").pathname.startsWith("//") ? null : s;
 }
 
-export function urlMasuk(lanjut?: string): string {
+function denganLanjut(halaman: string, lanjut: string | null | undefined): string {
   const jalur = jalurAman(lanjut);
-  return jalur ? `/masuk?lanjut=${encodeURIComponent(jalur)}` : "/masuk";
+  return jalur ? `${halaman}?lanjut=${encodeURIComponent(jalur)}` : halaman;
 }
+
+export const urlMasuk = (lanjut?: string | null) => denganLanjut("/masuk", lanjut);
+export const urlDaftar = (lanjut?: string | null) => denganLanjut("/daftar", lanjut);
