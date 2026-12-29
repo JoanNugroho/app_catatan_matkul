@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, getTableColumns, inArray, ne, or, sql, sum, type SQL } from "drizzle-orm";
 import type { Catatan, MataKuliah, Pengguna } from "./data";
 import { db, schema } from "./db";
+import { DAFTAR_BADGE, daftarBadgePengguna, hitungCapaianPengguna, tentukanBadgeLayak } from "./badge";
 import { urlFoto } from "./format";
 import type { TipeBerkas } from "./validasi";
 
@@ -228,6 +229,29 @@ export async function statistikPengguna(username: string) {
     .where(and(eq(p.username, username), TAMPIL));
   return keStat(row);
 }
+
+/**
+ * Semua badge beserta capaiannya (SKPL-F-22). Yang targetnya sudah tercapai dianggap didapat walau
+ * pemberiannya di database baru jalan saat catatan berikutnya dimoderasi.
+ */
+export async function badgeProfil(username: string) {
+  const conn = await db();
+  const [u] = await conn.select({ id: p.id }).from(p).where(eq(p.username, username));
+  if (!u) return [];
+  const [punya, capaian] = await Promise.all([daftarBadgePengguna(conn, u.id), hitungCapaianPengguna(conn, u.id)]);
+  const kode = new Set([...punya.map((b) => b.kode), ...tentukanBadgeLayak(capaian)]);
+  const nilai = { catatan: capaian.catatanDisetujui, rating: capaian.ratingDiterima, unduhan: capaian.unduhanDiterima };
+  return DAFTAR_BADGE.map(({ kode: k, nama, syarat, metrik, target }) => ({
+    kode: k,
+    nama,
+    syarat,
+    metrik,
+    target,
+    capaian: Math.min(nilai[metrik], target),
+    didapat: kode.has(k),
+  }));
+}
+export type BadgeProfil = Awaited<ReturnType<typeof badgeProfil>>[number];
 
 /** Hanya pengguna yang punya catatan disetujui. Tanpa `n`, semuanya. */
 export async function kontributorTeratas(n?: number) {

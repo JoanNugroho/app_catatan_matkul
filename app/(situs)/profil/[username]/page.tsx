@@ -15,6 +15,7 @@ import {
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { IkonMatkulIcon } from "@/components/ikon-matkul";
+import { RakBadge } from "@/components/rak-badge";
 import { TabelCatatan } from "@/components/tabel-catatan";
 import {
   BauhausBanner,
@@ -23,7 +24,8 @@ import {
   SectionTitle,
 } from "@/components/ui";
 import { formatAngka, formatTanggal } from "@/lib/format";
-import { catatanByPenulis, getPengguna, statistikPengguna } from "@/lib/kueri";
+import { penggunaSaatIni } from "@/lib/auth";
+import { badgeProfil, catatanByPenulis, getPengguna, statistikPengguna } from "@/lib/kueri";
 import { palet } from "@/lib/warna";
 
 /** Dipakai metadata dan halamannya, tetapi hanya sekali ke database per permintaan. */
@@ -57,7 +59,13 @@ export default async function ProfilPage({
   const u = await muatPengguna(username);
   if (!u) notFound();
 
-  const [semua, st] = await Promise.all([catatanByPenulis(username), statistikPengguna(username)]);
+  const [semua, st, badge, saya] = await Promise.all([
+    catatanByPenulis(username),
+    statistikPengguna(username),
+    badgeProfil(username),
+    penggunaSaatIni(),
+  ]);
+  const milikSaya = saya?.username === username;
   const rak = [...semua].sort((a, b) => b.disukai - a.disukai).slice(0, 3);
   const aktifDi = [...new Map(semua.map((c) => [c.matkul, c.matkulDetail])).values()]
     .map((m) => {
@@ -71,7 +79,7 @@ export default async function ProfilPage({
   const statistik = [
     { n: String(st.jumlah), l: "catatan" },
     { n: formatAngka(st.dibaca), l: "dibaca" },
-    { n: formatAngka(st.disukai), l: "suka" },
+    { n: formatAngka(st.disukai), l: "bermanfaat" },
   ];
 
   return (
@@ -122,6 +130,24 @@ export default async function ProfilPage({
             ))}
           </dl>
         </div>
+
+        {milikSaya && (
+          <nav aria-label="Akunmu" className="flex flex-wrap gap-2 px-6 pt-6 sm:px-10">
+            {[
+              { href: "/catatan-saya", label: "Catatan saya" },
+              { href: "/akun", label: "Pengaturan akun" },
+              { href: "/notifikasi", label: "Notifikasi" },
+            ].map((t) => (
+              <Link
+                key={t.href}
+                href={t.href}
+                className="inline-flex h-10 items-center rounded-full border border-line px-4 text-sm font-semibold hover:border-ink"
+              >
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {/* ---------- isi ---------- */}
         <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[1.2fr_1fr]">
@@ -194,6 +220,7 @@ export default async function ProfilPage({
           </div>
 
           <div className="min-w-0 space-y-10">
+            <RakBadge badge={badge} milikSaya={milikSaya} />
             <section hidden={!aktifDi.length}>
               <SectionTitle title="Aktif di mata kuliah" />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -279,7 +306,7 @@ export default async function ProfilPage({
                             </span>
                             <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
                               <Heart weight="fill" className="text-[#e5483b]" aria-hidden />
-                              {c.disukai} suka
+                              {c.disukai} bermanfaat
                             </span>
                           </span>
                           {i === 0 && c.disukai >= 300 ? (
