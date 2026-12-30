@@ -5,7 +5,7 @@ export const JUDUL_TIDAK_DITEMUKAN = "Halaman tidak ditemukan";
 /** Isi halaman 404, tanpa navbar dan footer supaya bisa dipakai di dalam layout situs. */
 export function TidakDitemukan() {
   return (
-    <div className="halaman-malam flex min-h-[calc(75vh+14rem)] flex-col items-center justify-center px-5 pb-20 text-center">
+    <div className="halaman-malam flex min-h-[calc(100lvh+14rem)] flex-col items-center justify-center px-5 pb-20 text-center">
       <p aria-hidden className="font-poster text-[42vw] leading-none text-lampu sm:text-[260px]">
         404
       </p>
