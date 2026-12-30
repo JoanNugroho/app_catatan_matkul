@@ -157,6 +157,21 @@ body {
 .logo-camat img {
   filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.45));
 }
+/* setelah hero lewat, isi halaman tergulir di balik logo: beri label gelap (padanan .label-adegan) */
+.logo-camat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6px -10px -4px;
+  background: #151515;
+  box-shadow: 5px 4px 0 rgb(0 0 0 / 0.25);
+  outline: 1px solid color-mix(in srgb, var(--color-kertas) 20%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.logo-camat[data-label="true"]::before {
+  opacity: 1;
+}
 
 /* ---------- Navbar: kertas ditancap paku payung ke dinding ---------- */
 .jemuran {
@@ -711,43 +726,41 @@ li.sel .tag-info {
     radial-gradient(circle at calc(100% - 22px) 26px, #5b3418 0 3px, #e3b582 3.5px 4.5px, transparent 5px);
 }
 
-/* ---------- Bagian bawah hero = kolong meja. Papan rak + lampu strip LED diam di atas layar,
-   halaman di bawahnya yang tergulir (lewat di bawah lampu, lalu masuk ke balik papan) ---------- */
+/* ---------- Bagian bawah hero = kolong meja. Papan rak + lampu strip LED tetap di dasar hero
+   dan ikut tergulir pergi bersama hero ---------- */
 .bawah-hero {
-  /* flow-root: margin negatif papan lekat tidak ikut menggeser .bawah-hero */
+  /* flow-root: margin negatif papan tidak ikut menggeser .bawah-hero */
   display: flow-root;
   background: var(--color-malam);
 }
-/* papan rak asli di hero disembunyikan; salinannya di bawah ini yang tampil dan menempel */
+/* papan rak asli di hero disembunyikan; salinannya di bawah ini yang tampil bersama lampunya */
 .rak > .papan-rak {
   visibility: hidden;
 }
-.lekat-papan {
-  position: sticky;
-  top: 0;
+.lampu-papan {
+  position: relative;
   z-index: 3;
   height: var(--papan);
   /* mulai tepat di posisi papan asli (dasar hero) */
   margin-top: calc(var(--papan) * -1);
   pointer-events: none;
 }
-.lekat-cahaya,
-.lekat-sorot {
-  position: sticky;
-  top: var(--papan);
+.lampu-cahaya,
+.lampu-sorot {
+  position: relative;
   height: 0;
   pointer-events: none;
 }
 /* cahaya di dinding: di belakang isi halaman */
-.lekat-cahaya {
+.lampu-cahaya {
   z-index: 0;
 }
 /* cahaya yang mengenai benda (kertas, label): di depan isi halaman, dicampur soft-light */
-.lekat-sorot {
+.lampu-sorot {
   z-index: 2;
   mix-blend-mode: soft-light;
 }
-.lekat-sorot > span {
+.lampu-sorot > span {
   position: absolute;
   inset: 0 0 auto;
   height: 560px;
@@ -755,7 +768,7 @@ li.sel .tag-info {
   opacity: 0;
   transition: opacity 1s var(--dec) 0.35s;
 }
-.lekat-sorot[data-nyala="true"] > span {
+.lampu-sorot[data-nyala="true"] > span {
   opacity: 1;
 }
 
@@ -1195,7 +1208,7 @@ a.kertas-catatan:focus-visible {
 .kipas {
   --poster-w: min(68vw, 320px);
   position: relative;
-  /* urutan tumpukannya tidak ikut campur dengan navbar dan papan lampu */
+  /* urutan tumpukannya tidak ikut campur dengan navbar */
   isolation: isolate;
   display: flex;
   overflow-x: auto;
