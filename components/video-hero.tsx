@@ -42,7 +42,7 @@ export function VideoHero({ src, poster }: { src: string; poster: string }) {
   return (
     <video
       ref={ref}
-      className="absolute inset-0 -z-20 size-full object-cover object-[50%_30%]"
+      className="hero-video absolute inset-0 -z-20 size-full object-cover object-[50%_30%]"
       src={src}
       poster={poster}
       muted

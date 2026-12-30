@@ -5,7 +5,7 @@ import { sfx } from "@/lib/suara";
 
 /**
  * Papan rak + lampu strip LED di sisi bawahnya, seolah halaman di bawah hero adalah kolong meja.
- * Papan dan lampu menempel (sticky) di atas layar; isi halaman tergulir lewat di bawah lampu.
+ * Diam di dasar hero, jadi ikut hilang saat halaman digulir.
  * Lampu menyala (berkedip sebentar) saat papan sudah naik ke ~3/4 layar, sekali per kunjungan.
  */
 export function LampuLed() {
@@ -31,17 +31,17 @@ export function LampuLed() {
 
   return (
     <>
-      {/* papan rak + lampu: menempel di atas layar, isi halaman lewat di bawahnya */}
-      <div ref={ref} aria-hidden data-nyala={nyala} className="lekat-papan">
+      {/* papan rak + lampu di dasar hero */}
+      <div ref={ref} aria-hidden data-nyala={nyala} className="lampu-papan">
         <div className="papan-rak" />
         <span className="lampu-led-profil">
           <i />
         </span>
       </div>
-      <div aria-hidden data-nyala={nyala} className="lekat-cahaya">
+      <div aria-hidden data-nyala={nyala} className="lampu-cahaya">
         <span className="lampu-led-cahaya" />
       </div>
-      <div aria-hidden data-nyala={nyala} className="lekat-sorot">
+      <div aria-hidden data-nyala={nyala} className="lampu-sorot">
         <span />
       </div>
     </>

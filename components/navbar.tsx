@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { sfx } from "@/lib/suara";
 import { AKUN_UBAH } from "./data-klien";
 import { Jumlah, MENU_AKUN, MenuAkun, useKeluar, type Saya } from "./menu-akun";
-import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   CaretDown,
   List,
@@ -24,13 +24,15 @@ const LINKS = [
 
 /**
  * Logo Camat (huruf krem, latar transparan) di pojok kiri atas, mengangguk saat di-hover.
- * Di beranda langsung di atas video; di halaman lain (latar putih) diberi label gelap supaya terbaca.
+ * Di beranda langsung di atas video, dan label gelapnya baru muncul setelah hero lewat;
+ * di halaman lain selalu diberi label gelap supaya terbaca.
  */
-function LogoStiker({ beranda }: { beranda: boolean }) {
+function LogoStiker({ beranda, lewatHero }: { beranda: boolean; lewatHero: boolean }) {
   return (
     <Link
       href="/"
       aria-label="Camat, catatan matkul. Ke beranda"
+      data-label={lewatHero}
       className={`stiker-logo pointer-events-auto relative block ${
         beranda ? "logo-camat" : "label-adegan px-3 pt-1.5 pb-1"
       }`}
@@ -49,6 +51,21 @@ function LogoStiker({ beranda }: { beranda: boolean }) {
       />
     </Link>
   );
+}
+
+/* Hero beranda dianggap lewat saat papan rak di dasarnya sudah sampai di header (tinggi hero beda di HP). */
+const TINGGI_HEADER = 40;
+const sudahLewatHero = () => {
+  const papan = document.querySelector(".lampu-papan");
+  return !!papan && papan.getBoundingClientRect().bottom < TINGGI_HEADER;
+};
+function pantauGulir(ubah: () => void) {
+  window.addEventListener("scroll", ubah, { passive: true });
+  window.addEventListener("resize", ubah);
+  return () => {
+    window.removeEventListener("scroll", ubah);
+    window.removeEventListener("resize", ubah);
+  };
 }
 
 /**
@@ -134,6 +151,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
   const tombolMenu = useRef<HTMLButtonElement>(null);
 
   const beranda = pathname === "/";
+  const lewatHero = useSyncExternalStore(pantauGulir, sudahLewatHero, () => false) && beranda;
 
   // tutup menu saat pindah halaman (pola "adjust state during render" dari React)
   const [pathTerakhir, setPathTerakhir] = useState(pathname);
@@ -195,11 +213,11 @@ function IsiNavbar({ pathname }: { pathname: string }) {
     <>
       <header
         ref={headerRef}
-        className={`${beranda ? "fixed" : "sticky [&_.label-adegan]:outline [&_.label-adegan]:outline-kertas/20"} pointer-events-none inset-x-0 top-0 z-50`}
+        className={`${beranda ? "fixed" : "sticky"} ${!beranda || lewatHero ? "[&_.label-adegan]:outline [&_.label-adegan]:outline-kertas/20" : "max-lg:portrait:[&_.label-adegan]:outline max-lg:portrait:[&_.label-adegan]:outline-kertas/20"} pointer-events-none inset-x-0 top-0 z-50`}
       >
         <div className="relative z-10 flex items-start justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
           <div className="flex items-start gap-4 sm:gap-6">
-            <LogoStiker beranda={beranda} />
+            <LogoStiker beranda={beranda} lewatHero={lewatHero} />
             {/* halaman pencarian punya kotaknya sendiri */}
             {!aktif("/cari") && <KotakCari />}
           </div>

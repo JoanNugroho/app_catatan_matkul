@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function MatkulPage({ searchParams }: PageProps<"/matkul">) {
   return (
-    <div className="halaman-malam min-h-[70vh]">
+    <div className="halaman-malam min-h-[calc(100lvh+14rem)]">
       <div className="pt-12 pb-24 sm:pb-32">
         <h1 className="px-5 text-center font-serif text-4xl font-bold tracking-tight sm:text-[56px] sm:leading-[1.05]">
           Mata kuliah

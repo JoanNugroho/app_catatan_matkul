@@ -159,6 +159,21 @@ body {
 .logo-camat img {
   filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.45));
 }
+/* setelah hero lewat, isi halaman tergulir di balik logo: beri label gelap (padanan .label-adegan) */
+.logo-camat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6px -10px -4px;
+  background: #151515;
+  box-shadow: 5px 4px 0 rgb(0 0 0 / 0.25);
+  outline: 1px solid color-mix(in srgb, var(--color-kertas) 20%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.logo-camat[data-label="true"]::before {
+  opacity: 1;
+}
 
 /* ---------- Navbar: kertas ditancap paku payung ke dinding ---------- */
 .jemuran {
@@ -470,7 +485,7 @@ button.kartu {
 }
 
 /* Rak mata kuliah: sampul buku berdiri di balik papan kayu */
-.rak,
+.hero-beranda,
 .bawah-hero {
   /* di HP sampul dibuat sedikit lebih kecil supaya sampul ke-4 mengintip: tanda rak bisa digeser */
   --sampul-w: clamp(86px, 24vw, 116px);
@@ -478,10 +493,52 @@ button.kartu {
   --papan: 42px;
 }
 @media (min-width: 1024px) {
-  .rak,
+  .hero-beranda,
   .bawah-hero {
     --sampul-w: min(8vw, 17svh);
     --papan: clamp(38px, 5.2svh, 56px);
+  }
+}
+
+/* HP dan tablet tegak: video tampil utuh selebar layar (1888 x 1072) di bawah header, tidak dipotong
+   setinggi layar; rak buku berdiri di depan tepi bawahnya */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .hero-beranda {
+    --sampul-w: clamp(66px, 20vw, 108px);
+    --kepala: 76px;
+    --video-h: calc(100vw * 1072 / 1888);
+    height: calc(var(--kepala) + var(--video-h) + var(--sampul-h) * 0.5 + var(--papan));
+    min-height: 0;
+  }
+  .hero-video {
+    top: var(--kepala);
+    bottom: auto;
+    height: var(--video-h);
+  }
+  /* tepi atas dan bawah video melebur ke latar malam */
+  .hero-bayangan {
+    top: var(--kepala);
+    bottom: auto;
+    height: calc(var(--video-h) + 1px);
+    background: linear-gradient(
+      180deg,
+      var(--color-malam),
+      transparent 14% 74%,
+      var(--color-malam)
+    );
+  }
+  /* sampul kecil: "Semester 2" tetap muat di label kertasnya */
+  .meta-sampul {
+    --meta-sampul: min(8px, calc(var(--sampul-w) * 0.1));
+    letter-spacing: 0.02em;
+  }
+  .hero-tag {
+    top: calc(var(--kepala) + var(--video-h) * 0.06);
+  }
+  .hero-tag > .tag-adegan {
+    gap: 8px;
+    padding: 6px 12px 6px 8px;
+    font-size: 14px;
   }
 }
 
@@ -713,43 +770,41 @@ li.sel .tag-info {
     radial-gradient(circle at calc(100% - 22px) 26px, #5b3418 0 3px, #e3b582 3.5px 4.5px, transparent 5px);
 }
 
-/* ---------- Bagian bawah hero = kolong meja. Papan rak + lampu strip LED diam di atas layar,
-   halaman di bawahnya yang tergulir (lewat di bawah lampu, lalu masuk ke balik papan) ---------- */
+/* ---------- Bagian bawah hero = kolong meja. Papan rak + lampu strip LED tetap di dasar hero
+   dan ikut tergulir pergi bersama hero ---------- */
 .bawah-hero {
-  /* flow-root: margin negatif papan lekat tidak ikut menggeser .bawah-hero */
+  /* flow-root: margin negatif papan tidak ikut menggeser .bawah-hero */
   display: flow-root;
   background: var(--color-malam);
 }
-/* papan rak asli di hero disembunyikan; salinannya di bawah ini yang tampil dan menempel */
+/* papan rak asli di hero disembunyikan; salinannya di bawah ini yang tampil bersama lampunya */
 .rak > .papan-rak {
   visibility: hidden;
 }
-.lekat-papan {
-  position: sticky;
-  top: 0;
+.lampu-papan {
+  position: relative;
   z-index: 3;
   height: var(--papan);
   /* mulai tepat di posisi papan asli (dasar hero) */
   margin-top: calc(var(--papan) * -1);
   pointer-events: none;
 }
-.lekat-cahaya,
-.lekat-sorot {
-  position: sticky;
-  top: var(--papan);
+.lampu-cahaya,
+.lampu-sorot {
+  position: relative;
   height: 0;
   pointer-events: none;
 }
 /* cahaya di dinding: di belakang isi halaman */
-.lekat-cahaya {
+.lampu-cahaya {
   z-index: 0;
 }
 /* cahaya yang mengenai benda (kertas, label): di depan isi halaman, dicampur soft-light */
-.lekat-sorot {
+.lampu-sorot {
   z-index: 2;
   mix-blend-mode: soft-light;
 }
-.lekat-sorot > span {
+.lampu-sorot > span {
   position: absolute;
   inset: 0 0 auto;
   height: 560px;
@@ -757,7 +812,7 @@ li.sel .tag-info {
   opacity: 0;
   transition: opacity 1s var(--dec) 0.35s;
 }
-.lekat-sorot[data-nyala="true"] > span {
+.lampu-sorot[data-nyala="true"] > span {
   opacity: 1;
 }
 
@@ -1197,7 +1252,7 @@ a.kertas-catatan:focus-visible {
 .kipas {
   --poster-w: min(68vw, 320px);
   position: relative;
-  /* urutan tumpukannya tidak ikut campur dengan navbar dan papan lampu */
+  /* urutan tumpukannya tidak ikut campur dengan navbar */
   isolation: isolate;
   display: flex;
   overflow-x: auto;
@@ -1518,32 +1573,174 @@ a.kertas-catatan:focus-visible {
   background-size: 100% 1.5px;
 }
 
-/* ---------- Footer: isinya turun ke tempatnya saat digulir, seperti terbuka dari balik halaman ---------- */
-.footer-raksasa {
+/* ---------- Footer: huruf CAMAT naik dari balik garis lantai, pantulannya menyusul, lalu baris statusnya ----------
+   Ukuran huruf Plus Jakarta Sans 800: tinggi kapital 0.757em, lebar "CAMAT" 3.48em (jadi 28.7cqw selebar wadah) */
+.kaki {
   overflow: clip;
 }
+.tulisan {
+  display: block;
+  container-type: inline-size;
+}
+.tulisan-baris {
+  position: relative;
+  display: flex;
+  margin-left: -0.044em;
+  font-size: 28.7cqw;
+  font-weight: 800;
+  /* garis dasar huruf jatuh tepat di dasar .huruf-lantai */
+  line-height: 0.698;
+  user-select: none;
+}
+.tulisan-baris::after {
+  content: "";
+  position: absolute;
+  top: 0.757em;
+  left: 0.044em;
+  width: 100cqw;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-kertas) 22%, transparent);
+}
+.huruf + .huruf {
+  margin-left: -0.03em;
+}
+.huruf:last-child {
+  margin-left: -0.08em;
+}
+.huruf-lantai {
+  display: block;
+  height: 0.757em;
+  clip-path: inset(-0.1em -0.1em 0);
+}
+.huruf-naik {
+  display: block;
+  transform: translateY(110%);
+}
+.kaki[data-tampil="true"] .huruf-naik {
+  transform: none;
+  transition: transform 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) calc(150ms + var(--i) * 70ms);
+}
+.huruf-kilau {
+  display: block;
+  height: 0.757em;
+  background: linear-gradient(105deg, var(--color-kertas) 44%, var(--color-lampu) 50%, var(--color-kertas) 56%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: transform 0.2s var(--dec);
+}
+.huruf-pantul {
+  display: block;
+  height: 0.26em;
+  overflow: hidden;
+  opacity: 0;
+  -webkit-mask: linear-gradient(#000, transparent 92%);
+  mask: linear-gradient(#000, transparent 92%);
+}
+.kaki[data-tampil="true"] .huruf-pantul {
+  opacity: 0.16;
+  transition: opacity 0.4s ease-out 1.1s;
+}
+.huruf-pantul > span {
+  display: block;
+  height: 0.757em;
+  transform: scaleY(-1);
+  filter: blur(1px);
+  transition: transform 0.2s var(--dec);
+}
+@media (hover: hover) and (pointer: fine) {
+  .huruf:hover .huruf-kilau {
+    transform: translateY(-0.02em);
+    animation: huruf-kilau 0.64s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .huruf:hover .huruf-pantul > span {
+    transform: translateY(0.02em) scaleY(-1);
+  }
+}
+@keyframes huruf-kilau {
+  to {
+    background-position: 100% 0;
+  }
+}
+.kaki-titik {
+  position: relative;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4fbf7f;
+  transform: scale(0);
+}
+.kaki-titik::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  opacity: 0;
+}
+.kaki-status {
+  opacity: 0;
+}
+.kaki-jam {
+  transform: translateY(100%);
+}
+.kaki[data-tampil="true"] {
+  .kaki-titik {
+    transform: none;
+    transition: transform 0.2s var(--spring) 1.3s;
+  }
+  .kaki-titik::after {
+    animation: kaki-denyut 2.4s ease-out 1.7s infinite;
+  }
+  .kaki-status {
+    opacity: 1;
+    transition: opacity 0.32s ease-out 1.4s;
+  }
+  .kaki-jam {
+    transform: none;
+    transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) calc(1.5s + var(--i) * 0.12s);
+  }
+}
+@keyframes kaki-denyut {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+/* gerak minimal, atau JavaScript mati: semuanya langsung tampil */
+@media (prefers-reduced-motion: reduce) {
+  .kaki .kaki-titik::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .kaki :is(.huruf-naik, .kaki-titik, .kaki-jam) {
+    transform: none;
+    transition: none;
+  }
+  .kaki .kaki-status {
+    opacity: 1;
+    transition: none;
+  }
+  .kaki .huruf-pantul {
+    opacity: 0.16;
+    transition: none;
+  }
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .footer-raksasa {
-      view-timeline: --footer block;
-    }
-    .footer-raksasa > div {
-      animation: footer-buka linear both;
-      animation-timeline: --footer;
-      animation-range: entry 0% entry 100%;
-    }
     /* kartu naik pelan saat masuk layar */
     .muncul {
       animation: muncul linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
     }
-  }
-}
-@keyframes footer-buka {
-  from {
-    transform: translateY(-25%);
-    opacity: 0.2;
   }
 }
 @keyframes muncul {

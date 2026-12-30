@@ -99,8 +99,8 @@ function Teks({ children }: { children: ReactNode }) {
 function Meta({ m, warna }: { m: MataKuliah; warna: string }) {
   return (
     <span
-      className="block font-semibold tracking-[0.1em] whitespace-nowrap uppercase"
-      style={{ fontSize: `max(8px, ${u(0.072)})`, color: warna }}
+      className="meta-sampul block font-semibold tracking-[0.1em] whitespace-nowrap uppercase"
+      style={{ fontSize: `var(--meta-sampul, max(8px, ${u(0.072)}))`, color: warna }}
     >
       Semester {m.semester}
     </span>
