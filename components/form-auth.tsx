@@ -80,7 +80,7 @@ export function FormAuth({ mode }: { mode: "masuk" | "daftar" }) {
     form.reset();
     setGalat({});
     const lanjut = jalurAman(new URLSearchParams(location.search).get("lanjut"));
-    router.push(daftar ? "/verifikasi" : (lanjut ?? (body.peran === "admin" ? "/admin" : "/")));
+    router.push(daftar && body.wajibVerifikasi ? "/verifikasi" : (lanjut ?? (body.peran === "admin" ? "/admin" : "/")));
     router.refresh();
   }
 

@@ -299,7 +299,7 @@ Login memakai auth buatan sendiri (scrypt dan tabel `sesi`), dan pencarian memak
 - **Ubah skema**: edit `lib/db/schema.ts` lalu `npm run db:generate`. Kamus data acuan ada di [SKPL bagian 7](docs/SKPL.md#7-kebutuhan-data).
 - **Admin**: daftarkan email yang tercantum di `ADMIN_EMAILS` (lihat `.env.example`) lewat `/daftar`, lalu buka tautan verifikasinya; setelah itu akunnya berperan admin. Panel di `/admin`.
 - **Admin contoh**: `npm run dev` dengan database lokal (tanpa `DATABASE_URL`) otomatis membuat akun `camat@example.com` dengan sandi `123` (`lib/admin-contoh.ts`), juga di database yang sudah terisi. Akun ini tidak dibuat oleh `npm start`, di Vercel, atau di database `DATABASE_URL`.
-- **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`.
+- **Email**: isi `SMTP_URL`, `EMAIL_DARI`, dan `SITUS_URL`. Tanpa `SMTP_URL`, tautan verifikasi dan reset dicetak di terminal `npm run dev`; di server produksi verifikasi email tidak diwajibkan (akun baru langsung aktif) dan reset sandi lewat email tidak berfungsi.
 - **Halaman publik**: pakai fungsi di `lib/kueri.ts`; `lib/data.ts` hanya berisi tipe dan data awal untuk seed. Panggil setelah `await connection()`, di komponen yang dibungkus `<Suspense>` atau halaman yang punya `loading.tsx`, supaya database tidak dibaca saat build. Hanya catatan Disetujui yang keluar, dan email tidak pernah ikut.
 - **Aturan bisnis** ada di `lib/` (`akun`, `sesi`, `verifikasi`, `catatan`, `profil`, `pengguna`, `moderasi`, `laporan`, `rating`, `notifikasi`); route di `app/api/` hanya mengecek login dan input.
 - **Tes**: `npm test`. Tes aturan memakai PGlite di memori lewat `lib/uji/db.mjs`.

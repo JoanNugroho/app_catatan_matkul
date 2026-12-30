@@ -1,13 +1,15 @@
 import { and, eq, isNotNull, lt } from "drizzle-orm";
 import { hapusBerkas } from "./berkas";
 import { db, schema, type Db } from "./db";
+import { wajibVerifikasi } from "./email";
 import { GalatAturan, tidakDitemukan } from "./galat";
 import { PESAN_ISIAN, type STATUS_CATATAN } from "./validasi";
 
 const { catatan: c, mataKuliah: m, pengguna: p } = schema;
 
-/** AB-05: hanya akun dengan email terverifikasi yang boleh mengunggah. */
+/** AB-05: hanya akun dengan email terverifikasi yang boleh mengunggah, selama server bisa mengirim email. */
 export async function pastikanTerverifikasi(conn: Db, penggunaId: number) {
+  if (!wajibVerifikasi()) return;
   const [akun] = await conn.select({ terverifikasi: p.emailTerverifikasi }).from(p).where(eq(p.id, penggunaId));
   if (!akun?.terverifikasi) {
     throw new GalatAturan(403, "Verifikasi emailmu dulu sebelum mengirim catatan. Buka tautan yang kami kirim ke emailmu.");
