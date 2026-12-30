@@ -40,24 +40,28 @@ export function TinjauCatatan({ id }: { id: string }) {
   return (
     // di layar lebar tingginya pas satu layar: yang bergulir hanya pratinjau dan metadatanya
     <div className="flex flex-1 flex-col lg:h-svh lg:min-h-[560px] lg:flex-none">
-      <div className="bg-malam px-4 py-5 sm:px-8 lg:px-6">
+      <header className="shrink-0 bg-malam px-5 pt-3 pb-5 text-kertas lg:px-8 lg:pt-6">
         <RemahAdmin judul="Tinjau" />
-      </div>
+        {(c || q.gagal) && (
+          <h1 className="mt-2 text-[26px] leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-[30px] lg:line-clamp-2">
+            {c ? c.judul : "Catatan tidak bisa dibuka"}
+          </h1>
+        )}
+      </header>
       {c ? (
         <>
-          <div className="grid flex-1 content-start gap-4 bg-kertas p-4 text-ink sm:p-6 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch">
+          <div className="grid gap-5 p-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:px-8">
             <Metadata c={c} />
             <Isi c={c} />
           </div>
           <Keputusan c={c} q={q} lain={antrean.data?.filter((x) => x.id !== id) ?? []} />
         </>
       ) : q.gagal ? (
-        <div className="flex-1 bg-kertas p-4 text-ink sm:p-6">
-          <h1 className="mb-4 text-2xl font-bold tracking-tight">Catatan tidak bisa dibuka</h1>
+        <div className="p-5 lg:px-8">
           <GagalMuat pesan={q.gagal} muat={q.muat} />
         </div>
       ) : (
-        <div role="status" className="min-h-96 flex-1 animate-pulse bg-kertas/10">
+        <div role="status" className="m-5 min-h-96 flex-1 bg-chip motion-safe:animate-pulse lg:mx-8">
           <span className="sr-only">Memuat catatan…</span>
         </div>
       )}
@@ -77,10 +81,9 @@ function Metadata({ c }: { c: CatatanTinjau }) {
     ["Tag", c.tag.join(", ")],
   ];
   return (
-    <div className="min-w-0 rounded-[4px] bg-lembar p-5 shadow-kertas lg:order-last lg:overflow-y-auto">
+    <div className="min-w-0 bg-lembar p-5 shadow-kertas lg:order-last lg:overflow-y-auto">
       <PilStatus status={c.status} />
-      <h1 className="mt-3 text-2xl leading-tight text-balance font-bold tracking-tight [overflow-wrap:anywhere]">{c.judul}</h1>
-      {keterangan && <p className="mt-2 text-sm whitespace-pre-line text-ink-soft [overflow-wrap:anywhere]">{keterangan}</p>}
+      {keterangan && <p className="mt-3 text-sm whitespace-pre-line text-ink-soft [overflow-wrap:anywhere]">{keterangan}</p>}
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm [overflow-wrap:anywhere]">
         {baris.map(
           ([nama, nilai]) =>
@@ -109,7 +112,7 @@ function Metadata({ c }: { c: CatatanTinjau }) {
         )}
       </dl>
       {c.status === "Menunggu" && (
-        <p className="mt-5 rounded-[3px] bg-canvas px-4 py-3 text-[13px] leading-relaxed text-ink">
+        <p className="mt-5 bg-chip px-3.5 py-3 text-[13px] leading-relaxed text-ink">
           Yang dinilai: karya sendiri (bukan salinan atau buatan AI), cocok dengan mata kuliahnya, dan bisa dibaca.
         </p>
       )}
@@ -132,7 +135,7 @@ function Riwayat({ id }: { id: string }) {
   const { data, gagal, muat } = useData<Putusan[]>(`/api/catatan/${id}/moderasi`);
   return (
     <section className="mt-5 border-t border-line pt-4">
-      <h2 className="text-base font-bold tracking-tight">Riwayat keputusan</h2>
+      <h2 className="text-sm font-semibold">Riwayat keputusan</h2>
       {gagal && !data ? (
         <div className="mt-2">
           <GagalMuat pesan={gagal} muat={muat} />
@@ -181,7 +184,7 @@ function Isi({ c }: { c: CatatanTinjau }) {
       tabIndex={0}
       role="region"
       aria-label={`Isi ${c.judul}`}
-      className="min-w-0 rounded-[4px] bg-lembar p-5 shadow-kertas focus-visible:-outline-offset-2! sm:p-8 lg:overflow-y-auto"
+      className="min-w-0 bg-lembar p-5 shadow-kertas focus-visible:-outline-offset-2! sm:p-8 lg:overflow-y-auto"
     >
       {c.isi.length ? (
         <IsiCatatan isi={c.isi} aksen={palet(c.matkulDetail.warna).base} />
@@ -192,10 +195,9 @@ function Isi({ c }: { c: CatatanTinjau }) {
   );
 }
 
-const tombol = "grid h-11 flex-1 place-items-center rounded-[3px] px-6 text-sm font-semibold whitespace-nowrap disabled:opacity-60 sm:flex-none";
-// di atas bilah malam: satu tombol lampu untuk langkah utama, sisanya bergaris
-const tombolUtama = `${tombol} bg-lampu text-malam transition-colors hover:bg-lampu-deep`;
-const tombolBiasa = `${tombol} border border-kertas/40 text-kertas transition-colors hover:border-kertas hover:bg-kertas/10`;
+const tombol = "grid h-11 flex-1 place-items-center rounded-[3px] px-6 text-sm font-semibold whitespace-nowrap transition-colors active:translate-y-px disabled:opacity-60 sm:flex-none";
+const tombolUtama = `${tombol} bg-ink text-lembar hover:bg-lampu hover:text-malam`;
+const tombolBiasa = `${tombol} border border-isian/50 bg-lembar hover:border-ink`;
 
 function Keputusan({
   c,
@@ -228,7 +230,7 @@ function Keputusan({
     <div
       ref={bilah}
       tabIndex={-1}
-      className="sticky bottom-0 z-10 bg-malam px-4 py-4 text-kertas outline-none sm:px-6"
+      className="sticky bottom-0 z-10 border-t border-line bg-lembar px-5 py-3 outline-none lg:px-8"
     >
       {c.status !== "Menunggu" ? (
         <div className="flex flex-wrap items-center justify-end gap-3">
@@ -255,7 +257,7 @@ function Keputusan({
               }}
             >
               <label htmlFor={alasanId} className="text-sm font-semibold">
-                Alasan penolakan <span className="font-normal text-kertas-soft">(dikirim ke kontributor)</span>
+                Alasan penolakan <span className="font-normal text-ink-soft">(dikirim ke kontributor)</span>
               </label>
               <textarea
                 id={alasanId}
@@ -266,7 +268,7 @@ function Keputusan({
                 maxLength={300}
                 placeholder="Contoh: fotonya buram, halaman 2 tidak terbaca. Foto ulang lalu unggah lagi."
                 onInput={wajibBeralasan}
-                className="mt-1.5 block w-full rounded-[3px] border border-isian bg-lembar px-3 py-2 text-base text-ink outline-none focus:border-lampu sm:text-sm"
+                className="mt-1.5 block w-full rounded-[3px] border border-isian bg-lembar px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
               />
               <div className="mt-3 flex justify-end gap-3">
                 <button
@@ -280,14 +282,14 @@ function Keputusan({
                 >
                   Batal
                 </button>
-                <button type="submit" disabled={Boolean(proses)} className={`${tombol} bg-danger text-white`}>
+                <button type="submit" disabled={Boolean(proses)} className={`${tombol} bg-danger text-lembar hover:bg-ink`}>
                   {proses ? "Menolak…" : "Tolak Catatan"}
                 </button>
               </div>
             </form>
           ) : (
             <div className="flex justify-end gap-3">
-              <button type="button" disabled={Boolean(proses)} onClick={() => setMenolak(true)} className={tombolBiasa}>
+              <button type="button" disabled={Boolean(proses)} onClick={() => setMenolak(true)} className={`${tombolBiasa} text-danger`}>
                 Tolak
               </button>
               <button type="button" disabled={Boolean(proses)} onClick={() => putuskan("setujui")} className={tombolUtama}>

@@ -26,7 +26,7 @@ const LINKS = [
  * Logo Camat (huruf krem, latar transparan) di pojok kiri atas, mengangguk saat di-hover.
  * Di beranda langsung di atas video; di halaman lain (latar putih) diberi label gelap supaya terbaca.
  */
-export function LogoStiker({ beranda }: { beranda: boolean }) {
+function LogoStiker({ beranda }: { beranda: boolean }) {
   return (
     <Link
       href="/"

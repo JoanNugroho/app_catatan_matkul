@@ -1,6 +1,7 @@
 "use client";
 
 import Form from "next/form";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
@@ -28,7 +29,6 @@ import { Avatar } from "./avatar";
 import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { EmptyState } from "./empty-state";
 import { IkonMatkulIcon } from "./ikon-matkul";
-import { LogoStiker } from "./navbar";
 import {
   api,
   DITOLAK,
@@ -41,6 +41,7 @@ import {
   type Galat,
   type Pesan,
 } from "./data-klien";
+import { PosterCatatan, SampulCatatan } from "./poster";
 import { LABEL_KATEGORI } from "./tombol-lapor";
 
 type Semester = { nomor: number; nama: string; jumlahMatkul: number };
@@ -70,14 +71,6 @@ type GrupLaporan = {
   laporan: Laporan[];
 };
 
-/* ---------------- gaya bersama ---------------- */
-
-const tombol =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[3px] px-4 text-[13px] font-semibold whitespace-nowrap transition-colors active:translate-y-px disabled:pointer-events-none disabled:opacity-45 sm:h-9";
-export const tombolInk = `${tombol} bg-ink text-white hover:bg-lampu hover:text-malam`;
-export const tombolGaris = `${tombol} border border-line bg-lembar text-ink hover:border-ink aria-expanded:border-ink`;
-export const tombolHapus = `${tombol} border border-line bg-lembar text-danger hover:border-danger hover:bg-danger hover:text-white`;
-
 const WARNA_KATEGORI: Record<Laporan["kategori"], Warna> = {
   hak_cipta: "rose",
   buatan_ai: "teal",
@@ -101,24 +94,32 @@ const MENU = [
   { href: "/admin/semester", label: "Semester", Icon: CalendarBlank },
 ] as const;
 
-const PAKU = { "--paku-x": "50%", "--warna-paku": "#d64532", top: -5 } as React.CSSProperties;
+const tombolIkon =
+  "grid size-10 place-items-center rounded-[3px] text-kertas-soft transition-colors hover:bg-kertas/10 hover:text-kertas active:translate-y-px";
 
-const tombolIkon = "grid size-9 place-items-center rounded-[3px] text-kertas-soft transition-colors hover:bg-kertas/10 hover:text-kertas";
+/** Lebar isi yang sama untuk kepala halaman dan lembar-lembarnya. */
+const WADAH = "mx-auto w-full max-w-6xl px-5 sm:px-10";
+/** Tombol kecil di baris daftar: tingginya 36px, daerah sentuhnya 44px. */
+const tombolBaris =
+  "relative inline-flex h-9 shrink-0 items-center justify-center rounded-[3px] px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 active:translate-y-px disabled:pointer-events-none disabled:opacity-45";
+const garis = "border border-isian/50 bg-lembar text-ink hover:border-ink";
+const isi = "bg-ink text-lembar hover:bg-lampu hover:text-malam";
 
 export function MemuatShell() {
   return (
-    <div className="min-h-screen bg-malam pt-60 lg:pl-[260px]" role="status">
+    <div className="flex min-h-screen flex-col bg-malam pt-56 lg:pl-[260px]" role="status">
       <span className="sr-only">Memuat dashboard…</span>
-      <div className="h-[calc(100vh-15rem)] animate-pulse bg-kertas/10" />
+      <div className="flex-1 bg-kertas motion-safe:animate-pulse" />
     </div>
   );
 }
 
-/** Kerangka dashboard: sidebar dan kepala halaman di latar malam, isinya di atas kertas. */
+/** Kerangka dashboard: dinding malam di kiri dan atas, meja kertas di sisanya. Terpisah dari navbar/footer situs. */
 export function ShellAdmin({ nama, children }: { nama: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [jumlah, setJumlah] = useState({ laporan: 0, catatan: 0 });
+  const menuRef = useRef<HTMLElement>(null);
   const [gagalKeluar, setGagalKeluar] = useState<Pesan>(null);
   const tutupGagalKeluar = useCallback(() => setGagalKeluar(null), []);
 
@@ -140,10 +141,14 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
     return () => window.removeEventListener(UBAH, hitung);
   }, []);
 
-  // di HP menu jadi strip geser; pastikan item aktif terlihat
+  // di HP menu jadi strip geser: item aktif ditaruh di tengah, juga setelah angkanya datang dan lebarnya berubah
   useEffect(() => {
-    document.querySelector('nav[aria-label="Dashboard"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [pathname]);
+    const strip = menuRef.current;
+    const item = strip?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    if (!strip || !item) return;
+    const kotak = strip.getBoundingClientRect();
+    strip.scrollLeft += item.left + item.width / 2 - (kotak.left + kotak.width / 2);
+  }, [pathname, jumlah]);
 
   async function keluar() {
     setGagalKeluar(null);
@@ -155,10 +160,12 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
   }
 
   return (
-    <div className="min-h-screen bg-malam lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="flex text-kertas flex-col px-4 pt-4 pb-3 lg:sticky lg:top-0 lg:h-screen lg:px-5 lg:pt-7 lg:pb-6">
-        <div className="flex items-center justify-between px-1">
-          <LogoStiker beranda={false} />
+    <div className="flex min-h-screen flex-col bg-malam lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="flex min-w-0 flex-col px-5 pt-4 pb-2 text-kertas lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:pt-8 lg:pb-6">
+        <div className="flex items-center justify-between lg:px-3">
+          <Link href="/" aria-label="Camat, ke beranda" className="stiker-logo block">
+            <Image src="/brand/camat-logo.webp" alt="" width={480} height={242} priority className="h-auto w-[76px] lg:w-[104px]" />
+          </Link>
           <div className="flex gap-1 lg:hidden">
             <Link href="/cari" aria-label="Cari catatan" title="Cari catatan" className={tombolIkon}>
               <MagnifyingGlass size={18} aria-hidden />
@@ -172,7 +179,7 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
         <Form
           role="search"
           action="/cari"
-          className="mt-6 hidden h-10 items-center gap-2 rounded-[3px] border border-kertas/40 bg-malam-2 px-3.5 focus-within:outline-2 focus-within:outline-lampu lg:flex"
+          className="mt-8 hidden h-10 items-center gap-2 rounded-[3px] border border-kertas/40 bg-malam-2 px-3.5 focus-within:outline-2 focus-within:outline-lampu lg:flex"
         >
           <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-kertas-soft" />
           <input
@@ -186,7 +193,7 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
           />
         </Form>
 
-        <nav aria-label="Dashboard" className="-mx-4 mt-2 overflow-x-auto px-4 pt-2 pb-1 [scrollbar-width:none] lg:mx-0 lg:mt-6 lg:overflow-visible lg:px-0">
+        <nav ref={menuRef} aria-label="Dashboard" className="-mx-5 mt-3 overflow-x-auto px-5 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-6 lg:overflow-visible lg:px-0">
           <ul className="flex gap-1 lg:flex-col">
             {MENU.map((m) => {
               const aktif = m.href === "/admin" ? pathname === m.href : pathname.startsWith(m.href);
@@ -196,16 +203,14 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
                   <Link
                     href={m.href}
                     aria-current={aktif ? "page" : undefined}
-                    className={`relative flex h-11 items-center gap-3 rounded-[2px] px-3.5 text-sm whitespace-nowrap transition-colors ${
-                      aktif ? "bg-kertas font-semibold text-malam lg:-rotate-1" : "text-kertas hover:bg-kertas/10"
+                    className={`flex items-center gap-3 rounded-[3px] px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors active:translate-y-px ${
+                      aktif ? "label-kertas lg:-rotate-1" : "text-kertas-soft hover:bg-kertas/10 hover:text-kertas"
                     }`}
                   >
-                    {/* menu yang aktif = kertas yang ditancap paku payung, seperti navbar situs */}
-                    {aktif && <span aria-hidden className="paku-payung" style={PAKU} />}
                     <m.Icon size={18} aria-hidden weight={aktif ? "fill" : "regular"} />
                     {m.label}
                     {n > 0 && (
-                      <span className="relative ml-auto grid h-6 min-w-6 place-items-center rounded-[2px] bg-lampu px-1.5 text-xs font-bold text-malam tabular-nums">
+                      <span className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-[3px] bg-lampu px-1.5 text-[11px] font-bold text-malam tabular-nums">
                         <span aria-hidden>{n}</span>
                         <span className="sr-only">, {n} menunggu</span>
                       </span>
@@ -217,15 +222,15 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
           </ul>
         </nav>
 
-        <div className="mt-auto hidden lg:block">
+        <div className="mt-auto hidden pt-8 lg:block">
           <Link
             href="/"
-            className="flex h-11 items-center gap-3 rounded-[3px] px-3.5 text-sm transition-colors hover:bg-kertas/10"
+            className="flex items-center gap-3 rounded-[3px] px-3.5 py-2.5 text-sm font-medium text-kertas-soft transition-colors hover:bg-kertas/10 hover:text-kertas active:translate-y-px"
           >
             <ArrowSquareOut size={18} aria-hidden /> Lihat situs
           </Link>
-          <div className="mt-4 flex items-center gap-3 border-t border-kertas/15 px-2 pt-5">
-            <Avatar nama={nama} warna="amber" size="sm" />
+          <div className="mt-3 flex items-center gap-3 border-t border-kertas/15 pt-5 pl-2">
+            <Avatar nama={nama} warna="violet" size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{nama}</p>
               <p className="text-xs text-kertas-soft/80">Admin</p>
@@ -238,7 +243,7 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
       </aside>
 
       {/* ruang tambahan selama ada pesan mengambang, supaya tombol terbawah tetap bisa digulir ke atasnya */}
-      <main tabIndex={-1} className="flex min-w-0 flex-col outline-none! has-[[data-pesan]]:bg-kertas has-[[data-pesan]]:pb-28">
+      <main tabIndex={-1} className="flex min-w-0 flex-1 flex-col bg-kertas text-ink outline-none! has-[[data-pesan]]:pb-28">
         {children}
         <PesanMengambang pesan={gagalKeluar} tutup={tutupGagalKeluar} />
       </main>
@@ -246,22 +251,21 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
   );
 }
 
-/** Jalur ke halaman di bawah sebuah menu, di atas latar malam. */
+/** Jejak untuk halaman di bawah sebuah menu, misalnya layar tinjau. `judul` = halaman yang sedang dibuka. */
 export function RemahAdmin({ judul }: { judul: string }) {
   const pathname = usePathname();
   const menu = MENU.findLast((m) => pathname.startsWith(m.href)) ?? MENU[0];
-  const induk = [{ href: "/admin", label: "Admin" }, ...(pathname === menu.href ? [] : [menu])];
   return (
     <nav aria-label="Breadcrumb">
-      <ol className="flex min-w-0 items-center gap-2 text-sm">
-        {induk.map((m) => (
+      <ol className="flex min-w-0 items-center gap-2 text-sm text-kertas-soft">
+        {[{ href: "/admin", label: "Admin" }, menu].map((m) => (
           <Fragment key={m.href}>
             <li className="shrink-0">
-              <Link href={m.href} className="text-kertas-soft underline-offset-4 transition-colors hover:text-kertas hover:underline">
+              <Link href={m.href} className="underline-offset-4 transition-colors hover:text-kertas hover:underline">
                 {m.label}
               </Link>
             </li>
-            <li aria-hidden className="shrink-0 text-kertas-soft">
+            <li aria-hidden className="shrink-0">
               <CaretRight size={12} />
             </li>
           </Fragment>
@@ -274,62 +278,69 @@ export function RemahAdmin({ judul }: { judul: string }) {
   );
 }
 
-/** Judul di atas latar malam, lembar pertama naik menutupi batas malam dan kertas (sama dengan HalamanKertas). */
-export function HalamanAdmin({ judul, sub, children }: { judul: string; sub: string; children: React.ReactNode }) {
+/**
+ * Judul di latar malam, isinya lembar-lembar di atas kertas (padanan HalamanKertas untuk dashboard).
+ * `pita` = tinggi latar malam yang masih menyambung di belakang lembar pertama.
+ */
+export function HalamanAdmin({
+  judul,
+  sub,
+  pita = "h-28",
+  children,
+}: {
+  judul: string;
+  sub: string;
+  pita?: string;
+  children: React.ReactNode;
+}) {
   return (
     <>
-      <header className="bg-malam px-4 pt-8 pb-24 text-kertas sm:px-8 lg:px-10 lg:pt-12">
-        <div className="mx-auto max-w-[1200px]">
-          <h1 className="text-[40px] leading-[1.05] font-bold tracking-tight text-balance sm:text-[52px]">{judul}</h1>
-          <p className="mt-3 max-w-[56ch] text-kertas-soft/85 sm:text-[17px]">{sub}</p>
+      <header className="bg-malam text-kertas">
+        <div className={`${WADAH} pt-6 pb-8 lg:pt-14 lg:pb-10`}>
+          <h1 className="text-[36px] leading-[1.05] font-bold tracking-tight text-balance sm:text-[52px]">{judul}</h1>
+          <p className="mt-3 max-w-[56ch] text-kertas-soft/85 sm:text-lg">{sub}</p>
         </div>
       </header>
-      <div className="flex-1 bg-kertas px-4 pb-16 text-ink sm:px-8 lg:px-10">
-        <div className="relative -top-14 mx-auto max-w-[1200px] space-y-5">{children}</div>
+      <div className="relative flex-1 pb-20">
+        <div aria-hidden className={`absolute inset-x-0 top-0 bg-malam ${pita}`} />
+        <div className={`relative space-y-8 ${WADAH}`}>{children}</div>
       </div>
     </>
   );
 }
 
-/** Satu lembar kertas. `jumlah` tampil sebagai angka poster; `senyap` = judulnya hanya untuk pembaca layar. */
+/** Selembar kertas dengan judul. `chips` = pembatas map yang menempel di tepi atasnya. */
 export function Bagian({
   judul,
-  jumlah,
-  senyap = false,
   aksi,
   chips,
   children,
 }: {
   judul: string;
-  jumlah?: number;
-  senyap?: boolean;
   aksi?: React.ReactNode;
   chips?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-[4px] bg-lembar p-4 shadow-kertas sm:p-6">
-      <div className={`mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line pb-4 ${senyap && !aksi && !chips ? "sr-only" : ""}`}>
-        <h2 id={id} className={senyap ? "sr-only" : "flex min-w-0 flex-1 basis-60 items-center gap-3 text-[21px] leading-tight font-bold tracking-tight"}>
-          {jumlah !== undefined && (
-            <span aria-hidden className="font-poster text-[48px] leading-none font-normal tracking-normal text-lampu-tua">
-              {jumlah}
-            </span>
-          )}
-          <span>
+    <section aria-labelledby={id}>
+      {chips}
+      <div className="bg-lembar px-5 pt-5 pb-6 shadow-kertas sm:px-8 sm:pt-6 sm:pb-8">
+        <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
+          <h2 id={id} className="text-[22px] leading-tight font-bold tracking-tight">
             {judul}
-            {jumlah !== undefined && <span className="sr-only"> ({jumlah})</span>}
-          </span>
-        </h2>
-        {chips && <div className="min-w-0 flex-1 basis-full sm:basis-0">{chips}</div>}
-        {aksi && <div className={senyap ? "ml-auto" : undefined}>{aksi}</div>}
+          </h2>
+          {aksi}
+        </div>
+        {children}
       </div>
-      {children}
     </section>
   );
 }
 
+const tombolKepala = `${tombolBaris} ${garis} gap-1.5 aria-expanded:border-ink`;
+
+/** Saringan sebagai pembatas map: yang terpilih menyatu dengan lembar di bawahnya. */
 function Chips<T extends string>({
   label,
   nilai,
@@ -342,15 +353,15 @@ function Chips<T extends string>({
   ubah: (v: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="-m-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none] sm:flex-wrap">
+    <div role="group" aria-label={label} className="flex gap-0.5 overflow-x-auto [scrollbar-width:none]">
       {opsi.map((o) => (
         <button
           key={o.v}
           type="button"
           aria-pressed={nilai === o.v}
           onClick={() => ubah(o.v)}
-          className={`${tombol} border ${
-            nilai === o.v ? "border-lampu bg-lampu text-malam" : "border-line text-ink-soft hover:border-ink hover:text-ink"
+          className={`h-11 shrink-0 rounded-t-[4px] px-4 text-[13px] font-semibold whitespace-nowrap transition-colors focus-visible:-outline-offset-4! ${
+            nilai === o.v ? "bg-lembar text-ink" : "bg-malam-2 text-kertas-soft hover:text-lampu"
           }`}
         >
           {o.l}
@@ -360,12 +371,16 @@ function Chips<T extends string>({
   );
 }
 
+/** Baris-baris kosong selama daftarnya dimuat. */
 function Memuat() {
   return (
-    <div className="space-y-4" role="status">
+    <div className="divide-y divide-line border-y border-line" role="status">
       <span className="sr-only">Memuat…</span>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[84px] animate-pulse rounded-[3px] bg-chip" />
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="flex items-center gap-4 py-4 motion-safe:animate-pulse">
+          <span className="h-[54px] w-24 shrink-0 bg-chip" />
+          <span className="h-4 w-1/2 bg-chip" />
+        </div>
       ))}
     </div>
   );
@@ -373,7 +388,7 @@ function Memuat() {
 
 const PER_HALAMAN = 20;
 
-/** Memuat / gagal / kosong / isi untuk daftar baris. `batas` = cuplikan tanpa paginasi. */
+/** Memuat / gagal / kosong / isi untuk daftar berbaris. `batas` = cuplikan tanpa paginasi. */
 function Daftar<T>({
   q,
   kosong,
@@ -381,7 +396,8 @@ function Daftar<T>({
   children,
 }: {
   q: { data: T[] | null; gagal: string; muat: () => unknown };
-  kosong: { judul: string; teks: string };
+  /** Tanpa `judul`, cukup sebaris teks. */
+  kosong: { judul?: string; teks: string };
   batas?: number;
   children: (item: T) => React.ReactNode;
 }) {
@@ -392,16 +408,24 @@ function Daftar<T>({
 
   if (q.gagal) return <GagalMuat pesan={q.gagal} muat={q.muat} />;
   if (!q.data) return <Memuat />;
-  if (!q.data.length) return <EmptyState judul={kosong.judul} teks={kosong.teks} className="shadow-none!" />;
+  if (!q.data.length) {
+    return kosong.judul ? (
+      <EmptyState judul={kosong.judul} teks={kosong.teks} className="shadow-none!" />
+    ) : (
+      <p className="max-w-[60ch] text-sm text-ink-soft">{kosong.teks}</p>
+    );
+  }
   const awal = batas ? 0 : (halaman - 1) * PER_HALAMAN;
   return (
     <DaftarBerhalaman halaman={halaman} total={batas ? 1 : total} onPilih={setHalaman} className="scroll-mt-4">
-      <ul className="divide-y divide-line">{q.data.slice(awal, awal + (batas ?? PER_HALAMAN)).map(children)}</ul>
+      <div className="divide-y divide-line border-t border-line">
+        {q.data.slice(awal, awal + (batas ?? PER_HALAMAN)).map(children)}
+      </div>
     </DaftarBerhalaman>
   );
 }
 
-/* ---------------- baris antrean ---------------- */
+/* ---------------- baris dengan aksi ---------------- */
 
 type ItemMenu = {
   label: string;
@@ -419,164 +443,109 @@ export function wajibBeralasan(e: React.InputEvent<HTMLTextAreaElement>) {
   t.setCustomValidity(t.value.trim() ? "" : "Isi alasannya dulu. Alasan ini dikirim ke kontributor.");
 }
 
-/** Tombol aksi, dan isian alasan untuk aksi yang membutuhkannya (AB-10). */
-function PilihanAksi({ id, menu, selesai }: { id?: string; menu: ItemMenu[]; selesai: () => void }) {
-  const [minta, setMinta] = useState<ItemMenu | null>(null);
-  const alasanId = useId();
-  if (minta) {
-    return (
-      <form
-        id={id}
-        className="mt-3 rounded-[3px] bg-canvas p-4"
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          setMinta(null);
-          selesai();
-        }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const alasan = String(new FormData(e.currentTarget).get("alasan")).trim();
-          setMinta(null);
-          selesai();
-          minta.jalankan(alasan);
-        }}
-      >
-        <label htmlFor={alasanId} className="text-sm font-semibold text-ink">
-          Alasan <span className="font-normal text-ink-soft">(dikirim ke kontributor)</span>
-        </label>
-        <textarea
-          id={alasanId}
-          name="alasan"
-          required
-          autoFocus
-          rows={2}
-          maxLength={300}
-          onInput={wajibBeralasan}
-          className="mt-1.5 block w-full rounded-[3px] border border-isian bg-lembar px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
-        />
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="submit" className={minta.bahaya ? `${tombol} bg-danger text-white` : tombolInk}>
-            {minta.label}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMinta(null);
-              selesai();
-            }}
-            className={tombolGaris}
-          >
-            Batal
-          </button>
-        </div>
-      </form>
-    );
-  }
-  return (
-    <div id={id} className="mt-3 flex flex-wrap gap-2">
-      {menu.map((m) => (
-        <button
-          key={m.label}
-          type="button"
-          disabled={m.nonaktif}
-          onClick={() => {
-            if (m.konfirmasi && !confirm(m.konfirmasi)) return;
-            if (m.butuhAlasan) return setMinta(m);
-            selesai();
-            m.jalankan("");
-          }}
-          className={m.bahaya ? tombolHapus : tombolGaris}
-        >
-          {m.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Satu baris daftar admin. Aksinya di balik tombol "…"; `langsung` = selalu tampil, untuk baris yang memang
- * menunggu keputusan di tempat; `padat` = untuk daftar panjang yang disusun dua kolom.
- */
-function BarisAksi({
-  sampul,
-  judul,
-  ket,
-  kanan,
+/** Satu benda di daftar: isinya, tombol utamanya, dan aksi lain yang dibuka di tempat. `tegak` = kolom poster. */
+function ItemAksi({
+  nama,
+  utama,
   menu,
-  langsung = false,
-  padat = false,
+  tegak = false,
   children,
 }: {
-  sampul: React.ReactNode;
-  judul: string;
-  ket: React.ReactNode;
-  kanan: React.ReactNode;
+  /** Dibaca di tombol aksinya, dan nama untuk seluruh bendanya. */
+  nama: string;
+  utama?: React.ReactNode;
   menu: ItemMenu[];
-  langsung?: boolean;
-  padat?: boolean;
-  children?: React.ReactNode;
+  tegak?: boolean;
+  children: React.ReactNode;
 }) {
   const [buka, setBuka] = useState(false);
+  const [minta, setMinta] = useState<ItemMenu | null>(null);
   const menuId = useId();
   const pemicu = useRef<HTMLButtonElement>(null);
-  const isi = useRef<HTMLDivElement>(null);
 
   function tutup() {
     setBuka(false);
-    (pemicu.current ?? isi.current)?.focus();
+    setMinta(null);
+    pemicu.current?.focus();
   }
 
   return (
-    <li className={`@container ${padat ? "min-w-0 border-t border-line py-3" : "py-4 first:pt-0 last:pb-0"}`}>
-      <article onKeyDown={(e) => e.key === "Escape" && buka && tutup()} className="flex gap-4">
-        {sampul}
-        <div ref={isi} tabIndex={-1} className="min-w-0 flex-1 outline-none!">
-          <div
-            className={`flex flex-col gap-3 ${
-              padat ? "@sm:min-h-[52px] @sm:flex-row @sm:items-center" : "@2xl:min-h-[52px] @2xl:flex-row @2xl:items-center"
-            }`}
+    <article aria-label={nama} onKeyDown={(e) => e.key === "Escape" && buka && tutup()} className={tegak ? "min-w-0" : "py-4"}>
+      <div className={tegak ? "" : "flex flex-wrap items-center gap-x-6 gap-y-3"}>
+        <div className={tegak ? "" : "min-w-0 flex-1 basis-[min(100%,20rem)]"}>{children}</div>
+        <div className={`flex items-center gap-2 ${tegak ? "mt-2" : "w-full sm:w-auto"}`}>
+          {utama}
+          <button
+            ref={pemicu}
+            type="button"
+            aria-label={`Aksi untuk ${nama}`}
+            aria-expanded={buka}
+            aria-controls={menuId}
+            onClick={() => {
+              setBuka((v) => !v);
+              setMinta(null);
+            }}
+            className="relative ml-auto grid size-9 shrink-0 place-items-center rounded-[3px] text-ink transition-colors after:absolute after:-inset-1 hover:bg-chip active:translate-y-px aria-expanded:bg-chip"
           >
-            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-              <h3 className="font-serif text-[17px] leading-snug font-bold tracking-tight text-ink">{judul}</h3>
-              <div className="mt-1 text-[13px] leading-relaxed text-ink-soft">{ket}</div>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {kanan}
-              {!langsung && (
-                <button
-                  ref={pemicu}
-                  type="button"
-                  aria-label={`Aksi untuk ${judul}`}
-                  aria-expanded={buka}
-                  aria-controls={buka ? menuId : undefined}
-                  onClick={() => setBuka((v) => !v)}
-                  className="grid size-10 place-items-center rounded-[3px] border border-line text-ink transition-colors hover:border-ink aria-expanded:border-ink sm:size-9"
-                >
-                  <DotsThree size={20} weight="bold" aria-hidden />
-                </button>
-              )}
-            </div>
-          </div>
-          {children}
-          {(buka || langsung) && <PilihanAksi id={menuId} menu={menu} selesai={tutup} />}
+            <DotsThree size={22} weight="bold" aria-hidden />
+          </button>
         </div>
-      </article>
-    </li>
-  );
-}
-
-/** Punggung kertas kusut dengan angka poster, sama dengan kartu catatan di situs. */
-function Punggung({ warna, atas, angka }: { warna: Warna; atas: string; angka: number }) {
-  return (
-    <div
-      className="relative flex h-[84px] w-16 shrink-0 flex-col items-center justify-center overflow-hidden text-kertas @2xl:w-20"
-      style={{ background: palet(warna).dark }}
-    >
-      <span className="text-xs font-semibold">{atas}</span>
-      <span className="mt-1 font-poster text-[36px] leading-none">{angka}</span>
-      <span aria-hidden className="poster-kusut" />
-    </div>
+      </div>
+      {buka && minta && (
+        <form
+          id={menuId}
+          className="mt-3 max-w-xl bg-chip p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const alasan = String(new FormData(e.currentTarget).get("alasan")).trim();
+            tutup();
+            minta.jalankan(alasan);
+          }}
+        >
+          <label htmlFor={`${menuId}-alasan`} className="text-sm font-semibold text-ink">
+            Alasan <span className="font-normal text-ink-soft">(dikirim ke kontributor)</span>
+          </label>
+          <textarea
+            id={`${menuId}-alasan`}
+            name="alasan"
+            required
+            autoFocus
+            rows={2}
+            maxLength={300}
+            onInput={wajibBeralasan}
+            className="mt-1.5 w-full rounded-[3px] border border-isian bg-lembar px-3 py-2 text-base outline-none focus:border-ink sm:text-sm"
+          />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="submit" className={`${tombolBaris} ${minta.bahaya ? "bg-danger text-lembar hover:bg-ink" : isi}`}>
+              {minta.label}
+            </button>
+            <button type="button" onClick={tutup} className={`${tombolBaris} ${garis}`}>
+              Batal
+            </button>
+          </div>
+        </form>
+      )}
+      {buka && !minta && (
+        <div id={menuId} className={`mt-3 flex flex-wrap gap-2 ${tegak ? "" : "sm:justify-end"}`}>
+          {menu.map((m) => (
+            <button
+              key={m.label}
+              type="button"
+              disabled={m.nonaktif}
+              onClick={() => {
+                if (m.konfirmasi && !confirm(m.konfirmasi)) return;
+                if (m.butuhAlasan) return setMinta(m);
+                tutup();
+                m.jalankan("");
+              }}
+              className={`${tombolBaris} ${m.bahaya ? "border border-danger/50 bg-lembar text-danger hover:border-danger hover:bg-danger-soft" : garis}`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -594,32 +563,23 @@ export function PilStatus({ status, awalan = "" }: { status: keyof typeof NADA; 
   const n = NADA[status];
   const Icon = n === "ok" ? CheckCircle : n === "wait" ? Clock : XCircle;
   return (
-    <span
-      className={`inline-flex h-7 items-center gap-1.5 rounded-[3px] px-2.5 text-xs font-semibold whitespace-nowrap text-ink ${
-        n === "ok" ? "bg-ok-soft" : n === "wait" ? "bg-wait-soft" : "bg-danger-soft"
-      }`}
-    >
-      <Icon size={14} weight="fill" aria-hidden className={n === "ok" ? "text-ok" : n === "wait" ? "text-wait" : "text-danger"} />
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap text-ink">
+      <Icon size={16} weight="fill" aria-hidden className={n === "ok" ? "text-ok" : n === "wait" ? "text-wait" : "text-danger"} />
       {awalan}
       {status}
     </span>
   );
 }
 
-function TautanCatatan({ id, judul, label, utama = false }: { id: string; judul: string; label: string; utama?: boolean }) {
+function TautanCatatan({ id, judul, label, menonjol = false }: { id: string; judul: string; label: string; menonjol?: boolean }) {
   return (
-    <Link
-      href={`/admin/catatan/${id}`}
-      aria-label={`${label} ${judul}`}
-      className={utama ? tombolInk : tombolGaris}
-    >
+    <Link href={`/admin/catatan/${id}`} aria-label={`${label} ${judul}`} className={`${tombolBaris} ${menonjol ? isi : garis}`}>
       {label}
     </Link>
   );
 }
 
-/** `ringkas` = cuplikan di Ringkasan: aksinya di balik tombol "…". */
-function BarisLaporan({ g, aksi, ringkas = false }: { g: GrupLaporan; aksi: Aksi; ringkas?: boolean }) {
+function BarisLaporan({ g, aksi }: { g: GrupLaporan; aksi: Aksi }) {
   const { catatan, laporan, terbuka } = g;
   // sama dengan aturan moderasi: hanya catatan yang tampil (atau sudah disembunyikan) yang bisa disembunyikan
   const bisaSembunyi = catatan.status === "Disetujui" || catatan.status === "Disembunyikan";
@@ -633,14 +593,13 @@ function BarisLaporan({ g, aksi, ringkas = false }: { g: GrupLaporan; aksi: Aksi
         ? "catatan ditampilkan lagi"
         : `catatan masih berstatus ${catatan.status}`;
   return (
-    <BarisAksi
-      langsung={terbuka > 0 && !ringkas}
-      sampul={<Punggung warna={WARNA_KATEGORI[laporan[0].kategori]} atas="Laporan" angka={laporan.length} />}
-      judul={catatan.judul}
-      ket={`${terbuka ? `${terbuka} belum ditangani` : "Sudah ditangani"}, sejak ${tanggal(laporan[0].dibuat)}`}
-      kanan={
+    <ItemAksi
+      nama={catatan.judul}
+      utama={
         <>
-          <PilStatus status={catatan.status} awalan="Catatan " />
+          <span className="sm:mr-4">
+            <PilStatus status={catatan.status} awalan="Catatan " />
+          </span>
           <TautanCatatan id={catatan.id} judul={catatan.judul} label="Lihat" />
         </>
       }
@@ -661,30 +620,48 @@ function BarisLaporan({ g, aksi, ringkas = false }: { g: GrupLaporan; aksi: Aksi
         },
       ]}
     >
-      {terbuka > 0 && (catatan.status === "Menunggu" || catatan.status === "Ditolak") && (
-        <p className="mt-3 text-[13px] leading-relaxed text-ink">
-          Catatan ini sedang tidak tampil, jadi tidak perlu disembunyikan.{" "}
-          <Link href={`/admin/catatan/${catatan.id}`} className="font-semibold underline underline-offset-2">
-            {catatan.status === "Menunggu" ? "Tinjau catatannya" : "Lihat tinjauannya"}
-          </Link>
+      <div className="flex gap-4 sm:gap-6">
+        <p className="w-11 shrink-0 text-center sm:w-16">
+          <span className="block font-poster text-[34px] leading-none tabular-nums sm:text-[44px]">{laporan.length}</span>
+          <span className="mt-1 block text-xs text-ink-soft">laporan</span>
         </p>
-      )}
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={`Daftar laporan untuk ${catatan.judul}`}
-        className="mt-3 max-h-48 overflow-y-auto border-l-2 border-line pl-3 focus-visible:-outline-offset-2!"
-      >
-        <ul className="space-y-2 text-[13px] leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
-          {laporan.map((l) => (
-            <li key={l.id}>
-              <span className="font-semibold text-ink">{LABEL_KATEGORI[l.kategori]}</span> dari {l.pelapor.nama} ({l.status.toLowerCase()})
-              {l.keterangan && <span className="block text-ink">“{l.keterangan}”</span>}
-            </li>
-          ))}
-        </ul>
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{catatan.judul}</h3>
+          <p className="mt-0.5 text-[13px] text-ink-soft">
+            Sejak {tanggal(laporan[0].dibuat)}, {terbuka ? `${terbuka} belum ditangani` : "sudah ditangani"}
+          </p>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={`Daftar laporan untuk ${catatan.judul}`}
+            className="mt-3 max-h-48 overflow-y-auto focus-visible:-outline-offset-2!"
+          >
+            <ul className="space-y-2.5 text-[13px] leading-relaxed text-ink-soft [overflow-wrap:anywhere]">
+              {laporan.map((l) => {
+                const w = palet(WARNA_KATEGORI[l.kategori]);
+                return (
+                  <li key={l.id}>
+                    <span className="mr-1.5 inline-block px-1.5 text-xs leading-5 font-semibold" style={{ background: w.soft, color: w.pekat }}>
+                      {LABEL_KATEGORI[l.kategori]}
+                    </span>
+                    dari <span className="font-medium text-ink">{l.pelapor.nama}</span>, {l.status.toLowerCase()}
+                    {l.keterangan && <span className="mt-0.5 block text-ink">“{l.keterangan}”</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          {terbuka > 0 && (catatan.status === "Menunggu" || catatan.status === "Ditolak") && (
+            <p className="mt-3 text-[13px] leading-relaxed text-ink">
+              Catatan ini sedang tidak tampil, jadi tidak perlu disembunyikan.{" "}
+              <Link href={`/admin/catatan/${catatan.id}`} className="font-semibold underline underline-offset-2">
+                {catatan.status === "Menunggu" ? "Tinjau catatannya" : "Lihat tinjauannya"}
+              </Link>
+            </p>
+          )}
+        </div>
       </div>
-    </BarisAksi>
+    </ItemAksi>
   );
 }
 
@@ -695,46 +672,122 @@ export const moderasi = (c: { id: string; diperbarui: string }, aksi: (typeof AK
     throw e;
   });
 
-function BarisCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
+/** Aksi moderasi untuk satu catatan; yang tidak berlaku untuk statusnya dimatikan. */
+function menuCatatan(c: CatatanAdmin, aksi: Aksi): ItemMenu[] {
   const ubah = (a: (typeof AKSI_MODERASI)[number], ok: string) => (alasan: string) => aksi(() => moderasi(c, a, alasan), ok);
-  return (
-    <BarisAksi
-      sampul={<Punggung warna={c.matkul.warna} atas="Pert." angka={c.pertemuan} />}
-      judul={c.judul}
-      ket={
-        <>
-          <span className="font-semibold" style={{ color: palet(c.matkul.warna).dark }}>
-            {c.matkul.nama}
-          </span>{" "}
-          oleh {c.penulis.nama}
-        </>
-      }
-      kanan={
-        <>
-          <PilStatus status={c.status} />
-          <TautanCatatan id={c.id} judul={c.judul} label={c.status === "Menunggu" ? "Tinjau" : "Lihat"} utama={c.status === "Menunggu"} />
-        </>
-      }
-      menu={[
-        { label: "Setujui", nonaktif: c.status !== "Menunggu", jalankan: ubah("setujui", "Catatan disetujui.") },
-        { label: "Tolak", nonaktif: c.status !== "Menunggu", butuhAlasan: true, jalankan: ubah("tolak", "Catatan ditolak.") },
-        c.status === "Disembunyikan"
-          ? { label: "Pulihkan", jalankan: ubah("pulihkan", "Catatan ditampilkan lagi.") }
-          : {
-              label: "Sembunyikan",
-              nonaktif: c.status !== "Disetujui",
-              butuhAlasan: true,
-              jalankan: ubah("sembunyikan", "Catatan disembunyikan."),
-            },
-        {
-          label: "Hapus",
-          bahaya: true,
-          nonaktif: c.status === "Dihapus",
+  return [
+    { label: "Setujui", nonaktif: c.status !== "Menunggu", jalankan: ubah("setujui", "Catatan disetujui.") },
+    { label: "Tolak", nonaktif: c.status !== "Menunggu", butuhAlasan: true, jalankan: ubah("tolak", "Catatan ditolak.") },
+    c.status === "Disembunyikan"
+      ? { label: "Pulihkan", jalankan: ubah("pulihkan", "Catatan ditampilkan lagi.") }
+      : {
+          label: "Sembunyikan",
+          nonaktif: c.status !== "Disetujui",
           butuhAlasan: true,
-          jalankan: ubah("hapus", "Catatan dihapus."),
+          jalankan: ubah("sembunyikan", "Catatan disembunyikan."),
         },
-      ]}
-    />
+    {
+      label: "Hapus",
+      bahaya: true,
+      nonaktif: c.status === "Dihapus",
+      butuhAlasan: true,
+      jalankan: ubah("hapus", "Catatan dihapus."),
+    },
+  ];
+}
+
+/** Data API admin dalam bentuk yang dipakai poster. */
+const untukPoster = (c: CatatanAdmin) => ({ id: c.id, judul: c.judul, pertemuan: c.pertemuan, matkulDetail: c.matkul });
+
+function BarisCatatan({ c, aksi }: { c: CatatanAdmin; aksi: Aksi }) {
+  return (
+    <ItemAksi
+      nama={c.judul}
+      utama={
+        <>
+          <span className="sm:w-32">
+            <PilStatus status={c.status} />
+          </span>
+          <TautanCatatan id={c.id} judul={c.judul} label={c.status === "Menunggu" ? "Tinjau" : "Lihat"} />
+        </>
+      }
+      menu={menuCatatan(c, aksi)}
+    >
+      <div className="flex items-center gap-4">
+        <SampulCatatan c={untukPoster(c)} varian={c.pertemuan} className="w-24 shrink-0" />
+        <div className="min-w-0">
+          <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{c.judul}</h3>
+          <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">
+            {c.matkul.nama}, pertemuan {c.pertemuan}
+          </p>
+          <p className="text-[13px] text-ink-soft [overflow-wrap:anywhere]">oleh {c.penulis.nama}</p>
+        </div>
+      </div>
+    </ItemAksi>
+  );
+}
+
+/** Satu poster di antrean. Yang paling lama menunggu (`giliran`) mendapat tombol utama. */
+function PosterAntrean({ c, varian, giliran, aksi }: { c: CatatanAdmin; varian: number; giliran: boolean; aksi: Aksi }) {
+  return (
+    <ItemAksi
+      tegak
+      nama={c.judul}
+      utama={<TautanCatatan id={c.id} judul={c.judul} label="Tinjau" menonjol={giliran} />}
+      menu={menuCatatan(c, aksi)}
+    >
+      <Link
+        href={`/admin/catatan/${c.id}`}
+        tabIndex={-1}
+        className="relative block aspect-2/3 shadow-poster transition-transform duration-300 ease-out motion-safe:hover:-translate-y-1.5"
+      >
+        <PosterCatatan c={untukPoster(c)} varian={varian} />
+      </Link>
+      {/* tinggi tetap supaya tombol di bawahnya sejajar, satu atau dua baris namanya */}
+      <div className="mt-4 min-h-16">
+        <p className="line-clamp-2 text-[15px] leading-snug font-semibold">{c.matkul.nama}</p>
+        <p className="mt-0.5 truncate text-[13px] text-ink-soft">oleh {c.penulis.nama}</p>
+      </div>
+    </ItemAksi>
+  );
+}
+
+const POSTER_ANTREAN = 4;
+const kisiPoster = "grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-4";
+
+/** Catatan yang menunggu tinjauan, digantung sebagai poster dari yang paling lama. */
+function Antrean({ q }: { q: ReturnType<typeof useData<CatatanAdmin[]>> }) {
+  const id = useId();
+  const kosong = q.data?.length === 0;
+  return (
+    <section aria-labelledby={id}>
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-kertas">
+        <h2 id={id} className="text-[22px] leading-tight font-bold tracking-tight">
+          {kosong ? "Semua catatan sudah ditinjau" : `Menunggu tinjauan${q.data ? ` (${q.data.length})` : ""}`}
+        </h2>
+        <Link href="/admin/catatan" className="text-sm font-semibold text-lampu underline-offset-4 hover:underline">
+          Semua catatan
+        </Link>
+      </div>
+      {q.gagal && !q.data ? (
+        <GagalMuat pesan={q.gagal} muat={q.muat} />
+      ) : !q.data ? (
+        <div role="status" className={kisiPoster}>
+          <span className="sr-only">Memuat antrean…</span>
+          {Array.from({ length: POSTER_ANTREAN }, (_, i) => (
+            <div key={i} className="aspect-2/3 bg-malam-2 motion-safe:animate-pulse" />
+          ))}
+        </div>
+      ) : kosong ? (
+        <p className="text-sm text-kertas-soft">Catatan baru dari halaman Kirim Catatan akan menunggu di sini.</p>
+      ) : (
+        <div className={kisiPoster}>
+          {q.data.slice(0, POSTER_ANTREAN).map((c, i) => (
+            <PosterAntrean key={c.id} c={c} varian={i} giliran={i === 0} aksi={q.aksi} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -744,35 +797,23 @@ export function Ringkasan() {
   const lap = useData<GrupLaporan[]>("/api/laporan?status=Terbuka");
   const cat = useData<CatatanAdmin[]>("/api/catatan?status=Menunggu");
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-2">
+    <>
+      <Antrean q={cat} />
       <Bagian
-        judul="Catatan yang dilaporkan"
-        jumlah={lap.data?.length}
+        judul={`Catatan yang dilaporkan${lap.data ? ` (${lap.data.length})` : ""}`}
         aksi={
-          <Link href="/admin/laporan" className={tombolGaris}>
-            Semua laporan <CaretRight size={12} aria-hidden />
+          <Link href="/admin/laporan" className={tombolKepala}>
+            Semua laporan
           </Link>
         }
       >
-        <Daftar q={lap} batas={3} kosong={{ judul: "Tidak ada laporan terbuka", teks: "Laporan dari tombol “Laporkan catatan” di halaman catatan muncul di sini." }}>
-          {(g) => <BarisLaporan key={g.catatan.id} g={g} aksi={lap.aksi} ringkas />}
-        </Daftar>
-      </Bagian>
-      <Bagian
-        judul="Menunggu tinjauan"
-        jumlah={cat.data?.length}
-        aksi={
-          <Link href="/admin/catatan" className={tombolGaris}>
-            Semua catatan <CaretRight size={12} aria-hidden />
-          </Link>
-        }
-      >
-        <Daftar q={cat} batas={3} kosong={{ judul: "Semua catatan sudah ditinjau", teks: "Catatan baru dari halaman Kirim Catatan akan menunggu di sini." }}>
-          {(c) => <BarisCatatan key={c.id} c={c} aksi={lap.aksi} />}
+        <Daftar q={lap} batas={3} kosong={{ teks: "Tidak ada laporan terbuka. Laporan dari tombol “Laporkan catatan” di halaman catatan muncul di sini." }}>
+          {(g) => <BarisLaporan key={g.catatan.id} g={g} aksi={lap.aksi} />}
         </Daftar>
       </Bagian>
       <PesanMengambang pesan={lap.pesan} tutup={lap.tutupPesan} />
-    </div>
+      <PesanMengambang pesan={cat.pesan} tutup={cat.tutupPesan} />
+    </>
   );
 }
 
@@ -784,7 +825,6 @@ export function ModerasiLaporan() {
   return (
     <Bagian
       judul="Daftar laporan"
-      senyap
       chips={
         <Chips
           label="Saring status laporan"
@@ -810,7 +850,6 @@ export function ModerasiCatatan() {
   return (
     <Bagian
       judul="Daftar catatan"
-      senyap
       chips={
         <Chips
           label="Saring status catatan"
@@ -860,7 +899,7 @@ function PesanForm({ galat }: { galat: Galat }) {
 /* ---------------- Mata kuliah ---------------- */
 
 const masukan =
-  "mt-1.5 h-10 w-full rounded-[3px] border border-isian bg-lembar px-3 text-base font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:text-sm";
+  "mt-1.5 h-10 w-full rounded-[3px] border border-isian bg-lembar px-3 text-base sm:text-sm font-normal outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger";
 
 function Isian({ label, name, galat, children }: { label: string; name: string; galat?: string; children: React.ReactNode }) {
   return (
@@ -876,57 +915,18 @@ function Isian({ label, name, galat, children }: { label: string; name: string; 
   );
 }
 
-/** Satu semester: nomornya angka poster di kiri, isinya di kanan. */
-function BarisNomor({ nomor, judul, children }: { nomor: number; judul: React.ReactNode; children: React.ReactNode }) {
+/** Satu semester: nomornya besar di kiri, isinya di kanan. */
+function Baris({ nomor, label, children }: { nomor: number; label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex gap-4 border-b border-line py-5 first:pt-0 last:border-b-0 last:pb-0 sm:gap-6">
-      <span aria-hidden className="w-9 shrink-0 text-center font-poster text-[40px] leading-none text-lampu-tua sm:w-12 sm:text-[52px]">
-        {nomor}
-      </span>
-      <div className="min-w-0 flex-1">
-        {judul}
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function BarisMatkul({ m, menu, ubah }: { m: MataKuliah; menu: ItemMenu[]; ubah: () => void }) {
-  return (
-    <BarisAksi
-      padat
-      sampul={
-        // sampul buku kecil, seperti di rak beranda
-        <span
-          aria-hidden
-          className="grid h-[52px] w-10 shrink-0 place-items-center rounded-[2px] text-kertas"
-          style={{ background: palet(m.warna).dark }}
-        >
-          <IkonMatkulIcon ikon={m.ikon} size={20} weight="bold" />
+    <div className="grid gap-x-8 gap-y-3 border-t border-line py-5 last:pb-0 sm:grid-cols-[96px_minmax(0,1fr)]">
+      <div className="flex items-baseline gap-3 sm:block">
+        <span className="font-poster text-[40px] leading-none tabular-nums" aria-hidden>
+          {nomor}
         </span>
-      }
-      judul={m.nama}
-      ket={
-        <>
-          <p>{[m.kode, m.sks > 0 && `${m.sks} SKS`, m.prodi].filter(Boolean).join(", ")}</p>
-          <p className="truncate" title={m.deskripsi}>
-            {m.dosen && <span className="text-ink">{m.dosen}. </span>}
-            {m.deskripsi}
-          </p>
-        </>
-      }
-      kanan={
-        <>
-          {m.aktif === false && (
-            <span className="inline-flex h-7 items-center rounded-[3px] bg-danger-soft px-2.5 text-xs font-semibold text-danger">Nonaktif</span>
-          )}
-          <button type="button" aria-label={`Ubah ${m.nama}`} onClick={ubah} className={tombolGaris}>
-            Ubah
-          </button>
-        </>
-      }
-      menu={menu}
-    />
+        {label}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
   );
 }
 
@@ -1008,9 +1008,8 @@ export function KelolaMatkul() {
   return (
     <Bagian
       judul="Mata kuliah per semester"
-      senyap
       aksi={
-        <button type="button" onClick={() => buka(form === "baru" ? null : "baru")} aria-expanded={form === "baru"} className={tombolGaris}>
+        <button type="button" onClick={() => buka(form === "baru" ? null : "baru")} aria-expanded={form === "baru"} className={tombolKepala}>
           <Plus size={14} weight="bold" aria-hidden /> Tambah
         </button>
       }
@@ -1031,9 +1030,9 @@ export function KelolaMatkul() {
           key={edit?.slug ?? "baru"}
           onSubmit={simpan}
           noValidate
-          className="mb-6 grid scroll-mt-4 gap-4 rounded-[3px] bg-canvas p-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="mb-6 grid scroll-mt-4 gap-4 bg-chip p-5 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <h3 className="font-serif text-lg font-bold tracking-tight sm:col-span-2 lg:col-span-4">{edit ? `Ubah ${edit.nama}` : "Mata kuliah baru"}</h3>
+          <h3 className="text-base font-semibold sm:col-span-2 lg:col-span-4">{edit ? `Ubah ${edit.nama}` : "Mata kuliah baru"}</h3>
           {isian("kode", "Kode", { placeholder: "SIF3251301 atau TI407" })}
           <div className="lg:col-span-2">{isian("nama", "Nama")}</div>
           {pilih("semester", "Semester", (semester ?? []).map((s) => ({ v: s.nomor, l: s.nama })), edit?.semester ?? (sem !== "semua" ? sem : ""))}
@@ -1060,10 +1059,10 @@ export function KelolaMatkul() {
           </div>
           <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
             <PesanForm galat={galat} />
-            <button type="submit" disabled={proses} className={tombolInk}>
+            <button type="submit" disabled={proses} className="h-10 rounded-[3px] bg-ink px-5 text-sm font-semibold text-lembar transition-colors hover:bg-lampu hover:text-malam active:translate-y-px disabled:opacity-60">
               {proses ? "Menyimpan…" : edit ? "Simpan perubahan" : "Tambah mata kuliah"}
             </button>
-            <button type="button" onClick={() => buka(null)} className={tombolGaris}>
+            <button type="button" onClick={() => buka(null)} className="h-10 rounded-[3px] border border-isian/50 bg-lembar px-5 text-sm font-semibold transition-colors hover:border-ink active:translate-y-px">
               Batal
             </button>
           </div>
@@ -1078,49 +1077,69 @@ export function KelolaMatkul() {
         tampil.map((s) => {
           const isi = q.data!.filter((m) => m.semester === s.nomor);
           return (
-            <BarisNomor
-              key={s.nomor}
-              nomor={s.nomor}
-              judul={
-                <h3 className="mb-4 flex flex-wrap items-baseline gap-x-3 font-serif text-xl leading-tight font-bold tracking-tight">
-                  {s.nama} <span className="font-sans text-[13px] font-normal tracking-normal text-ink-soft">{isi.length} mata kuliah</span>
-                </h3>
-              }
-            >
+            <Baris key={s.nomor} nomor={s.nomor} label={<h3 className="text-[13px] font-medium text-ink-soft sm:mt-1.5">{s.nama}</h3>}>
               {isi.length ? (
-                <ul className="grid gap-x-8 xl:grid-cols-2">
+                <div className="-my-4 divide-y divide-line">
                   {isi.map((m) => (
-                    <BarisMatkul
-                      key={m.slug}
-                      m={m}
-                      ubah={() => buka(m)}
-                      menu={[
-                        {
-                          label: m.aktif === false ? "Aktifkan" : "Nonaktifkan",
-                          jalankan: () =>
-                            q.aksi(
-                              () => api(`/api/matkul/${m.slug}`, "PATCH", { aktif: m.aktif === false }),
-                              `${m.nama} ${m.aktif === false ? "diaktifkan" : "dinonaktifkan"}.`,
-                            ),
-                        },
-                        {
-                          label: "Hapus",
-                          bahaya: true,
-                          konfirmasi: `Hapus mata kuliah ${m.nama}?`,
-                          jalankan: () => q.aksi(() => api(`/api/matkul/${m.slug}`, "DELETE"), `${m.nama} dihapus.`),
-                        },
-                      ]}
-                    />
+                    <BarisMatkul key={m.slug} m={m} ubah={() => buka(m)} aksi={q.aksi} />
                   ))}
-                </ul>
+                </div>
               ) : (
                 <p className="text-sm text-ink-soft">Belum ada mata kuliah.</p>
               )}
-            </BarisNomor>
+            </Baris>
           );
         })
       )}
     </Bagian>
+  );
+}
+
+function BarisMatkul({ m, ubah, aksi }: { m: MataKuliah; ubah: () => void; aksi: Aksi }) {
+  const nonaktif = m.aktif === false;
+  const p = palet(m.warna);
+  return (
+    <ItemAksi
+      nama={m.nama}
+      utama={
+        <span className="text-[13px] sm:w-44">
+          {nonaktif ? (
+            <span className="bg-danger-soft px-1.5 py-0.5 font-semibold text-danger">Nonaktif</span>
+          ) : (
+            <span className="text-ink-soft">{m.prodi}</span>
+          )}
+        </span>
+      }
+      menu={[
+        { label: "Ubah", jalankan: ubah },
+        {
+          label: nonaktif ? "Aktifkan" : "Nonaktifkan",
+          jalankan: () =>
+            aksi(() => api(`/api/matkul/${m.slug}`, "PATCH", { aktif: nonaktif }), `${m.nama} ${nonaktif ? "diaktifkan" : "dinonaktifkan"}.`),
+        },
+        {
+          label: "Hapus",
+          bahaya: true,
+          konfirmasi: `Hapus mata kuliah ${m.nama}?`,
+          jalankan: () => aksi(() => api(`/api/matkul/${m.slug}`, "DELETE"), `${m.nama} dihapus.`),
+        },
+      ]}
+    >
+      <div className="flex gap-4">
+        <span aria-hidden className="grid h-[60px] w-10 shrink-0 place-items-center" style={{ background: p.light, color: p.pekat }}>
+          <IkonMatkulIcon ikon={m.ikon} size={22} weight="fill" />
+        </span>
+        <div className="min-w-0">
+          <h4 className="text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{m.nama}</h4>
+          <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">
+            {m.kode}
+            {m.sks > 0 && ` (${m.sks} SKS)`}
+            {m.dosen && `, ${m.dosen}`}
+          </p>
+          <p className="truncate text-[13px] text-ink-soft">{m.deskripsi}</p>
+        </div>
+      </div>
+    </ItemAksi>
   );
 }
 
@@ -1148,7 +1167,6 @@ export function KelolaSemester() {
   return (
     <Bagian
       judul="Daftar semester"
-      senyap
       aksi={
         <button
           type="button"
@@ -1157,7 +1175,7 @@ export function KelolaSemester() {
             setTambah((v) => !v);
           }}
           aria-expanded={tambah}
-          className={tombolGaris}
+          className={tombolKepala}
         >
           <Plus size={14} weight="bold" aria-hidden /> Tambah
         </button>
@@ -1167,7 +1185,7 @@ export function KelolaSemester() {
 
       {tambah && (
         <form
-          className="mb-5 flex flex-wrap items-start gap-3 rounded-[3px] bg-canvas p-4"
+          className="mb-5 flex flex-wrap items-start gap-3 bg-chip p-4"
           onSubmit={async (e) => {
             e.preventDefault();
             const d = Object.fromEntries(new FormData(e.currentTarget));
@@ -1177,7 +1195,7 @@ export function KelolaSemester() {
         >
           <div className="w-24">{isian("nomor", "Nomor", { type: "number", min: 1, max: 14, inputMode: "numeric" })}</div>
           <div className="min-w-44 flex-1">{isian("nama", "Nama", { placeholder: "mis. Semester 9" })}</div>
-          <button type="submit" className={`${tombolInk} mt-[26px] sm:h-10`}>
+          <button type="submit" className={`${tombolBaris} mt-[26px] h-10! px-5 ${isi}`}>
             Simpan
           </button>
           <PesanForm galat={galat} />
@@ -1199,9 +1217,9 @@ function BarisSemester({ s, q }: { s: Semester; q: { aksi: Aksi; tutupPesan: () 
   const [galat, setGalat] = useState<Galat>({});
   const galatId = useId();
   return (
-    <BarisNomor nomor={s.nomor} judul={<h3 className="sr-only">{s.nama}</h3>}>
+    <Baris nomor={s.nomor} label={<h3 className="sr-only">{s.nama}</h3>}>
       <form
-        className="flex min-h-10 flex-wrap items-center gap-2 sm:min-h-[52px]"
+        className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           const nama = new FormData(e.currentTarget).get("nama");
@@ -1214,13 +1232,13 @@ function BarisSemester({ s, q }: { s: Semester; q: { aksi: Aksi; tutupPesan: () 
           aria-label={`Nama semester ${s.nomor}`}
           aria-invalid={Boolean(galat.nama)}
           aria-describedby={galat.nama ? galatId : undefined}
-          className="h-10 w-full rounded-[3px] border border-isian bg-lembar px-3 text-base outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-64 sm:text-sm"
+          className="h-10 w-full rounded-[3px] border border-isian bg-lembar px-3 text-base sm:text-sm outline-none transition-colors focus:border-ink aria-[invalid=true]:border-danger sm:w-60"
         />
-        <span className="text-[13px] text-ink-soft sm:ml-2">
+        <span className="text-[13px] text-ink-soft sm:pl-3">
           {s.jumlahMatkul} mata kuliah
         </span>
         <span className="ml-auto flex gap-2">
-          <button type="submit" className={tombolGaris}>
+          <button type="submit" className={`${tombolBaris} ${garis}`}>
             Simpan
           </button>
           <button
@@ -1228,7 +1246,7 @@ function BarisSemester({ s, q }: { s: Semester; q: { aksi: Aksi; tutupPesan: () 
             disabled={s.jumlahMatkul > 0}
             title={s.jumlahMatkul > 0 ? "Pindahkan atau hapus mata kuliahnya dulu" : undefined}
             onClick={() => confirm(`Hapus ${s.nama}?`) && q.aksi(() => api(`/api/semester/${s.nomor}`, "DELETE"), `${s.nama} dihapus.`)}
-            className={tombolHapus}
+            className={`${tombolBaris} text-danger hover:bg-danger-soft`}
           >
             Hapus
           </button>
@@ -1240,6 +1258,6 @@ function BarisSemester({ s, q }: { s: Semester; q: { aksi: Aksi; tutupPesan: () 
           </p>
         )}
       </form>
-    </BarisNomor>
+    </Baris>
   );
 }
