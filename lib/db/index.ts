@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { count, eq, inArray } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { buatAdminContoh, pakaiAdminContoh } from "../admin-contoh";
 import { sinkronkanBadge } from "../badge";
 import { CATATAN, MATKUL, PENGGUNA } from "../data";
 import * as schema from "./schema";
@@ -45,6 +46,7 @@ async function buka(): Promise<Db> {
   await seed(db);
   await sinkronkanMatkul(db);
   await sinkronkanBadge(db);
+  if (pakaiAdminContoh(process.env)) await buatAdminContoh(db);
   return db;
 }
 
