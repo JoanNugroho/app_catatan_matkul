@@ -485,7 +485,7 @@ button.kartu {
 }
 
 /* Rak mata kuliah: sampul buku berdiri di balik papan kayu */
-.rak,
+.hero-beranda,
 .bawah-hero {
   /* di HP sampul dibuat sedikit lebih kecil supaya sampul ke-4 mengintip: tanda rak bisa digeser */
   --sampul-w: clamp(86px, 24vw, 116px);
@@ -493,10 +493,52 @@ button.kartu {
   --papan: 42px;
 }
 @media (min-width: 1024px) {
-  .rak,
+  .hero-beranda,
   .bawah-hero {
     --sampul-w: min(8vw, 17svh);
     --papan: clamp(38px, 5.2svh, 56px);
+  }
+}
+
+/* HP dan tablet tegak: video tampil utuh selebar layar (1888 x 1072) di bawah header, tidak dipotong
+   setinggi layar; rak buku berdiri di depan tepi bawahnya */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .hero-beranda {
+    --sampul-w: clamp(66px, 20vw, 108px);
+    --kepala: 76px;
+    --video-h: calc(100vw * 1072 / 1888);
+    height: calc(var(--kepala) + var(--video-h) + var(--sampul-h) * 0.5 + var(--papan));
+    min-height: 0;
+  }
+  .hero-video {
+    top: var(--kepala);
+    bottom: auto;
+    height: var(--video-h);
+  }
+  /* tepi atas dan bawah video melebur ke latar malam */
+  .hero-bayangan {
+    top: var(--kepala);
+    bottom: auto;
+    height: calc(var(--video-h) + 1px);
+    background: linear-gradient(
+      180deg,
+      var(--color-malam),
+      transparent 14% 74%,
+      var(--color-malam)
+    );
+  }
+  /* sampul kecil: "Semester 2" tetap muat di label kertasnya */
+  .meta-sampul {
+    --meta-sampul: min(8px, calc(var(--sampul-w) * 0.1));
+    letter-spacing: 0.02em;
+  }
+  .hero-tag {
+    top: calc(var(--kepala) + var(--video-h) * 0.06);
+  }
+  .hero-tag > .tag-adegan {
+    gap: 8px;
+    padding: 6px 12px 6px 8px;
+    font-size: 14px;
   }
 }
 

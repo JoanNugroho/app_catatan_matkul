@@ -53,10 +53,12 @@ function LogoStiker({ beranda, lewatHero }: { beranda: boolean; lewatHero: boole
   );
 }
 
-/* Hero beranda setinggi layar (min. 600px); dianggap lewat saat papan rak di dasarnya sudah sampai di header. */
-const HERO_MIN = 600;
+/* Hero beranda dianggap lewat saat papan rak di dasarnya sudah sampai di header (tinggi hero beda di HP). */
 const TINGGI_HEADER = 40;
-const sudahLewatHero = () => window.scrollY > Math.max(HERO_MIN, window.innerHeight) - TINGGI_HEADER;
+const sudahLewatHero = () => {
+  const papan = document.querySelector(".lampu-papan");
+  return !!papan && papan.getBoundingClientRect().bottom < TINGGI_HEADER;
+};
 function pantauGulir(ubah: () => void) {
   window.addEventListener("scroll", ubah, { passive: true });
   window.addEventListener("resize", ubah);
@@ -211,7 +213,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
     <>
       <header
         ref={headerRef}
-        className={`${beranda ? "fixed" : "sticky"} ${!beranda || lewatHero ? "[&_.label-adegan]:outline [&_.label-adegan]:outline-kertas/20" : ""} pointer-events-none inset-x-0 top-0 z-50`}
+        className={`${beranda ? "fixed" : "sticky"} ${!beranda || lewatHero ? "[&_.label-adegan]:outline [&_.label-adegan]:outline-kertas/20" : "max-lg:portrait:[&_.label-adegan]:outline max-lg:portrait:[&_.label-adegan]:outline-kertas/20"} pointer-events-none inset-x-0 top-0 z-50`}
       >
         <div className="relative z-10 flex items-start justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
           <div className="flex items-start gap-4 sm:gap-6">
