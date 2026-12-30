@@ -26,15 +26,6 @@ export function formatUkuran(byte: number) {
 export const urlFoto = (username: string, diubah: Date | null) =>
   diubah ? `/api/pengguna/${username}/foto?v=${diubah.getTime()}` : undefined;
 
-export function inisial(nama: string) {
-  return nama
-    .split(" ")
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
-}
-
 /** "3 SKS", atau "" kalau SKS belum diketahui. */
 export function labelSks(m: Pick<MataKuliah, "sks">) {
   return m.sks > 0 ? `${m.sks} SKS` : "";

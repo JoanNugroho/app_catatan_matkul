@@ -1544,6 +1544,132 @@ a.kertas-catatan:focus-visible {
   background: rgb(246 236 217 / 0.06);
 }
 
+/* ---------- Podium tiga besar ---------- */
+.podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(8px, 1.6vw, 20px);
+  max-width: 860px;
+  margin-inline: auto;
+  border-bottom: 1px solid rgb(246 236 217 / 0.3);
+}
+.podium-tempat {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 280px;
+}
+.podium-tempat[data-posisi="1"] {
+  --tinggi: clamp(168px, 24vw, 280px);
+  --balok: var(--color-lampu);
+  --jeda: 0.28s;
+  order: 2;
+}
+.podium-tempat[data-posisi="2"] {
+  --tinggi: clamp(124px, 18vw, 208px);
+  --balok: var(--color-kertas);
+  --jeda: 0.14s;
+  order: 1;
+}
+.podium-tempat[data-posisi="3"] {
+  --tinggi: clamp(96px, 14vw, 156px);
+  --balok: #d98a5b;
+  --jeda: 0s;
+  order: 3;
+}
+.podium-tautan {
+  display: block;
+  overflow: clip;
+  /* ruang untuk cincin fokus dan ikon yang melompat saat disentuh */
+  overflow-clip-margin: 14px;
+}
+.podium-orang {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 2px 16px;
+  text-align: center;
+}
+.podium-ikon {
+  transition: translate 0.4s var(--spring);
+}
+.podium-tautan:is(:hover, :focus-visible) .podium-ikon {
+  translate: 0 -8px;
+}
+.podium-mahkota {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  width: 36%;
+  max-width: 38px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-malam);
+  color: var(--balok);
+}
+.podium-mahkota svg {
+  width: 62%;
+  height: 62%;
+}
+.podium-nama {
+  margin-top: 14px;
+  font-family: var(--font-serif);
+  font-size: clamp(16px, 2.3vw, 26px);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.podium-rincian {
+  margin-top: 6px;
+  font-size: clamp(13px, 1.3vw, 16px);
+  line-height: 1.35;
+  color: rgb(217 204 180 / 0.85);
+}
+.podium-balok {
+  position: relative;
+  display: flex;
+  height: var(--tinggi);
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 14px 6px 12px;
+  background: var(--balok);
+  color: var(--color-malam);
+  text-align: center;
+}
+.podium-angka {
+  font-family: var(--font-poster);
+  font-size: calc(var(--tinggi) * 0.46);
+  line-height: 1;
+}
+.podium-nilai {
+  font-size: clamp(13px, 1.3vw, 16px);
+  line-height: 1.25;
+}
+.podium-nilai b {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  /* balok tumbuh dari lantai dan mengangkat orangnya; juara 1 paling akhir */
+  .podium-orang {
+    transition: transform 0.9s var(--dec) var(--jeda);
+  }
+  .podium-balok {
+    transition: clip-path 0.9s var(--dec) var(--jeda);
+    clip-path: inset(0);
+  }
+  .podium:not([data-tampil]) .podium-orang {
+    transform: translateY(var(--tinggi));
+  }
+  .podium:not([data-tampil]) .podium-balok {
+    clip-path: inset(100% 0 0);
+  }
+}
+
 /* ---------- Kartu indeks mata kuliah ---------- */
 .kartu-indeks {
   background:

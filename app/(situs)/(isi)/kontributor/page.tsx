@@ -65,7 +65,7 @@ async function DaftarKontributor() {
             className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-lembar p-6 shadow-kertas transition-transform hover:-translate-y-1"
           >
             <div className="flex items-start gap-4">
-              <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="lg" />
+              <Avatar warna={k.warna} foto={k.foto} size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-serif text-xl font-bold">{k.nama}</p>
                 <p className="text-sm text-muted">{labelProdi(k)}</p>

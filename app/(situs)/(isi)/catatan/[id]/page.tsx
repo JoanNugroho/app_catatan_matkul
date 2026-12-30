@@ -105,7 +105,7 @@ export default async function CatatanPage({
                 href={`/profil/${u.username}`}
                 className="flex items-center gap-2 font-semibold text-kertas underline-offset-4 hover:underline [overflow-wrap:anywhere]"
               >
-                <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
+                <Avatar warna={u.warna} foto={u.foto} size="xs" />
                 {u.nama}
               </Link>
               <span className="flex items-center gap-1.5">
@@ -210,7 +210,7 @@ export default async function CatatanPage({
             <div className="overflow-hidden rounded-[4px] bg-lembar shadow-kertas">
               <div className="h-16" style={{ background: p.dark }} />
               <div className="-mt-8 px-5 pb-5">
-                <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="lg" ring />
+                <Avatar warna={u.warna} foto={u.foto} size="lg" ring />
                 <p className="mt-3 text-sm text-muted">Ditulis oleh</p>
                 <p className="font-serif text-xl font-bold">{u.nama}</p>
                 <p className="text-sm text-ink-soft">

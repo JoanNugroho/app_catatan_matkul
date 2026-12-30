@@ -93,7 +93,7 @@ function Foto({ awal, warna }: { awal: Profil; warna: Warna }) {
         Foto profil
       </h2>
       <div className="mt-4 flex flex-wrap items-center gap-5">
-        <Avatar nama={awal.nama} warna={warna} foto={awal.foto} size="lg" />
+        <Avatar warna={warna} foto={awal.foto} size="lg" />
         <div className="flex flex-wrap gap-2.5">
           <input
             ref={berkas}

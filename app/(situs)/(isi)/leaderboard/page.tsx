@@ -7,6 +7,7 @@ import { CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { Kerangka } from "@/components/kerangka";
+import { Podium } from "@/components/podium";
 import { db } from "@/lib/db";
 import { formatAngka, labelProdi } from "@/lib/format";
 import { ambilLeaderboard, geserBulan, namaBulan, rentangBulan } from "@/lib/leaderboard";
@@ -76,34 +77,47 @@ async function Peringkat({ searchParams }: Pick<PageProps<"/leaderboard">, "sear
       </nav>
       {peringkat.length ? (
         <>
-          <ol className="mt-6 border-b border-kertas/15">
-            {peringkat.map((k) => (
-              <li key={k.username} className="border-t border-kertas/15">
-                <Link href={`/profil/${k.username}`} className="baris-peringkat">
-                  <span className="w-[1.15em] shrink-0 font-poster text-[40px] leading-none text-lampu sm:text-[64px]">
-                    <span className="sr-only">Peringkat </span>
-                    {k.posisi}
-                  </span>
-                  <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="md" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-serif text-lg font-bold sm:text-[28px]">{k.nama}</span>
-                    <span className="mt-0.5 block truncate text-sm text-kertas-soft/85">
-                      {labelProdi({ prodi: k.prodi, angkatan: k.angkatan ?? 0 })}
+          <div className="mt-10 sm:mt-14">
+            <Podium
+              key={bulan}
+              juara={peringkat.slice(0, 3).map((k) => ({
+                ...k,
+                nilai: formatAngka(k.skor),
+                satuan: "poin",
+                rincian: `${k.jumlahCatatan}\u00a0catatan · ${formatAngka(k.jumlahRating)}\u00a0bermanfaat · ${formatAngka(k.jumlahUnduhan)}\u00a0unduhan${k.badge.length ? ` · ${k.badge.length}\u00a0badge` : ""}`,
+              }))}
+            />
+          </div>
+          {peringkat.length > 3 && (
+            <ol start={4} className="border-b border-kertas/15">
+              {peringkat.slice(3).map((k) => (
+                <li key={k.username} className="border-t border-kertas/15">
+                  <Link href={`/profil/${k.username}`} className="baris-peringkat">
+                    <span className="w-[1.15em] shrink-0 font-poster text-[40px] leading-none text-lampu sm:text-[64px]">
+                      <span className="sr-only">Peringkat </span>
+                      {k.posisi}
                     </span>
-                    <span className="mt-0.5 block text-sm text-kertas-soft/85">
-                      {k.jumlahCatatan} catatan · {formatAngka(k.jumlahRating)} bermanfaat ·{" "}
-                      {formatAngka(k.jumlahUnduhan)} unduhan
-                      {k.badge.length > 0 && ` · ${k.badge.length} badge`}
+                    <Avatar warna={k.warna} foto={k.foto} size="md" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-serif text-lg font-bold sm:text-[28px]">{k.nama}</span>
+                      <span className="mt-0.5 block truncate text-sm text-kertas-soft/85">
+                        {labelProdi({ prodi: k.prodi, angkatan: k.angkatan ?? 0 })}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-kertas-soft/85">
+                        {k.jumlahCatatan} catatan · {formatAngka(k.jumlahRating)} bermanfaat ·{" "}
+                        {formatAngka(k.jumlahUnduhan)} unduhan
+                        {k.badge.length > 0 && ` · ${k.badge.length} badge`}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block font-poster text-[28px] leading-none tabular-nums sm:text-[44px]">{formatAngka(k.skor)}</span>
-                    <span className="mt-1 block text-sm text-kertas-soft/85">poin</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-poster text-[28px] leading-none tabular-nums sm:text-[44px]">{formatAngka(k.skor)}</span>
+                      <span className="mt-1 block text-sm text-kertas-soft/85">poin</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
           <p className="mt-6 text-sm text-kertas-soft/85">
             Poin: {bobot.catatan} per catatan disetujui, {bobot.rating} per tanda bermanfaat, {bobot.unduhan} per
             unduhan. Hanya catatan yang disetujui yang dihitung.
