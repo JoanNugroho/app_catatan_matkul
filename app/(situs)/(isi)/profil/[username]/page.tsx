@@ -76,7 +76,7 @@ export default async function ProfilPage({
     <div className="halaman-malam">
       <header className="mx-auto max-w-[1320px] px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-16">
         <div className="flex flex-col gap-7 sm:flex-row sm:items-center sm:gap-10">
-          <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xl" className="shrink-0" />
+          <Avatar warna={u.warna} foto={u.foto} size="xl" className="shrink-0" />
           <div className="min-w-0">
             {st.jumlah > 0 && (
               <span className="label-kertas inline-block -rotate-2 px-3 py-1 text-sm font-bold">Kontributor</span>

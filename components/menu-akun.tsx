@@ -3,9 +3,17 @@
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Bell, GearSix, Notebook, SignOut, SquaresFour, UserCircle } from "@phosphor-icons/react/dist/ssr";
+import type { Warna } from "@/lib/warna";
 import { keluarAkun } from "./data-klien";
 
-export type Saya = { username: string; nama: string; peran: string; emailTerverifikasi: boolean } | null;
+export type Saya = {
+  username: string;
+  nama: string;
+  peran: string;
+  emailTerverifikasi: boolean;
+  warna: Warna;
+  foto?: string;
+} | null;
 
 export const MENU_AKUN = [
   { href: "/catatan-saya", label: "Catatan saya", Icon: Notebook },

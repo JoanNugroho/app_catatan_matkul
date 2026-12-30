@@ -14,6 +14,7 @@ import { formatAngka, formatTanggal } from "@/lib/format";
 import { db } from "@/lib/db";
 import { ambilLeaderboard } from "@/lib/leaderboard";
 import { ringkasanSitus, catatanTerbaru, catatanTerpopuler, daftarSemester, kontributorTeratas } from "@/lib/kueri";
+import { Podium } from "@/components/podium";
 import { palet, type Warna } from "@/lib/warna";
 
 export default function Home() {
@@ -296,7 +297,7 @@ function SeksiKontributor() {
           Buka leaderboard <ArrowRight weight="bold" aria-hidden />
         </Link>
       </div>
-      <Suspense fallback={<Kerangka jumlah={JUMLAH_KONTRIBUTOR} className="mt-3 h-[84px] rounded-none! bg-kertas/5" />}>
+      <Suspense fallback={<Kerangka className="mt-10 h-[620px] rounded-none! bg-kertas/5" />}>
         <KontributorTeratas />
       </Suspense>
     </section>
@@ -316,23 +317,35 @@ async function KontributorTeratas() {
   return (
     <>
       <p className="mt-3 text-kertas-soft/80">{cukup ? "Bulan ini" : "Sepanjang waktu"}</p>
-      <ol className="mt-8 border-b border-kertas/15">
-        {kontributor.map((k, i) => (
-          <li key={k.username} className="border-t border-kertas/15">
-            <Link href={`/profil/${k.username}`} className="baris-peringkat">
-              <span className="w-[1.1em] shrink-0 font-poster text-[40px] leading-none text-lampu sm:text-[56px]">{i + 1}</span>
-              <Avatar nama={k.nama} warna={k.warna} foto={k.foto} size="md" />
-              <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-6">
-                <span className="block truncate font-serif text-xl font-bold sm:text-[28px]">{k.nama}</span>
-                <span className="block shrink-0 text-sm text-kertas-soft/80 sm:text-base">
-                  {k.jumlahCatatan} catatan · {formatAngka(k.jumlahRating)} bermanfaat
+      <div className="mt-10 sm:mt-14">
+        <Podium
+          juara={kontributor.slice(0, 3).map((k) => ({
+            ...k,
+            nilai: formatAngka(k.jumlahRating),
+            satuan: "bermanfaat",
+            rincian: `${k.jumlahCatatan} catatan`,
+          }))}
+        />
+      </div>
+      {kontributor.length > 3 && (
+        <ol start={4} className="border-b border-kertas/15">
+          {kontributor.slice(3).map((k, i) => (
+            <li key={k.username} className="border-t border-kertas/15">
+              <Link href={`/profil/${k.username}`} className="baris-peringkat">
+                <span className="w-[1.1em] shrink-0 font-poster text-[40px] leading-none text-lampu sm:text-[56px]">{i + 4}</span>
+                <Avatar warna={k.warna} foto={k.foto} size="md" />
+                <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:justify-between sm:gap-6">
+                  <span className="block truncate font-serif text-xl font-bold sm:text-[28px]">{k.nama}</span>
+                  <span className="block shrink-0 text-sm text-kertas-soft/80 sm:text-base">
+                    {k.jumlahCatatan} catatan · {formatAngka(k.jumlahRating)} bermanfaat
+                  </span>
                 </span>
-              </span>
-              <ArrowUpRight size={22} aria-hidden className="hidden shrink-0 text-lampu sm:block" />
-            </Link>
-          </li>
-        ))}
-      </ol>
+                <ArrowUpRight size={22} aria-hidden className="hidden shrink-0 text-lampu sm:block" />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }

@@ -230,7 +230,7 @@ export function ShellAdmin({ nama, children }: { nama: string; children: React.R
             <ArrowSquareOut size={18} aria-hidden /> Lihat situs
           </Link>
           <div className="mt-3 flex items-center gap-3 border-t border-kertas/15 pt-5 pl-2">
-            <Avatar nama={nama} warna="violet" size="sm" />
+            <Avatar warna="violet" size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{nama}</p>
               <p className="text-xs text-kertas-soft/80">Admin</p>

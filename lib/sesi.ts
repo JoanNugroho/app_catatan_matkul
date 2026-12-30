@@ -2,6 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { db, schema } from "./db";
 import { wajibVerifikasi } from "./email";
+import { urlFoto } from "./format";
+import type { Warna } from "./warna";
 
 const { pengguna: p, sesi: s } = schema;
 const HARI = 24 * 60 * 60 * 1000;
@@ -9,7 +11,15 @@ const HARI = 24 * 60 * 60 * 1000;
 const UMUR_MS = 7 * HARI;
 
 /** `emailTerverifikasi` juga true kalau server ini tidak mewajibkannya (lihat `wajibVerifikasi`). */
-export type Sesi = { id: number; username: string; nama: string; peran: "mahasiswa" | "admin"; emailTerverifikasi: boolean };
+export type Sesi = {
+  id: number;
+  username: string;
+  nama: string;
+  peran: "mahasiswa" | "admin";
+  emailTerverifikasi: boolean;
+  warna: Warna;
+  foto?: string;
+};
 
 export const tokenAcak = () => randomBytes(32).toString("base64url");
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -27,7 +37,7 @@ export async function cariSesi(token: string): Promise<Sesi | null> {
   const conn = await db();
   const cocok = eq(s.tokenHash, hashToken(token));
   const [row] = await conn
-    .select({ akun: { id: p.id, username: p.username, nama: p.nama, peran: p.peran, emailTerverifikasi: p.emailTerverifikasi }, kedaluwarsa: s.kedaluwarsa })
+    .select({ akun: { id: p.id, username: p.username, nama: p.nama, peran: p.peran, emailTerverifikasi: p.emailTerverifikasi, warna: p.warna }, fotoDiubah: p.fotoDiubah, kedaluwarsa: s.kedaluwarsa })
     .from(s)
     .innerJoin(p, eq(p.id, s.pengguna))
     .where(and(cocok, gt(s.kedaluwarsa, new Date()), eq(p.aktif, true)));
@@ -35,7 +45,11 @@ export async function cariSesi(token: string): Promise<Sesi | null> {
   // dipakai = aktif: perpanjang, tetapi cukup sekali sejam supaya tidak menulis di tiap permintaan
   const baru = Date.now() + UMUR_MS;
   if (baru - row.kedaluwarsa.getTime() > HARI / 24) await conn.update(s).set({ kedaluwarsa: new Date(baru) }).where(cocok);
-  return { ...row.akun, emailTerverifikasi: row.akun.emailTerverifikasi || !wajibVerifikasi() };
+  return {
+    ...row.akun,
+    emailTerverifikasi: row.akun.emailTerverifikasi || !wajibVerifikasi(),
+    foto: urlFoto(row.akun.username, row.fotoDiubah),
+  };
 }
 
 export async function buangSesi(token: string) {

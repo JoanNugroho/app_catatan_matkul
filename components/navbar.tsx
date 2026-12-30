@@ -5,6 +5,7 @@ import Image from "next/image";
 import Form from "next/form";
 import { usePathname } from "next/navigation";
 import { sfx } from "@/lib/suara";
+import { Avatar } from "./avatar";
 import { AKUN_UBAH } from "./data-klien";
 import { Jumlah, MENU_AKUN, MenuAkun, useKeluar, type Saya } from "./menu-akun";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -13,7 +14,6 @@ import {
   List,
   MagnifyingGlass,
   NotePencil,
-  UserCircle,
   X,
 } from "@phosphor-icons/react/dist/ssr";
 
@@ -273,7 +273,7 @@ function IsiNavbar({ pathname }: { pathname: string }) {
                       belumDibaca={belumDibaca}
                       className="kartu inline-flex items-center gap-1.5"
                     >
-                      <UserCircle size={16} aria-hidden /> <span className="max-w-[14ch] truncate">{namaDepan}</span>
+                      <Avatar warna={saya.warna} foto={saya.foto} size="mini" /> <span className="max-w-[14ch] truncate">{namaDepan}</span>
                       <Jumlah n={belumDibaca} />
                       <CaretDown size={11} weight="bold" aria-hidden />
                     </MenuAkun>

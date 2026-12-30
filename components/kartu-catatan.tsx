@@ -69,7 +69,7 @@ export function KartuCatatan({
             href={`/profil/${u.username}`}
             className="relative z-10 flex items-center gap-2 font-semibold text-ink hover:underline"
           >
-            <Avatar nama={u.nama} warna={u.warna} foto={u.foto} size="xs" />
+            <Avatar warna={u.warna} foto={u.foto} size="xs" />
             {u.nama}
           </Link>
           <span>{formatTanggal(catatan.tanggal)}</span>
