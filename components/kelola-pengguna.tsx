@@ -7,7 +7,7 @@ import { labelProdi } from "@/lib/format";
 import { DaftarBerhalaman } from "./daftar-berhalaman";
 import { api, GagalMuat, PesanMengambang, useData, type Aksi } from "./data-klien";
 import { EmptyState } from "./empty-state";
-import { Bagian } from "./panel-admin";
+import { Bagian, tombolGaris, tombolHapus } from "./panel-admin";
 
 type Pengguna = {
   id: number;
@@ -22,9 +22,7 @@ type Pengguna = {
 };
 type Hasil = { total: number; perHalaman: number; daftar: Pengguna[] };
 
-const pil = "inline-flex h-6 items-center rounded-[3px] px-2.5 text-[11px] font-semibold";
-const tombol =
-  "h-9 rounded-[3px] border border-line bg-lembar px-4 text-xs font-semibold transition-colors hover:border-ink disabled:pointer-events-none disabled:opacity-45";
+const pil = "inline-flex h-6 items-center rounded-[3px] px-2 text-xs font-semibold";
 
 /** Cari, aktifkan atau nonaktifkan akun, dan atur peran admin (SKPL-F-18, UI-12). */
 export function KelolaPengguna() {
@@ -42,7 +40,7 @@ export function KelolaPengguna() {
   }, [ketikan]);
 
   return (
-    <Bagian judul={`Daftar pengguna${q.data ? ` (${q.data.total})` : ""}`}>
+    <Bagian judul="Daftar pengguna" jumlah={q.data?.total}>
       <div className="relative mb-5 max-w-md">
         <label htmlFor="cari-pengguna" className="sr-only">
           Cari pengguna
@@ -75,7 +73,7 @@ export function KelolaPengguna() {
           onPilih={(halaman) => setCari((c) => ({ ...c, halaman }))}
           className="scroll-mt-4"
         >
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className="divide-y divide-line border-t border-line">
             {q.data.daftar.map((u) => (
               <Baris key={u.id} u={u} sendiri={u.username === saya?.username} aksi={q.aksi} />
             ))}
@@ -84,6 +82,7 @@ export function KelolaPengguna() {
       ) : (
         <EmptyState
           judul="Tidak ada pengguna yang cocok"
+          className="shadow-none!"
           teks="Periksa ejaannya, atau cari dengan sebagian nama atau emailnya."
         />
       )}
@@ -103,23 +102,23 @@ function Baris({ u, sendiri, aksi }: { u: Pengguna; sendiri: boolean; aksi: Aksi
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
       <div className="min-w-0 flex-1 basis-64 [overflow-wrap:anywhere]">
         <p className="flex flex-wrap items-center gap-1.5">
-          <Link href={`/profil/${u.username}`} className="text-sm font-semibold hover:underline">
+          <Link href={`/profil/${u.username}`} className="mr-1 font-serif text-[17px] leading-snug font-bold tracking-tight hover:underline">
             {u.nama}
           </Link>
           {u.peran === "admin" && <span className={`${pil} bg-ink text-white`}>Admin</span>}
           {!u.aktif && <span className={`${pil} bg-danger-soft text-danger`}>Nonaktif</span>}
           {!u.emailTerverifikasi && <span className={`${pil} bg-chip text-ink-soft`}>Email belum terverifikasi</span>}
         </p>
-        <p className="mt-0.5 text-xs text-ink-soft [overflow-wrap:anywhere]">
-          {[`@${u.username}`, u.email, labelProdi({ prodi: u.prodi, angkatan: u.angkatan ?? 0 })]
-            .filter(Boolean)
-            .join(" · ")}
+        <p className="mt-1 grid gap-x-6 text-[13px] leading-relaxed text-ink-soft md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,1fr)]">
+          <span>@{u.username}</span>
+          <span>{u.email}</span>
+          <span>{labelProdi({ prodi: u.prodi, angkatan: u.angkatan ?? 0 })}</span>
         </p>
       </div>
       {sendiri ? (
-        <p className="text-xs text-ink-soft">Ini akunmu. Hanya admin lain yang bisa mengubahnya.</p>
+        <p className="text-[13px] text-ink-soft lg:w-64 lg:text-right">Ini akunmu. Hanya admin lain yang bisa mengubahnya.</p>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 lg:w-64 lg:justify-end">
           <button
             type="button"
             disabled={proses || (!u.aktif && u.peran !== "admin")}
@@ -133,7 +132,7 @@ function Baris({ u, sendiri, aksi }: { u: Pengguna; sendiri: boolean; aksi: Aksi
                     `${u.nama} sekarang admin.`,
                   )
             }
-            className={tombol}
+            className={tombolGaris}
           >
             {u.peran === "admin" ? "Cabut Admin" : "Jadikan Admin"}
           </button>
@@ -149,7 +148,7 @@ function Baris({ u, sendiri, aksi }: { u: Pengguna; sendiri: boolean; aksi: Aksi
                   )
                 : atur(`Aktifkan lagi akun ${u.nama}?`, { aktif: true }, `Akun ${u.nama} aktif lagi.`)
             }
-            className={`${tombol} ${u.aktif ? "text-danger hover:border-danger" : ""}`}
+            className={u.aktif ? tombolHapus : tombolGaris}
           >
             {u.aktif ? "Nonaktifkan" : "Aktifkan"}
           </button>
