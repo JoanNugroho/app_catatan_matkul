@@ -285,6 +285,8 @@ async function SeksiAngka() {
 
 /* ---------------- Kontributor ---------------- */
 
+const JUMLAH_KONTRIBUTOR = 5;
+
 function SeksiKontributor() {
   return (
     <section className="mx-auto max-w-[1320px] px-5 py-24 sm:px-8 sm:py-32">
@@ -294,25 +296,26 @@ function SeksiKontributor() {
           Buka leaderboard <ArrowRight weight="bold" aria-hidden />
         </Link>
       </div>
-      <Suspense fallback={<Kerangka jumlah={5} className="mt-3 h-[84px] rounded-none! bg-kertas/5" />}>
+      <Suspense fallback={<Kerangka jumlah={JUMLAH_KONTRIBUTOR} className="mt-3 h-[84px] rounded-none! bg-kertas/5" />}>
         <KontributorTeratas />
       </Suspense>
     </section>
   );
 }
 
-/** Lima teratas bulan ini (SKPL-F-23, UI-01). Di awal bulan, sebelum ada yang masuk, dipakai yang sepanjang waktu. */
+/** Lima teratas bulan ini (SKPL-F-23, UI-01). Selama bulan ini belum sampai lima orang, dipakai yang sepanjang waktu. */
 async function KontributorTeratas() {
   await connection();
-  const bulanIni = await ambilLeaderboard(await db(), { batas: 5 });
+  const bulanIni = await ambilLeaderboard(await db(), { batas: JUMLAH_KONTRIBUTOR });
   const peringkat = bulanIni.ok ? bulanIni.data.peringkat : [];
-  const kontributor = peringkat.length
+  const cukup = peringkat.length >= JUMLAH_KONTRIBUTOR;
+  const kontributor = cukup
     ? peringkat
-    : (await kontributorTeratas(5)).map((k) => ({ ...k, jumlahCatatan: k.stat.jumlah, jumlahRating: k.stat.disukai }));
+    : (await kontributorTeratas(JUMLAH_KONTRIBUTOR)).map((k) => ({ ...k, jumlahCatatan: k.stat.jumlah, jumlahRating: k.stat.disukai }));
   if (!kontributor.length) return <p className="mt-6 text-kertas-soft/80">Belum ada kontributor.</p>;
   return (
     <>
-      <p className="mt-3 text-kertas-soft/80">{peringkat.length ? "Bulan ini" : "Sepanjang waktu"}</p>
+      <p className="mt-3 text-kertas-soft/80">{cukup ? "Bulan ini" : "Sepanjang waktu"}</p>
       <ol className="mt-8 border-b border-kertas/15">
         {kontributor.map((k, i) => (
           <li key={k.username} className="border-t border-kertas/15">
