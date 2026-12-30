@@ -7,6 +7,7 @@ import { HalamanKertas } from "@/components/halaman-kertas";
 import { Kerangka } from "@/components/kerangka";
 import { VerifikasiDulu } from "@/components/verifikasi-dulu";
 import { penggunaSaatIni } from "@/lib/auth";
+import { wajibVerifikasi } from "@/lib/email";
 import { profilSaya } from "@/lib/profil";
 
 export const metadata: Metadata = { title: "Verifikasi Email", robots: { index: false } };
@@ -37,8 +38,8 @@ async function Isi({ searchParams }: Pick<PageProps<"/verifikasi">, "searchParam
   if (u?.emailTerverifikasi) {
     return (
       <EmptyState
-        judul="Emailmu sudah terverifikasi"
-        teks="Akunmu siap dipakai untuk mengunggah catatan."
+        judul={wajibVerifikasi() ? "Emailmu sudah terverifikasi" : "Akunmu sudah aktif"}
+        teks="Kamu sudah bisa mengunggah catatan."
         aksi={tautan("/kirim", "Unggah Catatan")}
       />
     );

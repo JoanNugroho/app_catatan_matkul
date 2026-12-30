@@ -168,7 +168,7 @@ function DataDiri({ awal }: { awal: Profil }) {
           {awal.email}
           {awal.emailTerverifikasi ? (
             " (terverifikasi)"
-          ) : (
+          ) : !awal.wajibVerifikasi ? null : (
             <>
               {" "}
               (belum terverifikasi,{" "}

@@ -4,6 +4,12 @@
  */
 export const emailAktif = () => Boolean(process.env.SMTP_URL);
 
+/**
+ * Di server produksi tanpa SMTP_URL tautannya tidak akan pernah sampai, jadi verifikasi email tidak diwajibkan.
+ * Kolom `emailTerverifikasi` tidak ikut diubah: begitu SMTP_URL diisi, verifikasinya wajib lagi.
+ */
+export const wajibVerifikasi = () => emailAktif() || process.env.NODE_ENV !== "production";
+
 /** Alamat situs dari env, bukan dari header Host, supaya tautan di email tidak bisa dipalsukan. */
 export const tautan = (jalur: string) => {
   const dasar =

@@ -1,12 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { db, schema } from "./db";
+import { wajibVerifikasi } from "./email";
 
 const { pengguna: p, sesi: s } = schema;
 const HARI = 24 * 60 * 60 * 1000;
 /** Sesi berakhir setelah 7 hari tidak aktif (SKPL-F-03). */
 const UMUR_MS = 7 * HARI;
 
+/** `emailTerverifikasi` juga true kalau server ini tidak mewajibkannya (lihat `wajibVerifikasi`). */
 export type Sesi = { id: number; username: string; nama: string; peran: "mahasiswa" | "admin"; emailTerverifikasi: boolean };
 
 export const tokenAcak = () => randomBytes(32).toString("base64url");
@@ -33,7 +35,7 @@ export async function cariSesi(token: string): Promise<Sesi | null> {
   // dipakai = aktif: perpanjang, tetapi cukup sekali sejam supaya tidak menulis di tiap permintaan
   const baru = Date.now() + UMUR_MS;
   if (baru - row.kedaluwarsa.getTime() > HARI / 24) await conn.update(s).set({ kedaluwarsa: new Date(baru) }).where(cocok);
-  return row.akun;
+  return { ...row.akun, emailTerverifikasi: row.akun.emailTerverifikasi || !wajibVerifikasi() };
 }
 
 export async function buangSesi(token: string) {

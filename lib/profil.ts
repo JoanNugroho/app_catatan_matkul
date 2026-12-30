@@ -1,5 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db, schema } from "./db";
+import { wajibVerifikasi } from "./email";
 import { urlFoto } from "./format";
 import { GalatAturan, tidakDitemukan } from "./galat";
 import { cocokSandi, hashSandi } from "./sandi";
@@ -26,7 +27,7 @@ export async function profilSaya(id: number) {
     .where(eq(p.id, id));
   if (!u) throw tidakDitemukan("Akun");
   const { fotoDiubah, ...profil } = u;
-  return { ...profil, foto: urlFoto(u.username, fotoDiubah) ?? null };
+  return { ...profil, wajibVerifikasi: wajibVerifikasi(), foto: urlFoto(u.username, fotoDiubah) ?? null };
 }
 
 export async function ubahProfil(id: number, d: Partial<DataProfil>) {

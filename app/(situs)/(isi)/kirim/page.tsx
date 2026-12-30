@@ -8,6 +8,7 @@ import { HalamanKertas } from "@/components/halaman-kertas";
 import { Kerangka } from "@/components/kerangka";
 import { VerifikasiDulu } from "@/components/verifikasi-dulu";
 import { penggunaSaatIni } from "@/lib/auth";
+import { wajibVerifikasi } from "@/lib/email";
 import { semuaMatkul } from "@/lib/kueri";
 import { urlMasuk } from "@/lib/lanjut";
 import { daftarTahunAjaran } from "@/lib/unggah";
@@ -36,7 +37,7 @@ async function Isi({ searchParams }: Pick<PageProps<"/kirim">, "searchParams">) 
     return (
       <EmptyState
         judul="Masuk dulu untuk mengunggah"
-        teks="Setiap catatan tercatat atas nama pengunggahnya. Belum punya akun? Buat dulu, gratis, lalu verifikasi emailmu."
+        teks={`Setiap catatan tercatat atas nama pengunggahnya. Belum punya akun? Buat dulu, gratis${wajibVerifikasi() ? ", lalu verifikasi emailmu" : ""}.`}
         aksi={
           <div className="flex flex-wrap justify-center gap-3">
             <Link href={urlMasuk(matkulAwal ? `/kirim?matkul=${encodeURIComponent(matkulAwal)}` : "/kirim")} className="rounded-[3px] border border-ink bg-ink px-5 py-2.5 text-sm font-semibold text-white">
